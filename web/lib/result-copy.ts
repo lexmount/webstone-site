@@ -126,7 +126,7 @@ export function evaluationScopeCopy(
   if (language === "zh") {
     return target.translations?.zh?.[rawFallback]?.trim()
       || target.translations?.zh?.[fallback]?.trim()
-      || fallback;
+      || null;
   }
   return fallback;
 }

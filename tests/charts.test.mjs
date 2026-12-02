@@ -244,7 +244,13 @@ test("new minor result editions inherit curated scope copy while protocol editio
     benchmarks: [{ id: "lexbench-websearch-answers" }],
     release: { kind: "results", previous: "v1.1.0" },
   };
-  const all = [v101, v110, v120, v200, paddedProtocol, historicalV1, answersV110, answersV120];
+  const untranslatedProtocol = {
+    id: "lexbench-swde-v4.0.0",
+    datasetDifference: "1,000 archived pages without Chinese translation.",
+    benchmarks: [{ id: "lexbench-swde" }],
+    release: { kind: "protocol", previous: "v3.0.0" },
+  };
+  const all = [v101, v110, v120, v200, paddedProtocol, untranslatedProtocol, historicalV1, answersV110, answersV120];
   assert.equal(evaluationScopeCopy(v110, "en", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "en"));
   assert.equal(evaluationScopeCopy(v110, "zh", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "zh"));
   assert.equal(evaluationScopeCopy(v120, "en", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "en"));
@@ -257,6 +263,8 @@ test("new minor result editions inherit curated scope copy while protocol editio
   assert.equal(evaluationScopeCopy(v200, "zh", all), "900 份归档网页，采用更新后的评分规则。");
   assert.equal(evaluationScopeCopy(paddedProtocol, "en", all), "950 archived pages.");
   assert.equal(evaluationScopeCopy(paddedProtocol, "zh", all), "950 份归档网页。");
+  assert.equal(evaluationScopeCopy(untranslatedProtocol, "en", all), "1,000 archived pages without Chinese translation.");
+  assert.equal(evaluationScopeCopy(untranslatedProtocol, "zh", all), null);
 });
 
 test("report pagination exposes the complete archive without duplicates or skipped entries", {timeout:10000}, async (t) => {
