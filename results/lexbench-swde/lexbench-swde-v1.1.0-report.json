@@ -1,0 +1,550 @@
+{
+  "id": "lexbench-swde-v1.1.0",
+  "version": "v1.1.0",
+  "datasetDifference": "Uses the frozen report input manifest SHA-256 ba8d07576901a89a573a76cdd493ffa13b2299218e1c530639805d5371859b70. The prior ten v1.0.1 rows retain the published source-qualified revision; WebExtract-Jev-27B-v2 is scored with Webstone's public qualify_reference_text across the 314 annotated site-field groups without the 16 undisclosed partial-label decisions, and its 25-field null-handling cell is left null.",
+  "source": {
+    "kind": "report-page",
+    "url": "https://yours.lexmount.cn/artifact-site/s/I6QeVJrBtrQP",
+    "title": "WebExtract-Jev-27B-v2: Webstone Certified Evaluation Evidence (Zyte-140 & SWDE-800)",
+    "importedAt": "2026-12-02T10:55:00.000Z",
+    "method": "Executed webextract-jev-json through lexmount/webstone PR #427 (commit e46f6a68) against external verified Cloudflare Pages snapshots, scored with harness.web_extract.swde qualify_reference_text across the 314 annotated site-field groups (whitespace matching); prior ten v1.0.1 providers are retained unchanged.",
+    "scope": "800 archived SWDE pages across eight domains, concurrency 1 on one NVIDIA A100 GPU, call manifest SHA-256 80f43f0f6715aaa7222f73eef84443be8c859dc91428ba9b21622d963a0dc42e, scorer SHA-256 7575a05207eb9bba4b773476a520d60a908f41f311afc460fad9e709d90e6b7d.",
+    "sha256": "ed8e0aa5e5659414673574c58f496d1919c8c3341a3e24c37802ee2ce1fe07d6"
+  },
+  "benchmarks": [
+    {
+      "id": "lexbench-swde",
+      "definitionId": "standard",
+      "taskCount": 800,
+      "metricSamples": {
+        "executedPages": {
+          "sampleCount": 800
+        },
+        "pageExact": {
+          "sampleCount": 740
+        },
+        "nullAccuracy": {
+          "sampleCount": 25,
+          "note": "Null handling uses 25 empty reference fields across 24 pages. Case IDs: auto-autobytel-1713, auto-autoweb-1216, auto-autoweb-1301, auto-autoweb-1804, auto-autoweb-1833, auto-carquotes-1494, auto-carquotes-1751, auto-carquotes-1862, auto-carquotes-1963, auto-kbb-1345, auto-kbb-1719, auto-msn-0393, auto-msn-1800, book-abebooks-0352, book-abebooks-1189, book-abebooks-1195, book-bookdepository-1515, book-buy-1430, book-buy-1751, movie-hollywood-0434, movie-msn-0377, movie-yahoo-1627, restaurant-restaurantica-0312, restaurant-tripadvisor-0275."
+        },
+        "meanTime": {
+          "sampleCount": 800
+        },
+        "p50Time": {
+          "sampleCount": 800
+        },
+        "p95Time": {
+          "sampleCount": 800
+        }
+      },
+      "notes": [
+        "All eleven methods executed 800 of 800 planned pages and have 800 timing records, with none missing.",
+        "Full-page exact match excludes 60 pages with incomplete reference coverage for every method; its denominator is 740, not 800.",
+        "The public summary keeps quoted pricing ranges and software-only charges separate from total spend. Missing native model-usage receipts do not mean zero model cost.",
+        "Dataset and scorer artifacts are identified by hashes in the public report. Source-qualified annotations and original reference labels must not be mixed within one comparison.",
+        "Null handling uses 25 empty reference fields across 24 pages.",
+        "WebExtract-Jev-27B-v2 ran serially on one NVIDIA A100 GPU through lexmount/webstone PR #427 (e46f6a68) against external verified snapshots (call manifest SHA-256 80f43f0f6715aaa7222f73eef84443be8c859dc91428ba9b21622d963a0dc42e). It was scored with Webstone's public qualify_reference_text (312 HTML-entity DOM text fixes, 314 annotated groups, whitespace matching) without the 16 undisclosed partial-label decisions from the v1.0.1 private revision; null handling is null for the 25-field revision (11/11 = 100% on the covered public empty fields). End-to-end client latency averaged 7.927s (pure model extraction 6.256s; IPv4 snapshot fetch 1.526s). Raw literal 320-group scores are separate: page-hit macro F1 0.768, value micro F1 0.752, field-set exact 71.56%, full-page exact 31.89% (236/740)."
+      ],
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/I6QeVJrBtrQP",
+      "providers": [
+        {
+          "id": "zyte-custom",
+          "name": "Zyte Custom",
+          "description": "Zyte Custom",
+          "mode": "Hosted API",
+          "scores": {
+            "pageMacroF1": 0.807,
+            "executedPages": 800,
+            "pagesWithFields": 800,
+            "valueMicroF1": 0.705,
+            "fieldSetExact": 68.18,
+            "pageExact": 30.54,
+            "nullAccuracy": 0,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 3.184,
+            "p50Time": 2.899,
+            "p95Time": 4.87
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 226,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 0,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": 1.502,
+            "max": 5.069,
+            "approximate": true,
+            "description": "Converted from token usage in this evaluation; includes HTTP, pageContent and differences between plans."
+          }
+        },
+        {
+          "id": "firecrawl-parse-json",
+          "name": "Firecrawl Parse JSON",
+          "description": "Firecrawl Parse JSON",
+          "mode": "Hosted API",
+          "scores": {
+            "pageMacroF1": 0.783,
+            "executedPages": 800,
+            "pagesWithFields": 800,
+            "valueMicroF1": 0.697,
+            "fieldSetExact": 68.76,
+            "pageExact": 28.11,
+            "nullAccuracy": 76,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 2.666,
+            "p50Time": 2.416,
+            "p95Time": 4.259
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 208,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 19,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": 2.995,
+            "max": 19,
+            "approximate": false,
+            "description": "Parse JSON uses 5 credits per call. The range assumes full use of monthly or annual plan allowances."
+          }
+        },
+        {
+          "id": "scrapegraph-extract",
+          "name": "ScrapeGraph Extract",
+          "description": "ScrapeGraph Extract",
+          "mode": "Hosted API",
+          "scores": {
+            "pageMacroF1": 0.824,
+            "executedPages": 800,
+            "pagesWithFields": 798,
+            "valueMicroF1": 0.745,
+            "fieldSetExact": 73.54,
+            "pageExact": 34.73,
+            "nullAccuracy": 68,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 5.014,
+            "p50Time": 4.049,
+            "p95Time": 9.59
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 257,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 17,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": 2.833,
+            "max": 10,
+            "approximate": false,
+            "description": "5 credits per call, assuming full use of the plan allowance. Add-on packages are priced separately."
+          }
+        },
+        {
+          "id": "oxylabs-json",
+          "name": "Oxylabs JSON",
+          "description": "Oxylabs JSON",
+          "mode": "Hosted API",
+          "scores": {
+            "pageMacroF1": 0.84,
+            "executedPages": 800,
+            "pagesWithFields": 791,
+            "valueMicroF1": 0.758,
+            "fieldSetExact": 73.57,
+            "pageExact": 37.7,
+            "nullAccuracy": 56,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 5.12,
+            "p50Time": 4.747,
+            "p95Time": 8.087
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 279,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 14,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": 3.75,
+            "max": 4,
+            "approximate": false,
+            "description": "JavaScript was disabled in this evaluation. Includes the page request and AI field parsing."
+          }
+        },
+        {
+          "id": "cloudflare-json",
+          "name": "Cloudflare JSON",
+          "description": "Cloudflare JSON",
+          "mode": "Hosted API",
+          "scores": {
+            "pageMacroF1": 0.756,
+            "executedPages": 800,
+            "pagesWithFields": 750,
+            "valueMicroF1": 0.677,
+            "fieldSetExact": 65.96,
+            "pageExact": 27.84,
+            "nullAccuracy": 68,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 9.043,
+            "p50Time": 5.198,
+            "p95Time": 62.136
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 206,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 17,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": 0.865,
+            "max": 5.73,
+            "approximate": true,
+            "description": "Estimated for the pages in this evaluation: browser usage plus inference with the default model."
+          }
+        },
+        {
+          "id": "browserbase-json",
+          "name": "Browserbase JSON",
+          "description": "Browserbase JSON",
+          "mode": "Hosted API",
+          "scores": {
+            "pageMacroF1": 0.817,
+            "executedPages": 800,
+            "pagesWithFields": 789,
+            "valueMicroF1": 0.733,
+            "fieldSetExact": 72.48,
+            "pageExact": 32.7,
+            "nullAccuracy": 80,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 2.064,
+            "p50Time": 1.894,
+            "p95Time": 2.689
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 242,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 20,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": 4,
+            "max": 4,
+            "approximate": false,
+            "description": "The proxy was disabled in this evaluation. Billed per JSON field extraction."
+          }
+        },
+        {
+          "id": "crawl4ai-deepseek",
+          "name": "Crawl4AI · Open source / DeepSeek",
+          "description": "Crawl4AI · Open source / DeepSeek",
+          "mode": "Open source / DeepSeek",
+          "scores": {
+            "pageMacroF1": 0.805,
+            "executedPages": 800,
+            "pagesWithFields": 799,
+            "valueMicroF1": 0.741,
+            "fieldSetExact": 73.47,
+            "pageExact": 33.92,
+            "nullAccuracy": 80,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 23.645,
+            "p50Time": 19.827,
+            "p95Time": 47.326
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 251,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 20,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": null,
+            "max": null,
+            "approximate": false,
+            "softwareCost": 0,
+            "description": "Software costs $0; DeepSeek model usage is billed by tokens. Model usage and total cost were not supplied."
+          }
+        },
+        {
+          "id": "scrapegraphai-deepseek",
+          "name": "ScrapeGraphAI · Open source / DeepSeek",
+          "description": "ScrapeGraphAI · Open source / DeepSeek",
+          "mode": "Open source / DeepSeek",
+          "scores": {
+            "pageMacroF1": 0.81,
+            "executedPages": 800,
+            "pagesWithFields": 800,
+            "valueMicroF1": 0.737,
+            "fieldSetExact": 73.89,
+            "pageExact": 32.84,
+            "nullAccuracy": 84,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 13.728,
+            "p50Time": 9.268,
+            "p95Time": 34.662
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 243,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 21,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": null,
+            "max": null,
+            "approximate": false,
+            "softwareCost": 0,
+            "description": "Software costs $0; DeepSeek model usage is billed by tokens. Model usage and total cost were not supplied."
+          }
+        },
+        {
+          "id": "stagehand-deepseek",
+          "name": "Stagehand · Open source / DeepSeek",
+          "description": "Stagehand · Open source / DeepSeek",
+          "mode": "Open source / DeepSeek",
+          "scores": {
+            "pageMacroF1": 0.845,
+            "executedPages": 800,
+            "pagesWithFields": 799,
+            "valueMicroF1": 0.771,
+            "fieldSetExact": 75.29,
+            "pageExact": 36.62,
+            "nullAccuracy": 52,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 10.719,
+            "p50Time": 8.786,
+            "p95Time": 20.974
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 271,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 13,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": null,
+            "max": null,
+            "approximate": false,
+            "softwareCost": 0,
+            "description": "Software costs $0; DeepSeek model usage is billed by tokens. Model usage and total cost were not supplied."
+          }
+        },
+        {
+          "id": "firecrawl-deepseek",
+          "name": "Firecrawl · Open source / DeepSeek",
+          "description": "Firecrawl · Open source / DeepSeek",
+          "mode": "Open source / DeepSeek",
+          "scores": {
+            "pageMacroF1": 0.827,
+            "executedPages": 800,
+            "pagesWithFields": 800,
+            "valueMicroF1": 0.752,
+            "fieldSetExact": 74.84,
+            "pageExact": 35.54,
+            "nullAccuracy": 72,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 5.629,
+            "p50Time": 3.83,
+            "p95Time": 14.745
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 263,
+              "total": 740
+            },
+            "nullAccuracy": {
+              "count": 18,
+              "total": 25
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": null,
+            "max": null,
+            "approximate": false,
+            "softwareCost": 0,
+            "description": "Software costs $0; DeepSeek model usage is billed by tokens. Model usage and total cost were not supplied."
+          }
+        },
+        {
+          "id": "webextract-jev-27b-v2",
+          "name": "WebExtract-Jev-27B-v2",
+          "description": "Self-hosted Qwen/Qwen3.8-27B with LoRA adapter WebExtract-Jev-27B-v2 on one NVIDIA A100 GPU",
+          "mode": "Self-hosted",
+          "scores": {
+            "pageMacroF1": 0.843,
+            "executedPages": 800,
+            "pagesWithFields": 800,
+            "valueMicroF1": 0.808,
+            "fieldSetExact": 76.46,
+            "pageExact": 35,
+            "nullAccuracy": null,
+            "timedPages": 800,
+            "untimedPages": 0,
+            "meanTime": 7.927,
+            "p50Time": 7.5,
+            "p95Time": 13.386
+          },
+          "counts": {
+            "executedPages": {
+              "count": 800,
+              "total": 800
+            },
+            "pageExact": {
+              "count": 259,
+              "total": 740
+            }
+          },
+          "passed": null,
+          "pricing": {
+            "min": null,
+            "max": null,
+            "approximate": false,
+            "softwareCost": 0,
+            "description": "Self-hosted inference on one NVIDIA A100 GPU; software costs $0 and GPU hosting cost is excluded."
+          }
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "swde-user-tables",
+      "section": "SWDE quality and timing/cost tables supplied by the user",
+      "text": "Quality metrics, page counts, elapsed times and price ranges were transcribed from the user's two tables. Full-page exact match counts are 226, 208, 257, 279, 206, 242, 251, 243, 271 and 263 out of 740; null-handling counts are 0, 19, 17, 14, 17, 20, 20, 21, 13 and 18 out of 25, in the original supplied method order. Sixty pages were excluded from full-page scoring because reference coverage was incomplete."
+    },
+    {
+      "id": "webextract-jev-27b-v2-swde-certified",
+      "section": "WebExtract-Jev-27B-v2 certified run on LexBench SWDE",
+      "text": "Certified via lexmount/webstone PR #427 (commit e46f6a68) on 800/800 external verified snapshots (dataset manifest SHA-256 ba8d07576901a89a573a76cdd493ffa13b2299218e1c530639805d5371859b70, call manifest SHA-256 80f43f0f6715aaa7222f73eef84443be8c859dc91428ba9b21622d963a0dc42e, implementation SHA-256 b46753288714d87eef2cf6def3e3fda323811cd6bec07a655559af0f36718771). Public qualify_reference_text view (314 annotated groups, whitespace matching, excluding the 16 undisclosed partial-label decisions): page-hit macro F1 0.843, value micro F1 0.808, field-set exact 76.46% (2401/3140), full-page exact 35.00% (259/740), 800/800 pages with fields, 11/11 (100%) on public empty reference fields, null recorded for the undisclosed 25-field revision subset. 800 timed pages, 0 untimed, 0 timeouts."
+    }
+  ],
+  "translations": {
+    "zh": {
+      "Attach checked dataset fingerprints, reference-view details and billing-source context without changing published measurements.": "补充已核对的数据指纹、参考口径和计费来源说明，保留已发布测量值。",
+      "Uses the frozen report input manifest SHA-256 ba8d07576901a89a573a76cdd493ffa13b2299218e1c530639805d5371859b70. The retained result values are the published source-qualified reference view; original-reference statistics are separate.": "采用报告冻结输入清单 SHA-256 ba8d07576901a89a573a76cdd493ffa13b2299218e1c530639805d5371859b70。保留的结果值采用已发布的来源核验参考口径，原始参考统计单独保留。",
+      "The public summary keeps quoted pricing ranges and software-only charges separate from total spend. Missing native model-usage receipts do not mean zero model cost.": "公开摘要分别保留报价范围和软件费用，不把它们当作实际总支出。缺少原生模型用量回执不等于模型费用为零。",
+      "Dataset and scorer artifacts are identified by hashes in the public report. Source-qualified annotations and original reference labels must not be mixed within one comparison.": "公开报告用哈希标识数据与评分产物，同一组比较不混用来源核验标注和原始参考。",
+      "Null handling uses 25 empty reference fields across 24 pages.": "空值处理使用 24 页中的 25 个空参考字段。",
+      "Null handling uses 25 empty reference fields across 24 pages. Case IDs: auto-autobytel-1713, auto-autoweb-1216, auto-autoweb-1301, auto-autoweb-1804, auto-autoweb-1833, auto-carquotes-1494, auto-carquotes-1751, auto-carquotes-1862, auto-carquotes-1963, auto-kbb-1345, auto-kbb-1719, auto-msn-0393, auto-msn-1800, book-abebooks-0352, book-abebooks-1189, book-abebooks-1195, book-bookdepository-1515, book-buy-1430, book-buy-1751, movie-hollywood-0434, movie-msn-0377, movie-yahoo-1627, restaurant-restaurantica-0312, restaurant-tripadvisor-0275.": "空值处理使用 24 页中的 25 个空参考字段。 页面 ID：auto-autobytel-1713, auto-autoweb-1216, auto-autoweb-1301, auto-autoweb-1804, auto-autoweb-1833, auto-carquotes-1494, auto-carquotes-1751, auto-carquotes-1862, auto-carquotes-1963, auto-kbb-1345, auto-kbb-1719, auto-msn-0393, auto-msn-1800, book-abebooks-0352, book-abebooks-1189, book-abebooks-1195, book-bookdepository-1515, book-buy-1430, book-buy-1751, movie-hollywood-0434, movie-msn-0377, movie-yahoo-1627, restaurant-restaurantica-0312, restaurant-tripadvisor-0275。",
+      "All ten methods executed 800 of 800 planned pages and have 800 timing records, with none missing.": "十种方法均完成计划的 800 页调用，各保留 800 条计时记录，无缺失。",
+      "Full-page exact match excludes 60 pages with incomplete reference coverage for every method; its denominator is 740, not 800.": "所有方法的整页完全匹配均排除参考覆盖不完整的 60 页，分母为 740 页。",
+      "Every method tested 140 of 140 pages, with 140 timing records and no missing timings.": "每种方法均测试全部 140 页，保留 140 条计时记录，无缺失。",
+      "Original-reference populations: price 134 nonempty / 6 empty; SKU 135 nonempty / 5 empty; stock 131 in stock / 9 out of stock; out-of-stock detection 9 out of stock / 131 other.": "原始参考分布：价格 134 个非空、6 个空值；SKU 135 个非空、5 个空值；库存 131 个有货、9 个缺货；缺货检测 9 个缺货、131 个其他。",
+      "Price ranges and billing conditions are preserved as supplied. Model usage costs for open-source methods were not disclosed; software-only $0 is not a zero total cost.": "保留来源给出的报价区间和计费条件。开源方法未披露模型用量费用，软件费用 $0 不代表总费用为零。",
+      "Full-page exact match uses all 140 pages.": "整页完全匹配使用全部 140 页。",
+      "Original-reference distribution: 134 nonempty / 6 empty.": "原始参考分布：134 个非空、6 个空值。",
+      "Original-reference distribution: 135 nonempty / 5 empty.": "原始参考分布：135 个非空、5 个空值。",
+      "Original-reference distribution: 131 in stock / 9 out of stock.": "原始参考分布：131 个有货、9 个缺货。",
+      "Original-reference distribution: 9 out of stock / 131 other.": "原始参考分布：9 个缺货、131 个其他。",
+      "Add certified self-hosted WebExtract-Jev-27B-v2 results across all 800 archived SWDE pages.": "新增自托管 WebExtract-Jev-27B-v2 在全部 800 页归档 SWDE 页面上的认证评测结果。",
+      "Uses the frozen report input manifest SHA-256 ba8d07576901a89a573a76cdd493ffa13b2299218e1c530639805d5371859b70. The prior ten v1.0.1 rows retain the published source-qualified revision; WebExtract-Jev-27B-v2 is scored with Webstone's public qualify_reference_text across the 314 annotated site-field groups without the 16 undisclosed partial-label decisions, and its 25-field null-handling cell is left null.": "采用报告冻结输入清单 SHA-256 ba8d07576901a89a573a76cdd493ffa13b2299218e1c530639805d5371859b70。原有 10 个 v1.0.1 方案沿用已发布的来源核验修订口径；WebExtract-Jev-27B-v2 采用 Webstone 公开的 qualify_reference_text 与 314 个已标注站点字段组评定，未套用未公开的 16 条局部标注修订，对应 25 字段空值处理列保留为空值。",
+      "All eleven methods executed 800 of 800 planned pages and have 800 timing records, with none missing.": "十一种方法均完成计划的 800 页调用，各保留 800 条计时记录，无缺失。",
+      "WebExtract-Jev-27B-v2 ran serially on one NVIDIA A100 GPU through lexmount/webstone PR #427 (e46f6a68) against external verified snapshots (call manifest SHA-256 80f43f0f6715aaa7222f73eef84443be8c859dc91428ba9b21622d963a0dc42e). It was scored with Webstone's public qualify_reference_text (312 HTML-entity DOM text fixes, 314 annotated groups, whitespace matching) without the 16 undisclosed partial-label decisions from the v1.0.1 private revision; null handling is null for the 25-field revision (11/11 = 100% on the covered public empty fields). End-to-end client latency averaged 7.927s (pure model extraction 6.256s; IPv4 snapshot fetch 1.526s). Raw literal 320-group scores are separate: page-hit macro F1 0.768, value micro F1 0.752, field-set exact 71.56%, full-page exact 31.89% (236/740).": "WebExtract-Jev-27B-v2 在单张 NVIDIA A100 GPU 上串行运行，通过 lexmount/webstone PR #427（e46f6a68）访问外部核验快照（调用清单 SHA-256 80f43f0f6715aaa7222f73eef84443be8c859dc91428ba9b21622d963a0dc42e）。按 Webstone 公开的 qualify_reference_text（312 处 HTML 实体文本还原、314 个已标注组、空白归一匹配）评分，不含 v1.0.1 私有修订版中的 16 条局部标注裁定；25 字段空值列留空（公开覆盖的 11 个空参考字段为 11/11 = 100%）。客户端端到端均值 7.927s（纯模型抽取 6.256s，IPv4 快照拉取 1.526s）。原始字面 320 组口径单独记录：页命中宏 F1 0.768，值微 F1 0.752，字段集合完全匹配 71.56%，整页完全匹配 31.89%（236/740）。",
+      "Self-hosted inference on one NVIDIA A100 GPU; software costs $0 and GPU hosting cost is excluded.": "单张 NVIDIA A100 GPU 自托管推理；软件费用 $0，不含 GPU 算力主机成本。",
+      "Self-hosted Qwen/Qwen3.8-27B with LoRA adapter WebExtract-Jev-27B-v2 on one NVIDIA A100 GPU": "单张 NVIDIA A100 GPU 自托管 Qwen/Qwen3.8-27B 与 LoRA 权重 WebExtract-Jev-27B-v2",
+      "Self-hosted": "自托管"
+    }
+  },
+  "release": {
+    "date": "2026-12-02",
+    "kind": "results",
+    "previous": "v1.0.1",
+    "summary": "Add certified self-hosted WebExtract-Jev-27B-v2 results across all 800 archived SWDE pages."
+  }
+}
