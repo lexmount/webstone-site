@@ -1,17 +1,32 @@
 {
   "schemaVersion": 1,
   "providerUrls": {
+    "alumnium-sonnet-4-6-gpt-5-nano": "https://alumnium.ai/",
+    "aside-gpt-5-5-high": "https://github.com/at-inc/aside-benchmarks",
+    "bocha-ai": "https://github.com/Bocha-Labs/bocha-skills",
+    "bocha-summary": "https://github.com/Bocha-Labs/bocha-skills",
     "brightdata": "https://brightdata.com/products/serp-api",
+    "browser-control-claude-fable-5": "https://github.com/omxyz/webvoyager",
+    "browser-use-cloud": "https://browser-use.com/",
+    "browser-use-oss-claude-fable-5": "https://github.com/browser-use/browser-use",
     "browserbase": "https://www.browserbase.com/",
     "browserbase-json": "https://www.browserbase.com/",
+    "browsercode-claude-opus-4-8": "https://github.com/browser-use/browsercode",
     "chromium": "https://github.com/chromium/chromium",
     "chromium-153": "https://github.com/chromium/chromium",
+    "claude-computer-use-fable-5": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
     "cloudflare-json": "https://developers.cloudflare.com/browser-run/",
+    "cook-browser-desktop": "https://trycook.ai/",
     "crawl4ai-deepseek": "https://github.com/unclecode/crawl4ai",
+    "dassi-gemini-3-8-flash": "https://github.com/omnify-labs/dassi-evals",
+    "deepseek-content": "https://api-docs.deepseek.com/guides/search/",
     "diffbot-product": "https://www.diffbot.com/products/extract",
+    "diting": "https://github.com/yinnho/diting",
     "firecrawl-deepseek": "https://github.com/firecrawl/firecrawl",
     "firecrawl-json": "https://www.firecrawl.dev/",
     "firecrawl-parse-json": "https://www.firecrawl.dev/",
+    "google-gemini-2-5-computer-use": "https://ai.google.dev/gemini-api/docs/computer-use",
+    "h-company-surfer-2": "https://hcompany.ai/",
     "headless-1-1-4-off": "https://github.com/lexmount/moli",
     "headless-1-1-8-off": "https://github.com/lexmount/moli",
     "headless-1-1-8-on": "https://github.com/lexmount/moli",
@@ -19,49 +34,35 @@
     "headless-1-1-9-fixed-on": "https://github.com/lexmount/moli",
     "headless-1-1-9-off": "https://github.com/lexmount/moli",
     "headless-1-1-9-on": "https://github.com/lexmount/moli",
+    "intelligence-indeed-agent": "https://github.com/intelligence-indeed",
     "kitesurf": "https://kitesurf.dev/",
     "kitesurf-cloudflare": "https://kitesurf.dev/",
     "lexmount": "https://browser.lexmount.com/",
+    "lexmount-browser-agent": "https://browser.lexmount.com/",
     "lightpanda": "https://github.com/lightpanda-io/browser",
     "lightpanda-nightly-9813": "https://github.com/lightpanda-io/browser",
+    "microsoft-cuawright-gpt-5-5": "https://github.com/microsoft/CUAWright",
     "moli": "https://github.com/lexmount/moli",
     "moli-1-1-15": "https://github.com/lexmount/moli",
     "moli-1-1-17": "https://github.com/lexmount/moli",
     "moli-731-853": "https://github.com/lexmount/moli",
+    "moli-content-fixed": "https://github.com/lexmount/moli",
+    "moli-pr785-fixed": "https://github.com/lexmount/moli",
     "moli-v1-1-11": "https://github.com/lexmount/moli",
     "obscura": "https://github.com/h4ckf0r0day/obscura",
     "obscura-0-2-3": "https://github.com/h4ckf0r0day/obscura",
+    "ouroboros-claude-opus-5": "https://github.com/razzant/ouroboros",
+    "ouroboros-claude-sonnet-4-6": "https://github.com/razzant/ouroboros",
     "oxylabs-json": "https://oxylabs.io/products/web-api/scrape",
     "scrapegraph-extract": "https://scrapegraphai.com/",
     "scrapegraphai-deepseek": "https://github.com/ScrapeGraphAI/Scrapegraph-ai",
     "scrapfly-product": "https://scrapfly.io/",
     "serper": "https://serper.dev/",
     "stagehand-deepseek": "https://github.com/browserbase/stagehand",
-    "zyte-custom": "https://www.zyte.com/zyte-api/",
-    "zyte-product": "https://www.zyte.com/zyte-api/",
-    "yuanbao-standard": "https://cloud.tencent.com/product/wsa",
     "yuanbao-lite": "https://cloud.tencent.com/product/wsa",
-    "deepseek-content": "https://api-docs.deepseek.com/guides/search/",
-    "bocha-ai": "https://github.com/Bocha-Labs/bocha-skills",
-    "bocha-summary": "https://github.com/Bocha-Labs/bocha-skills",
-    "moli-pr785-fixed": "https://github.com/lexmount/moli",
-    "moli-content-fixed": "https://github.com/lexmount/moli",
-    "lexmount-browser-agent": "https://browser.lexmount.com/",
-    "cook-browser-desktop": "https://trycook.ai/",
-    "aside-gpt-5-5-high": "https://github.com/at-inc/aside-benchmarks",
-    "browsercode-claude-opus-4-8": "https://github.com/browser-use/browsercode",
-    "browser-use-oss-claude-fable-5": "https://github.com/browser-use/browser-use",
-    "browser-use-cloud": "https://browser-use.com/",
-    "dassi-gemini-3-8-flash": "https://github.com/omnify-labs/dassi-evals",
-    "microsoft-cuawright-gpt-5-5": "https://github.com/microsoft/CUAWright",
-    "browser-control-claude-fable-5": "https://github.com/omxyz/webvoyager",
-    "alumnium-sonnet-4-6-gpt-5-nano": "https://alumnium.ai/",
-    "h-company-surfer-2": "https://hcompany.ai/",
-    "google-gemini-2-5-computer-use": "https://ai.google.dev/gemini-api/docs/computer-use",
-    "ouroboros-claude-opus-5": "https://github.com/razzant/ouroboros",
-    "ouroboros-claude-sonnet-4-6": "https://github.com/razzant/ouroboros",
-    "intelligence-indeed-agent": "https://github.com/intelligence-indeed",
-    "claude-computer-use-fable-5": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool"
+    "yuanbao-standard": "https://cloud.tencent.com/product/wsa",
+    "zyte-custom": "https://www.zyte.com/zyte-api/",
+    "zyte-product": "https://www.zyte.com/zyte-api/"
   },
   "navigationGroups": [
     {
@@ -2458,6 +2459,9 @@
     ],
     "kitesurf": [
       "https://kitesurf.dev/"
+    ],
+    "diting": [
+      "https://github.com/yinnho/diting"
     ]
   },
   "methods": [
@@ -2898,6 +2902,14 @@
       "name": "Claude Computer Use + Claude Fable 5",
       "providerIds": [
         "claude-computer-use-fable-5"
+      ]
+    },
+    {
+      "id": "diting",
+      "productId": "diting",
+      "name": "Diting",
+      "providerIds": [
+        "diting"
       ]
     }
   ]
