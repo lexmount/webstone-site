@@ -147,7 +147,10 @@ for(const report of reports) {
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
     await expect(page.locator('.insights-section')).toHaveCount(1);
-    if(typeof result.taskCount==='number') {
+    if(def.comparisonMode==='reported') {
+      await expect(page.locator('.table-summary')).toContainText(language==='zh'?'各来源评测口径':'Source-reported protocols');
+      await expect(page.locator('.table-summary')).not.toContainText(language==='zh'?'条样本':'cases');
+    } else if(typeof result.taskCount==='number') {
       const count=await page.evaluate(value=>value.toLocaleString(),result.taskCount);
       await expect(page.locator('.table-summary')).toContainText(count);
     }
@@ -213,6 +216,20 @@ for(const track of catalog.tracks.filter(track=>track.overview))for(const layer 
     }
   });
 }
+
+test('reported comparisons distinguish source protocols from a shared cohort',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  for(const id of ['bu-bench-v1','online-mind2web','webvoyager']) {
+    await open(page,`/?benchmark=${id}&version=v1.0.0`,language);
+    const summary=page.locator('.table-summary');
+    await expect(summary).not.toContainText(language==='zh'?'条样本':'cases');
+    await summary.getByRole('button').click();
+    await expect(page.getByRole('tooltip')).toContainText(language==='zh'?'不同':'different');
+    await page.keyboard.press('Escape');
+  }
+  await open(page,'/?benchmark=webmainbench&version=v2.1.0',language);
+  await expect(page.locator('.table-summary')).toContainText(language==='zh'?'545 条样本':'545 cases');
+});
 
 test('source labels and original links retain numeric ranks, extrema and quality charts',async({page},testInfo)=>{
   const language=testInfo.project.metadata.language;
