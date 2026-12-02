@@ -61,7 +61,8 @@
     "ouroboros-claude-opus-5": "https://github.com/razzant/ouroboros",
     "ouroboros-claude-sonnet-4-6": "https://github.com/razzant/ouroboros",
     "intelligence-indeed-agent": "https://github.com/intelligence-indeed",
-    "claude-computer-use-fable-5": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool"
+    "claude-computer-use-fable-5": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "webextract-jev-27b-v2": "https://github.com/lexmount/webstone"
   },
   "navigationGroups": [
     {
@@ -2898,6 +2899,14 @@
       "name": "Claude Computer Use + Claude Fable 5",
       "providerIds": [
         "claude-computer-use-fable-5"
+      ]
+    },
+    {
+      "id": "webextract-jev-27b-v2",
+      "productId": "webextract-jev",
+      "name": "WebExtract-Jev-27B-v2",
+      "providerIds": [
+        "webextract-jev-27b-v2"
       ]
     }
   ]
