@@ -47,7 +47,43 @@ const scopes: Record<string, Copy> = {
   "osworld-v1.0.0": ["75 OSWorld browser and web-to-document tasks.", "75 道 OSWorld 浏览器及网页与文档联动任务。"],
 };
 
-export function evaluationScopeCopy(id: string, language: Language) {
-  const copy = scopes[id];
-  return copy?.[language === "zh" ? 1 : 0] ?? null;
+export type ScopeSnapshot = {
+  id: string;
+  datasetDifference?: string;
+  translations?: Partial<Record<Language, Record<string, string>>>;
+  benchmarks?: Array<{ id: string }>;
+  release?: { kind?: string; previous?: string | null };
+};
+
+export function evaluationScopeCopy(
+  target: string | ScopeSnapshot,
+  language: Language,
+  snapshots?: readonly ScopeSnapshot[],
+) {
+  const index = language === "zh" ? 1 : 0;
+  const id = typeof target === "string" ? target : target.id;
+  const direct = scopes[id];
+  if (direct) return direct[index];
+  if (typeof target === "string") return null;
+
+  const byId = snapshots ? new Map(snapshots.map(item => [item.id, item])) : null;
+  const visited = new Set<string>([target.id]);
+  let current: ScopeSnapshot | undefined = target;
+  while (current?.release?.kind !== "protocol" && current?.release?.previous) {
+    const benchmarkId: string | undefined = current.benchmarks?.[0]?.id;
+    if (!benchmarkId) break;
+    const previousId: string = `${benchmarkId}-${current.release.previous}`;
+    if (visited.has(previousId)) break;
+    visited.add(previousId);
+    const inherited = scopes[previousId];
+    if (inherited) return inherited[index];
+    current = byId?.get(previousId);
+  }
+
+  const fallback = target.datasetDifference?.trim();
+  if (!fallback) return null;
+  if (language === "zh") {
+    return target.translations?.zh?.[fallback]?.trim() || fallback;
+  }
+  return fallback;
 }
