@@ -1,4 +1,5 @@
 import type { Language } from "./i18n.ts";
+import { canonicalVersion } from "./result-version.mjs";
 
 type Copy = [english: string, chinese: string];
 
@@ -49,11 +50,30 @@ const scopes: Record<string, Copy> = {
 
 export type ScopeSnapshot = {
   id: string;
+  version?: string;
   datasetDifference?: string;
   translations?: Partial<Record<Language, Record<string, string>>>;
   benchmarks?: Array<{ id: string }>;
   release?: { kind?: string; previous?: string | null };
 };
+
+const versionSuffix = /^([a-z0-9-]+)-(v[1-9]\d*(?:\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))?)$/;
+
+function canonicalScopeKey(id: string): string | null {
+  const match = versionSuffix.exec(id);
+  if (!match) return null;
+  try {
+    return `${match[1]}-${canonicalVersion(match[2])}`;
+  } catch {
+    return null;
+  }
+}
+
+const canonicalScopes = new Map<string, Copy>();
+for (const [id, copy] of Object.entries(scopes)) {
+  const key = canonicalScopeKey(id);
+  if (key && !canonicalScopes.has(key)) canonicalScopes.set(key, copy);
+}
 
 export function evaluationScopeCopy(
   target: string | ScopeSnapshot,
@@ -62,28 +82,51 @@ export function evaluationScopeCopy(
 ) {
   const index = language === "zh" ? 1 : 0;
   const id = typeof target === "string" ? target : target.id;
-  const direct = scopes[id];
+  const direct = scopes[id] ?? (canonicalScopeKey(id) ? canonicalScopes.get(canonicalScopeKey(id)!) : undefined);
   if (direct) return direct[index];
   if (typeof target === "string") return null;
 
   const byId = snapshots ? new Map(snapshots.map(item => [item.id, item])) : null;
+  const byCanonical = new Map<string, ScopeSnapshot>();
+  for (const item of snapshots ?? []) {
+    const benchmarkId = item.benchmarks?.[0]?.id;
+    let key: string | null = null;
+    if (benchmarkId && item.version) {
+      try { key = `${benchmarkId}-${canonicalVersion(item.version)}`; } catch { key = null; }
+    }
+    key ??= canonicalScopeKey(item.id);
+    if (key && !byCanonical.has(key)) byCanonical.set(key, item);
+  }
+
   const visited = new Set<string>([target.id]);
+  const startCanonical = canonicalScopeKey(target.id);
+  if (startCanonical) visited.add(startCanonical);
   let current: ScopeSnapshot | undefined = target;
   while (current?.release?.kind !== "protocol" && current?.release?.previous) {
     const benchmarkId: string | undefined = current.benchmarks?.[0]?.id;
     if (!benchmarkId) break;
-    const previousId: string = `${benchmarkId}-${current.release.previous}`;
-    if (visited.has(previousId)) break;
-    visited.add(previousId);
-    const inherited = scopes[previousId];
+    const rawPreviousId: string = `${benchmarkId}-${current.release.previous}`;
+    let canonicalPreviousId: string | null = null;
+    try {
+      canonicalPreviousId = `${benchmarkId}-${canonicalVersion(current.release.previous)}`;
+    } catch {
+      canonicalPreviousId = null;
+    }
+    const visitKey = canonicalPreviousId ?? rawPreviousId;
+    if (visited.has(visitKey)) break;
+    visited.add(visitKey);
+    const inherited = scopes[rawPreviousId] ?? (canonicalPreviousId ? canonicalScopes.get(canonicalPreviousId) : undefined);
     if (inherited) return inherited[index];
-    current = byId?.get(previousId);
+    current = byId?.get(rawPreviousId) ?? (canonicalPreviousId ? byCanonical.get(canonicalPreviousId) : undefined);
   }
 
-  const fallback = target.datasetDifference?.trim();
-  if (!fallback) return null;
+  const rawFallback = target.datasetDifference;
+  const fallback = rawFallback?.trim();
+  if (!rawFallback || !fallback) return null;
   if (language === "zh") {
-    return target.translations?.zh?.[fallback]?.trim() || fallback;
+    return target.translations?.zh?.[rawFallback]?.trim()
+      || target.translations?.zh?.[fallback]?.trim()
+      || fallback;
   }
   return fallback;
 }

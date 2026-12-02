@@ -222,13 +222,41 @@ test("new minor result editions inherit curated scope copy while protocol editio
     benchmarks: [{ id: "lexbench-swde" }],
     release: { kind: "protocol", previous: "v1.2.0" },
   };
-  const all = [v101, v110, v120, v200];
+  const paddedProtocol = {
+    id: "lexbench-swde-v3.0.0",
+    datasetDifference: " 950 archived pages. ",
+    translations: { zh: { " 950 archived pages. ": " 950 份归档网页。 " } },
+    benchmarks: [{ id: "lexbench-swde" }],
+    release: { kind: "protocol", previous: "v2.0.0" },
+  };
+  const historicalV1 = { id: "lexbench-websearch-answers-v1", version: "v1", benchmarks: [{ id: "lexbench-websearch-answers" }] };
+  const answersV110 = {
+    id: "lexbench-websearch-answers-v1.1.0",
+    version: "v1.1.0",
+    datasetDifference: "Manifest description.",
+    benchmarks: [{ id: "lexbench-websearch-answers" }],
+    release: { kind: "results", previous: "v1.0.0" },
+  };
+  const answersV120 = {
+    id: "lexbench-websearch-answers-v1.2.0",
+    version: "v1.2.0",
+    datasetDifference: "Follow-up manifest description.",
+    benchmarks: [{ id: "lexbench-websearch-answers" }],
+    release: { kind: "results", previous: "v1.1.0" },
+  };
+  const all = [v101, v110, v120, v200, paddedProtocol, historicalV1, answersV110, answersV120];
   assert.equal(evaluationScopeCopy(v110, "en", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "en"));
   assert.equal(evaluationScopeCopy(v110, "zh", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "zh"));
   assert.equal(evaluationScopeCopy(v120, "en", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "en"));
   assert.equal(evaluationScopeCopy(v120, "zh", all), evaluationScopeCopy("lexbench-swde-v1.0.1", "zh"));
+  assert.equal(evaluationScopeCopy(answersV110, "en", all), evaluationScopeCopy("lexbench-websearch-answers-v1", "en"));
+  assert.equal(evaluationScopeCopy(answersV110, "zh", all), evaluationScopeCopy("lexbench-websearch-answers-v1", "zh"));
+  assert.equal(evaluationScopeCopy(answersV120, "en", all), evaluationScopeCopy("lexbench-websearch-answers-v1", "en"));
+  assert.equal(evaluationScopeCopy(answersV120, "zh", all), evaluationScopeCopy("lexbench-websearch-answers-v1", "zh"));
   assert.equal(evaluationScopeCopy(v200, "en", all), "900 archived pages under an updated scoring protocol.");
   assert.equal(evaluationScopeCopy(v200, "zh", all), "900 份归档网页，采用更新后的评分规则。");
+  assert.equal(evaluationScopeCopy(paddedProtocol, "en", all), "950 archived pages.");
+  assert.equal(evaluationScopeCopy(paddedProtocol, "zh", all), "950 份归档网页。");
 });
 
 test("report pagination exposes the complete archive without duplicates or skipped entries", {timeout:10000}, async (t) => {
