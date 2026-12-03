@@ -40,6 +40,7 @@ const chinese: Record<string, string> = {
   "Method ID": "方案 ID",
   "Product ID": "产品 ID",
   "Published results": "已发布结果",
+  "Source-reported protocols": "各来源评测口径",
   "Show all benchmarks": "展开全部基准",
   "Diagnostic results; no ranking or best-value claims.": "诊断结果，不提供名次或最优值标记。",
   "Benchmark navigation": "评测导航",
