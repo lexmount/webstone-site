@@ -1841,7 +1841,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1880,7 +1880,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1919,7 +1919,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1971,7 +1971,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -2022,7 +2022,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -2061,7 +2061,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
