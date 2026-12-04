@@ -40,8 +40,8 @@
       {
         "providerId": "alumnium-sonnet-4-6-gpt-5-nano",
         "row": [
-          "Alumnium + Claude Code Sonnet 4.6 + GPT-5 nano",
-          "98.5%",
+          "Alumnium + Sonnet 4.6 + GPT-5 nano",
+          "98.50%",
           "未公开"
         ],
         "urls": [
@@ -52,7 +52,7 @@
         "providerId": "h-company-surfer-2",
         "row": [
           "H Company Surfer 2",
-          "97.1%",
+          "97.10%",
           "未公开"
         ],
         "urls": [
@@ -63,7 +63,7 @@
         "providerId": "google-gemini-2-5-computer-use",
         "row": [
           "Google Gemini 2.5 Computer Use",
-          "88.9%",
+          "88.90%",
           "未公开"
         ],
         "urls": [
@@ -94,7 +94,7 @@
           "mode": "agent",
           "scores": {
             "successRate": 97.77,
-            "costPerTask": 0.02
+            "costPerTask": 0.017
           },
           "passed": null
         },

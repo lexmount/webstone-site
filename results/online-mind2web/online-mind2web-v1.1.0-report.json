@@ -30,7 +30,7 @@
         "providerId": "aside-gpt-5-5-high",
         "row": [
           "Aside + GPT-5.5 high",
-          "99.0%",
+          "99.00%",
           "未公开"
         ],
         "urls": [
@@ -41,7 +41,7 @@
         "providerId": "browser-use-cloud",
         "row": [
           "Browser Use Cloud",
-          "98%",
+          "98.00%",
           "未公开"
         ],
         "urls": [
@@ -52,7 +52,7 @@
         "providerId": "dassi-gemini-3-8-flash",
         "row": [
           "Dassi + Gemini 3.8 Flash",
-          "96.3%",
+          "96.30%",
           "$0.32"
         ],
         "urls": [
@@ -63,7 +63,7 @@
         "providerId": "microsoft-cuawright-gpt-5-5",
         "row": [
           "Microsoft CUAWright + GPT-5.5",
-          "89.4%",
+          "89.40%",
           "未公开"
         ],
         "urls": [
@@ -94,7 +94,7 @@
           "mode": "agent",
           "scores": {
             "successRate": 99.65,
-            "costPerTask": 0.03
+            "costPerTask": 0.026
           },
           "passed": null
         },

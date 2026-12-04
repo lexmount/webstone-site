@@ -20,7 +20,7 @@
       {
         "providerId": "lexmount-browser-agent",
         "row": [
-          "Lexmount Browser Agent v1.5",
+          "Lexmount Browser Agent v1.5 (可评价)",
           "90.73%",
           "$0.077"
         ],
@@ -127,7 +127,7 @@
           "mode": "agent",
           "scores": {
             "scoreRate": 90.73,
-            "costPerTask": 0.08
+            "costPerTask": 0.077
           },
           "passed": null
         },

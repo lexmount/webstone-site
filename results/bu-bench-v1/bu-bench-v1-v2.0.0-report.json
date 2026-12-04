@@ -30,7 +30,7 @@
         "providerId": "cook-browser-desktop",
         "row": [
           "Cook Browser Desktop",
-          "94.0%",
+          "94.00%",
           "未公开"
         ],
         "urls": [
@@ -41,7 +41,7 @@
         "providerId": "aside-gpt-5-5-high",
         "row": [
           "Aside + GPT-5.5 high",
-          "93.0%",
+          "93.00%",
           "未公开"
         ],
         "urls": [
@@ -52,7 +52,7 @@
         "providerId": "browsercode-claude-opus-4-8",
         "row": [
           "BrowserCode + Claude Opus 4.8",
-          "89.5%",
+          "89.50%",
           "未公开"
         ],
         "urls": [
@@ -63,7 +63,7 @@
         "providerId": "browser-use-oss-claude-fable-5",
         "row": [
           "Browser Use OSS + Claude Fable 5",
-          "80.0%",
+          "80.00%",
           "$5.81"
         ],
         "urls": [
@@ -94,7 +94,7 @@
           "mode": "agent",
           "scores": {
             "successRate": 92.39,
-            "costPerTask": 0.02
+            "costPerTask": 0.018
           },
           "passed": null
         },
