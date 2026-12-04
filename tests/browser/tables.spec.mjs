@@ -10,7 +10,7 @@ test.beforeEach(async({page})=>{
 // Use published inputs as the oracle; do not import the renderer's sort or winner helpers.
 const catalog=JSON.parse(readFileSync('benchmarks/catalog.json','utf8'));
 const reports=readdirSync('results',{recursive:true}).filter(file=>file.endsWith('-report.json')).sort().map(file=>JSON.parse(readFileSync(`results/${file}`,'utf8')));
-const crossSourceBenches = new Set(['bu-bench-v1','online-mind2web','webvoyager','osworld']);
+const crossSourceBenches = new Set(['bu-bench-v1','online-mind2web','webvoyager','osworld','bu-bench-v2-1','odysseys-v1']);
 const sortedBackground='rgb(234, 244, 238)';
 const winnerBackground='rgb(238, 248, 241)';
 const hoverBackground='rgb(228, 243, 233)';
