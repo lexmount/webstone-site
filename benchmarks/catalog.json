@@ -394,6 +394,103 @@
             "totalMean"
           ],
           "comparisonMode": "reported"
+        },
+        {
+          "id": "scoped-content-articles",
+          "primaryMetric": "passRate",
+          "metrics": [
+            {
+              "id": "passRate",
+              "label": "Task success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of evaluated cases that meet their task-specific pass criteria. The published percentages are retained as supplied. Higher is better."
+            },
+            {
+              "id": "requestRate",
+              "label": "Request success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of requests that returned a response. A response does not guarantee that the content meets the task requirements. Higher is better."
+            },
+            {
+              "id": "totalMean",
+              "label": "Mean latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Mean total elapsed time reported in the supplied table, in milliseconds. Lower is better."
+            },
+            {
+              "id": "totalP50",
+              "label": "P50 latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Median total elapsed time (50th percentile), in milliseconds. Lower is better."
+            },
+            {
+              "id": "totalP95",
+              "label": "P95 latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "95th percentile of total elapsed time, in milliseconds. Lower is better."
+            }
+          ],
+          "leadingMetricIds": [
+            "requestRate"
+          ],
+          "categories": [
+            {
+              "id": "static",
+              "name": "Static",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "dynamic",
+              "name": "Dynamic",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "popular",
+              "name": "Popular",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "antibot",
+              "name": "Anti-bot",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "document",
+              "name": "Documents",
+              "criterion": "PDF and DOCX titles and body text are recovered."
+            },
+            {
+              "id": "embeddedMedia",
+              "name": "Embedded media",
+              "criterion": "Valid image or video links embedded in a web page are returned."
+            },
+            {
+              "id": "directMedia",
+              "name": "Direct media",
+              "criterion": "The downloaded media file matches the original."
+            },
+            {
+              "id": "articles",
+              "name": "Articles",
+              "criterion": "Article body content meets the selected scope and reference-coverage requirements."
+            }
+          ],
+          "keyMetricIds": [
+            "passRate",
+            "requestRate",
+            "totalMean"
+          ],
+          "rankable": false
         }
       ],
       "example": {
@@ -2385,7 +2482,10 @@
       "Weighted rubric score rate across the evaluated BU Bench v2.1 tasks. Higher is better.": "BU Bench v2.1 任务的加权细则得分率，越高越好。",
       "Rubric achievement rate across the evaluated Odysseys V1 tasks. Higher is better.": "Odysseys V1 任务的细则达成率，越高越好。",
       "Lexmount Browser Agent v1.5: six-benchmark evaluation report": "Lexmount Browser Agent v1.5 · 6 大权威基准 1,387 题能力评测报告",
-      "Six benchmark comparisons, efficiency changes and per-task failure records for Lexmount Browser Agent v1.5.": "Lexmount Browser Agent v1.5 的六项基准对比、效率变化与逐题失分依据。"
+      "Six benchmark comparisons, efficiency changes and per-task failure records for Lexmount Browser Agent v1.5.": "Lexmount Browser Agent v1.5 的六项基准对比、效率变化与逐题失分依据。",
+      "Articles": "文章",
+      "The selected content scope meets the independently annotated body and core-record requirements.": "所选内容范围满足独立标注的正文与核心记录要求。",
+      "Article body content meets the selected scope and reference-coverage requirements.": "文章正文满足所选内容范围与参考内容覆盖要求。"
     },
     "en": {
       "全程关闭": "Layout off throughout",
