@@ -1,0 +1,117 @@
+{
+  "release": {
+    "kind": "protocol",
+    "date": "2026-12-09",
+    "previous": "v2.1.0",
+    "summary": "Publish Moli 1.1.31 Main content results on the article-inclusive 530-task population with category-level native CLI settings."
+  },
+  "datasetDifference": "530 tasks from the earlier paired content-scopes-530 suite, scored on Main content, including 100 article tasks beyond the historical 430-task population. Complete source-corrected-530 external references were unavailable; equivalence to the latest dataset edition is not asserted.",
+  "source": {
+    "kind": "report-page",
+    "url": "https://yours.lexmount.cn/artifact-site/s/MI0eO7YsnSTV",
+    "title": "Moli 1.1.31: category-tuned Main content on LexBench Web Fetch 530",
+    "version": "ver_477a704a4941400494d3e95adb21a526",
+    "method": "Shared Webstone webfetch export from original scored records, after publication of a source-validated saved-matrix report. Release and provenance metadata were added without rewriting measurements.",
+    "scope": "530 selected tasks: 100 new ordinary-web calls plus 430 hash-verified unchanged calls from the complete awake-host batch. One cold native CLI call per selected task, zero retries, maximum concurrency four, 100-second outer deadline; category parameters were tuned on known benchmark outcomes.",
+    "importedAt": "2026-12-09T08:46:56+00:00",
+    "dateNote": "Export time, not evaluation time."
+  },
+  "benchmarks": [
+    {
+      "id": "lexbench-webfetch",
+      "definitionId": "scoped-content-articles",
+      "taskCount": 530,
+      "categoryTotals": {
+        "static": 100,
+        "dynamic": 100,
+        "popular": 100,
+        "antibot": 100,
+        "document": 10,
+        "embeddedMedia": 17,
+        "directMedia": 3,
+        "articles": 100
+      },
+      "notes": [
+        "Native macOS ARM64 Moli 1.1.31, binary SHA-256 f8f2335af761ef3d82f36632fcafaed0460e32d026338dca98c864bf58ffd117. The separately verified Docker build is Linux ARM64, not this executable.",
+        "Main content, not Full content. Frozen selected-input SHA-256 c96e58b833753d0eb8407b367c56314595c6914d828c4ad6009effe8bb02113d; unchanged scoring source SHA-256 d5e5cd98756abe17d2fa913a3bb6d09b642b392e93cbd1eca84f50f6ed2ee86d.",
+        "Dataset revision: Lexmount/LexBench-Web-Fetch commit 69d237b7e412334ee0bf887fc788fb9faa1a3eb2, paired content-scopes-530 suite.",
+        "530 selected tasks: 100 new ordinary-web calls plus 430 hash-verified unchanged calls from the complete awake-host batch. One cold native CLI call per selected task, zero retries, maximum concurrency four, 100-second outer deadline; category parameters were tuned on known benchmark outcomes.",
+        "The 100 ordinary-web tasks were replaced as one complete family after changing DEBUG to INFO and adding --fail-with-body. The other seven families retain identical configuration and verified source artifacts. No per-task best-response selection; this is a complete evidence view across different collection windows, not a single new 530-call batch.",
+        "Request success is Webstone request_ok, not an observed HTTP 200 rate. HTTP status details are unavailable for 421 calls; absent values were not imputed. INFO configurations use native --fail-with-body failure semantics.",
+        "All-call latency includes startup, network, readiness and output under concurrent load. Offline scoring, report work and preflight are excluded. Passing-call latency is separately disclosed in the linked report; no single-batch throughput or causal speed claim is made.",
+        "Independent content review coverage is 0/530; 383 machine-accepted passes remain unreviewed. Known-benchmark parameter tuning is not a held-out generalization estimate. The definition is diagnostic and nonrankable.",
+        "Public DNS-over-HTTPS, TLS verification and private-network blocking are retained. No custom scripts, selectors, authentication, URL rewriting or browser fallback. Both included acquisition windows passed system-sleep checks; the interrupted earlier cohort is excluded.",
+        "Original records and artifacts remain private and immutable. Public evidence views carry original and public hashes, with unchanged task verdicts checked by the shared report owner. Public copies cannot reconstruct omitted sensitive values.",
+        "CPU, RSS and infrastructure costs were not measured. No missing cost was replaced with zero.",
+        "The internal run provider ID moli-webfetch is mapped to the existing canonical Moli catalog identity moli; method version, configuration and all exported measurements are retained."
+      ],
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/MI0eO7YsnSTV",
+      "providers": [
+        {
+          "id": "moli",
+          "name": "Moli 1.1.31 (macOS ARM64)",
+          "description": "web: Markdown/done, mock, JS/CSS disabled, INFO; dynamic: HTML/networkidle, realtime 1920x6000, frames/image/font, 1 s delay, INFO; challenge: HTML/domstable with the same rendering dimensions and DEBUG; risk control: HTML/domstable, realtime 1920x12000, frames, CSS disabled, 5 s delay, INFO; articles: Markdown/domstable native defaults, DEBUG; embedded media: HTML/domstable, realtime 1920x6000, frames/image/font/resource, 1 s delay, INFO; direct files: native bytes with 15 s connection and 55 s transfer budgets, DEBUG; documents: output by declared media type, raw-file readiness up to 80 s and transfer up to 75 s, INFO. All INFO configurations retain --fail-with-body. Exact per-family native commands are in the linked report.",
+          "mode": "Local native CLI; category-specific parameters; Main content",
+          "scores": {
+            "passRate": 72.26,
+            "requestRate": 90.75,
+            "totalMean": 14987.38,
+            "totalP50": 11219.51,
+            "totalP95": 46065.85
+          },
+          "passed": 383,
+          "categoryPassed": {
+            "static": 85,
+            "dynamic": 74,
+            "popular": 53,
+            "antibot": 71,
+            "document": 0,
+            "embeddedMedia": 14,
+            "directMedia": 3,
+            "articles": 83
+          },
+          "pricing": {
+            "min": null,
+            "max": null,
+            "description": "Per-request billing and hardware, electricity and network costs were not measured for this local CLI run."
+          }
+        }
+      ],
+      "metricSamples": {
+        "passRate": {
+          "sampleCount": 530,
+          "scope": "All selected tasks",
+          "note": "One selected cold CLI call per task; mixed acquisition windows; zero retries."
+        },
+        "requestRate": {
+          "sampleCount": 530,
+          "scope": "All selected tasks",
+          "note": "One selected cold CLI call per task; mixed acquisition windows; zero retries."
+        },
+        "totalMean": {
+          "sampleCount": 530,
+          "scope": "All selected tasks",
+          "note": "One selected cold CLI call per task; mixed acquisition windows; zero retries."
+        },
+        "totalP50": {
+          "sampleCount": 530,
+          "scope": "All selected tasks",
+          "note": "One selected cold CLI call per task; mixed acquisition windows; zero retries."
+        },
+        "totalP95": {
+          "sampleCount": 530,
+          "scope": "All selected tasks",
+          "note": "One selected cold CLI call per task; mixed acquisition windows; zero retries."
+        }
+      }
+    }
+  ],
+  "evidence": [],
+  "id": "lexbench-webfetch-v3.0.0",
+  "version": "v3.0.0",
+  "translations": {
+    "zh": {
+      "530 tasks from the earlier paired content-scopes-530 suite, scored on Main content, including 100 article tasks beyond the historical 430-task population. Complete source-corrected-530 external references were unavailable; equivalence to the latest dataset edition is not asserted.": "采用早期配对题库 content-scopes-530 的主要内容规则，共 530 项任务，含历史 430 题之外的 100 道文章题。完整的 source-corrected-530 外部参考资料未能取得，不能据此认为与最新数据版本等同。"
+    }
+  }
+}
