@@ -405,7 +405,7 @@
               "unit": "percent",
               "direction": "desc",
               "decimals": 1,
-              "description": "Share of evaluated cases that meet their task-specific pass criteria. The published percentages are retained as supplied. Higher is better."
+              "description": "Share of evaluated tasks satisfying the frozen acceptance rules for the selected content scope. Request success alone does not make a task pass. Higher is better."
             },
             {
               "id": "requestRate",
@@ -413,7 +413,7 @@
               "unit": "percent",
               "direction": "desc",
               "decimals": 1,
-              "description": "Share of requests that returned a response. A response does not guarantee that the content meets the task requirements. Higher is better."
+              "description": "Share of evaluated calls that the provider marks as request success. Receiving a response does not imply task acceptance. HTTP status coverage and native error-exit policy are disclosed with each result. Higher is better."
             },
             {
               "id": "totalMean",
@@ -2485,7 +2485,9 @@
       "Six benchmark comparisons, efficiency changes and per-task failure records for Lexmount Browser Agent v1.5.": "Lexmount Browser Agent v1.5 的六项基准对比、效率变化与逐题失分依据。",
       "Articles": "文章",
       "The selected content scope meets the independently annotated body and core-record requirements.": "所选内容范围满足独立标注的正文与核心记录要求。",
-      "Article body content meets the selected scope and reference-coverage requirements.": "文章正文满足所选内容范围与参考内容覆盖要求。"
+      "Article body content meets the selected scope and reference-coverage requirements.": "文章正文满足所选内容范围与参考内容覆盖要求。",
+      "Share of evaluated tasks satisfying the frozen acceptance rules for the selected content scope. Request success alone does not make a task pass. Higher is better.": "通过所选内容范围固定验收规则的任务比例。请求成功本身不代表任务通过，越高越好。",
+      "Share of evaluated calls that the provider marks as request success. Receiving a response does not imply task acceptance. HTTP status coverage and native error-exit policy are disclosed with each result. Higher is better.": "供应商判为请求成功的调用比例。收到响应不代表任务通过；HTTP 状态记录范围和原生错误退出策略由各结果说明。越高越好。"
     },
     "en": {
       "全程关闭": "Layout off throughout",
