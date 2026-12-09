@@ -146,7 +146,7 @@ for(const report of reports) {
     const key=publishedColumns(info,result,false);
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
-    await expect(page.locator('.insights-section')).toHaveCount(1);
+    await expect(page.locator('.insights-section')).toHaveCount(def.rankable===false?0:1);
     if(typeof result.taskCount==='number') {
       const count=await page.evaluate(value=>value.toLocaleString(),result.taskCount);
       await expect(page.locator('.table-summary')).toContainText(count);
@@ -404,7 +404,8 @@ test('all overviews retain every published chart and keep wide-screen selectors 
     const charts=await page.locator('.benchmark-comparisons').boundingBox(),selector=await page.locator('.overview-chart-layout > .method-selector').boundingBox();
     expect(selector.x-(charts.x+charts.width)).toBeLessThanOrEqual(20);
     expect(selector.x).toBeGreaterThanOrEqual(charts.x+charts.width);
-    await expect(page.locator('tbody tr:first-child .rank-cell')).toHaveText('1');
+    if(expected.columns[0].rankable===false)await expect(page.locator('tbody .rank-cell')).toHaveCount(0);
+    else await expect(page.locator('tbody tr:first-child .rank-cell')).toHaveText('1');
     const firstCell=page.locator('tbody tr:first-child td.numeric').first();
     if(expectedWinner(expected.rows,expected.columns[0])===null)await expect(firstCell).not.toHaveCSS('background-color',winnerBackground);
     else await expect(firstCell).toHaveCSS('background-color',winnerBackground);

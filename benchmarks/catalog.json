@@ -403,6 +403,103 @@
             "totalMean"
           ],
           "comparisonMode": "reported"
+        },
+        {
+          "id": "scoped-content-articles",
+          "primaryMetric": "passRate",
+          "metrics": [
+            {
+              "id": "passRate",
+              "label": "Task success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of evaluated tasks satisfying the frozen acceptance rules for the selected content scope. Request success alone does not make a task pass. Higher is better."
+            },
+            {
+              "id": "requestRate",
+              "label": "Request success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of evaluated calls that the provider marks as request success. Receiving a response does not imply task acceptance. HTTP status coverage and native error-exit policy are disclosed with each result. Higher is better."
+            },
+            {
+              "id": "totalMean",
+              "label": "Mean latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Mean total elapsed time reported in the supplied table, in milliseconds. Lower is better."
+            },
+            {
+              "id": "totalP50",
+              "label": "P50 latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Median total elapsed time (50th percentile), in milliseconds. Lower is better."
+            },
+            {
+              "id": "totalP95",
+              "label": "P95 latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "95th percentile of total elapsed time, in milliseconds. Lower is better."
+            }
+          ],
+          "leadingMetricIds": [
+            "requestRate"
+          ],
+          "categories": [
+            {
+              "id": "static",
+              "name": "Static",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "dynamic",
+              "name": "Dynamic",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "popular",
+              "name": "Popular",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "antibot",
+              "name": "Anti-bot",
+              "criterion": "The selected content scope meets the independently annotated body and core-record requirements."
+            },
+            {
+              "id": "document",
+              "name": "Documents",
+              "criterion": "PDF and DOCX titles and body text are recovered."
+            },
+            {
+              "id": "embeddedMedia",
+              "name": "Embedded media",
+              "criterion": "Valid image or video links embedded in a web page are returned."
+            },
+            {
+              "id": "directMedia",
+              "name": "Direct media",
+              "criterion": "The downloaded media file matches the original."
+            },
+            {
+              "id": "articles",
+              "name": "Articles",
+              "criterion": "Article body content meets the selected scope and reference-coverage requirements."
+            }
+          ],
+          "keyMetricIds": [
+            "passRate",
+            "requestRate",
+            "totalMean"
+          ],
+          "rankable": false
         }
       ],
       "example": {
@@ -2755,7 +2852,12 @@
       "Let the native solver fill the fixed text CAPTCHA demo, then submit the form.": "由原生 solver 填写固定文字验证码演示题，再提交表单。",
       "The page displays Captcha is passed successfully! after submission.": "提交后页面显示 Captcha is passed successfully!。",
       "CAPTCHA: benchmark selection and native browser pilot": "验证码基准选型与浏览器服务首批实测",
-      "Separate backend acceptance, risk scores and protected-page access across 60 browser sessions.": "通过 60 次浏览器会话，分别比较服务端验收、风险评分和受保护页面访问。"
+      "Separate backend acceptance, risk scores and protected-page access across 60 browser sessions.": "通过 60 次浏览器会话，分别比较服务端验收、风险评分和受保护页面访问。",
+      "Articles": "文章",
+      "The selected content scope meets the independently annotated body and core-record requirements.": "所选内容范围满足独立标注的正文与核心记录要求。",
+      "Article body content meets the selected scope and reference-coverage requirements.": "文章正文满足所选内容范围与参考内容覆盖要求。",
+      "Share of evaluated tasks satisfying the frozen acceptance rules for the selected content scope. Request success alone does not make a task pass. Higher is better.": "通过所选内容范围固定验收规则的任务比例。请求成功本身不代表任务通过，越高越好。",
+      "Share of evaluated calls that the provider marks as request success. Receiving a response does not imply task acceptance. HTTP status coverage and native error-exit policy are disclosed with each result. Higher is better.": "供应商判为请求成功的调用比例。收到响应不代表任务通过；HTTP 状态记录范围和原生错误退出策略由各结果说明。越高越好。"
     },
     "en": {
       "全程关闭": "Layout off throughout",
