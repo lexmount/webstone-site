@@ -1643,10 +1643,25 @@ test('a later diagnostic edition preserves numeric table values without ranked c
       win.document.body.innerHTML=renderToStaticMarkup(React.createElement(TrackResults,{catalog,snapshots,trackId:'webfetch',layer:'L1',onLayer:()=>{},t:translator(language),language}));
       assert.equal(win.document.querySelector('.track-results col.rank-column'),null);
       assert.equal(win.document.querySelectorAll('.overview-comparisons .quality-comparison').length,1);
-      const text=win.document.querySelector('.track-results').textContent;
       const metric=comparison.columns[0].metric;
-      assert.ok(text.includes(formatMetric(bench.providers[0].scores.passRate,metric.unit,metric.decimals)));
-      assert.ok(win.document.querySelector('.track-results a[href*="version=v99.0.0"]'));
+      for(const provider of bench.providers){
+        const method=catalog.methods.find(method=>method.providerIds.includes(provider.id));
+        const cell=win.document.querySelector(`tr[data-provider="${method.id}"] td[data-column="benchmark:lexbench-webfetch"]`);
+        assert.ok(cell,provider.id);
+        const link=cell.querySelector('a');assert.ok(link,provider.id);
+        assert.equal(link.textContent,formatMetric(provider.scores.passRate,metric.unit,metric.decimals),provider.id);
+        const url=new URL(link.getAttribute('href'),'https://webstone.test');
+        assert.equal(url.searchParams.get('benchmark'),'lexbench-webfetch');
+        assert.equal(url.searchParams.get('version'),'v99.0.0');
+        assert.equal(url.searchParams.get('metric'),'passRate');
+        assert.equal(cell.classList.contains('best-value'),false);
+      }
+      const chart=win.document.querySelector('.quality-comparison');
+      const heading=chart.closest('.insights-section').querySelector('.radar-heading h2').textContent;
+      const webmain=comparison.columns.find(column=>column.info.id==='webmainbench');
+      assert.equal(heading,translator(language)(webmain.info.name.replace(/^LexBench /,'')));
+      assert.deepEqual([...win.document.querySelectorAll('.insights-section h2')].map(node=>node.textContent),[heading]);
+      assert.equal(win.document.querySelectorAll('.radar-scroll > svg').length,0);
     }finally{await win.happyDOM.close();}
   }
 });
