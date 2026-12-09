@@ -520,6 +520,10 @@ test("key views prioritize benchmark quality and expose one representative timin
     "osworld": ["scoreRate"],
     "bu-bench-v2-1": ["scoreRate"],
     "odysseys-v1": ["scoreRate"],
+    "lexbench-captcha-services": ["turnstile", "recaptcha", "hcaptcha", "geetest"],
+    "lexbench-captcha-risk": ["recaptcha-v3"],
+    "lexbench-captcha-access": ["perimeterx"],
+    "lexbench-captcha-text": ["text"],
   };
   for (const info of catalog.benchmarks) for (const name of resultFiles(info.id)) {
     const benchmark = readSnapshot(`${info.id}/${name}`).benchmarks[0];
