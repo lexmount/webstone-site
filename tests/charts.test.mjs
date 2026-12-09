@@ -18,13 +18,23 @@ const Insights = require("../web/components/insights.tsx").default;
 const { translator } = require("../web/lib/i18n.ts");
 const { radarAxes } = require("../web/lib/radar.ts");
 const { evaluationReports, trackOverview } = require("../web/lib/overview.ts");
-const { resolveBenchmark } = require("../web/lib/results.ts");
+const { resolveBenchmark, compareVersions } = require("../web/lib/results.ts");
 const { evaluationScopeCopy } = require("../web/lib/result-copy.ts");
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url)));
 
 function load(id, version = "v1") {
   const snapshot = JSON.parse(readFileSync(new URL(`../results/${id}/${id}-${version}-report.json`, import.meta.url)));
   return { snapshot, benchmark: resolveBenchmark(catalog, snapshot.benchmarks[0]) };
+}
+
+// These regressions assert specific historical scores, aliases and ranked
+// controls. Later protocol editions must not silently replace their fixtures.
+function historicalWebFetch(entries) {
+  return entries.filter(entry => {
+    const snapshot=entry.report??entry;
+    return !snapshot.benchmarks.some(bench=>['lexbench-webfetch','webmainbench'].includes(bench.id))
+      || compareVersions(snapshot.version,'v2.1.0')<=0;
+  });
 }
 
 function applyTableStyles(win) {
@@ -1107,12 +1117,12 @@ test("Online-Mind2Web retains reported scores and source-specific extremum label
   assert.doesNotMatch(render(benchmark), /best-value|radar-shape/);
 });
 
-test('track overviews join published methods across the latest benchmark editions without inventing scores', async () => {
+test('track overviews preserve methods and scores from pinned historical Web Fetch editions', async () => {
   const { trackComparison } = require('../web/lib/track-comparison.ts');
   const { discoverResults } = await import('../scripts/prepare-data.mjs');
   const { fileURLToPath } = await import('node:url');
   const files = await discoverResults(fileURLToPath(new URL('../results', import.meta.url)), catalog);
-  const snapshots = files.map(({file}) => JSON.parse(readFileSync(new URL('../results/'+file, import.meta.url))));
+  const snapshots=historicalWebFetch(files.map(({file}) => JSON.parse(readFileSync(new URL('../results/'+file, import.meta.url)))));
   const agents = trackComparison(catalog, [...snapshots].reverse(), 'browser-use');
   assert.equal(agents.columns.length, 6);
   const populated = agents.columns.filter(col => col.snapshot);
@@ -1183,9 +1193,9 @@ test('track overview links open the combined view without increasing benchmark c
   assert.equal(trackOverview(catalog).flatMap(track=>track.benchmarks).length,14);
 });
 
-test('track overview URLs, individual tabs and search layers retain the correct view', async () => {
+test('pinned overview URLs, individual tabs and search layers retain the correct view', async () => {
   const {prepareData}=await import('../scripts/prepare-data.mjs');await prepareData();
-  const reports=JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url)));
+  const reports=historicalWebFetch(JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url))));
   const {RELEASE}=require('../web/lib/release.generated.ts');
   const Dashboard=require('../web/components/dashboard.tsx').default;
   const previous=[globalThis.window,globalThis.document,globalThis.fetch,globalThis.IS_REACT_ACT_ENVIRONMENT];
@@ -1346,13 +1356,13 @@ test('compact chart Reset restores selected metrics and visible results for one 
 });
 
 
-test('overview defaults expose coverage, tested configurations and an actual score sort', async () => {
+test('ranked overview fixtures expose coverage, configurations and an actual score sort', async () => {
   const {trackComparison}=require('../web/lib/track-comparison.ts');
   const TrackResults=require('../web/components/track-results.tsx').default;
   const {discoverResults}=await import('../scripts/prepare-data.mjs');
   const {fileURLToPath}=await import('node:url');
   const files=await discoverResults(fileURLToPath(new URL('../results',import.meta.url)),catalog);
-  const snapshots=files.map(({file})=>JSON.parse(readFileSync(new URL('../results/'+file,import.meta.url))));
+  const snapshots=historicalWebFetch(files.map(({file})=>JSON.parse(readFileSync(new URL('../results/'+file,import.meta.url)))));
   for(const trackId of ['browser-use','webfetch','websearch','webextract','trajectory-replay']){
     const comparison=trackComparison(catalog,snapshots,trackId);
     assert.ok(comparison,trackId);
@@ -1453,7 +1463,7 @@ test('overview includes an empty constituent and never fills missing results or 
   const ambiguous=structuredClone(reports);
   const bench=ambiguous.find(snapshot=>snapshot.benchmarks[0].id==='lexbench-webfetch'&&snapshot.version==='v2.1.0').benchmarks[0];
   bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id==='moli-1-1-17')),id:'moli-content-fixed'});
-  assert.throws(()=>trackComparison(catalog,ambiguous,'webfetch'),/Ambiguous overview method/);
+  assert.throws(()=>trackComparison(catalog,historicalWebFetch(ambiguous),'webfetch'),/Ambiguous overview method/);
 });
 
 
@@ -1603,4 +1613,40 @@ test('mixed overview radar uses only comparable axes and their coverage',async()
       assert.equal(container.querySelectorAll('.track-results tbody tr').length,0,'table complete-coverage filter still requires all four benchmarks');
     }finally{await React.act(async()=>root.unmount());await win.happyDOM.close();}
   }}finally{[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
+});
+
+
+test('a later diagnostic edition preserves numeric table values without ranked charts',async()=>{
+  const {trackComparison}=require('../web/lib/track-comparison.ts');
+  const TrackResults=require('../web/components/track-results.tsx').default;
+  const {formatMetric}=require('../web/lib/results.ts');
+  const historical=load('lexbench-webfetch','v2.1.0').snapshot;
+  const other=load('webmainbench','v2.1.0').snapshot;
+  // Synthetic future edition; no new measurements are invented by this control.
+  const diagnostic=structuredClone(historical);
+  diagnostic.id='lexbench-webfetch-v99.0.0';diagnostic.version='v99.0.0';
+  const bench=diagnostic.benchmarks[0];bench.definitionId='scoped-content-articles';
+  bench.categoryTotals.articles=0;
+  for(const provider of bench.providers)provider.categoryPassed.articles=0;
+  const snapshots=[historical,other,diagnostic];
+  const comparison=trackComparison(catalog,snapshots,'webfetch');
+  assert.equal(comparison.columns[0].snapshot.version,'v99.0.0');
+  assert.equal(comparison.columns[0].benchmark.rankable,false);
+  assert.deepEqual(comparison.profile.metrics.map(metric=>metric.id),['webmainbench:overall']);
+  for(const provider of bench.providers){
+    const row=comparison.rows.find(row=>row.results['lexbench-webfetch']?.provider.id===provider.id);
+    assert.deepEqual(row.results['lexbench-webfetch'].provider.scores,provider.scores);
+  }
+  for(const language of ['en','zh']){
+    const win=new Window();
+    try{
+      win.document.body.innerHTML=renderToStaticMarkup(React.createElement(TrackResults,{catalog,snapshots,trackId:'webfetch',layer:'L1',onLayer:()=>{},t:translator(language),language}));
+      assert.equal(win.document.querySelector('.track-results col.rank-column'),null);
+      assert.equal(win.document.querySelectorAll('.overview-comparisons .quality-comparison').length,1);
+      const text=win.document.querySelector('.track-results').textContent;
+      const metric=comparison.columns[0].metric;
+      assert.ok(text.includes(formatMetric(bench.providers[0].scores.passRate,metric.unit,metric.decimals)));
+      assert.ok(win.document.querySelector('.track-results a[href*="version=v99.0.0"]'));
+    }finally{await win.happyDOM.close();}
+  }
 });
