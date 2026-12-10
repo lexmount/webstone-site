@@ -118,9 +118,9 @@
       "versionReport": true
     },
     "lexbench-captcha-services-v1.0.0": {
-      "publishedAt": "2026-12-09T08:20:08.124Z",
-      "title": "CAPTCHA: benchmark selection and native browser pilot",
-      "summary": "Separate backend acceptance, risk scores and protected-page access across 60 browser sessions.",
+      "publishedAt": "2026-12-09T23:37:33Z",
+      "title": "CAPTCHA benchmarks: coverage and four-browser results",
+      "summary": "Eight statistical charts and 120 calls across four configurations, with benchmark selection decisions and separate acceptance, risk, access and text results.",
       "benchmarkIds": [
         "lexbench-captcha-services",
         "lexbench-captcha-risk",
@@ -129,7 +129,7 @@
       ],
       "originalLanguage": "en",
       "urls": {
-        "en": "https://yours.lexmount.cn/artifact-site/s/w98oRXqNROr_"
+        "en": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z"
       }
     }
   },
