@@ -89,7 +89,8 @@
     "crawl4ai-cloud": "https://www.crawl4ai.com/",
     "deepseek-fetch-api": "https://api-docs.deepseek.com/guides/search/",
     "exa-contents": "https://exa.ai/",
-    "kimi-fetch": "https://platform.kimi.ai/docs/api/tools-fetch"
+    "kimi-fetch": "https://platform.kimi.ai/docs/api/tools-fetch",
+    "diting": "https://github.com/yinnho/diting"
   },
   "navigationGroups": [
     {
@@ -3113,6 +3114,9 @@
     ],
     "kitesurf": [
       "https://kitesurf.dev/"
+    ],
+    "diting": [
+      "https://github.com/yinnho/diting"
     ]
   },
   "methods": [
@@ -3777,6 +3781,14 @@
       "name": "Kimi Fetch API",
       "providerIds": [
         "kimi-fetch"
+      ]
+    },
+    {
+      "id": "diting",
+      "productId": "diting",
+      "name": "Diting",
+      "providerIds": [
+        "diting"
       ]
     }
   ]
