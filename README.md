@@ -85,6 +85,10 @@ The supplied reference distributions are 134 nonempty prices / 6 empty, 135 none
 
 The supplied distributions match the Dataset's original-reference counts, rather than its separately provided source-qualified annotation view. The exact evaluated revision and page hashes remain unverified. Prices and billing conditions are transcribed from the supplied table, with unknown model costs retained as unknown. This benchmark reuses the SWDE table without another renderer or dependency.
 
+### LexBench Web Extract
+
+The third Web Extract column measures query accuracy on live pages. Each request supplies a URL, a question and a JSON schema. A page counts as fully correct only when every query for that page passes. See the [dataset](https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract) and [811-query report](https://yours.lexmount.cn/artifact-site/s/fkqXF3TIH4dt).
+
 ### Browser Use
 
 The Browser Use Track under Browser Automation compares browser agents on six benchmarks:

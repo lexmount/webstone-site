@@ -143,6 +143,19 @@
       "urls": {
         "zh": "https://yours.lexmount.cn/artifact-site/s/nVEOrN2XAk30"
       }
+    },
+    "lexbench-web-extract-v1.0.0": {
+      "publishedAt": "2026-12-04T14:23:03.525Z",
+      "title": "Web Extract on live pages: 811 queries across 12 methods",
+      "summary": "Compare query accuracy, pages with all answers correct, response times and estimated prices.",
+      "benchmarkIds": [
+        "lexbench-web-extract"
+      ],
+      "versionReport": true,
+      "originalLanguage": "zh",
+      "urls": {
+        "zh": "https://yours.lexmount.cn/artifact-site/s/fkqXF3TIH4dt"
+      }
     }
   },
   "evaluations": {

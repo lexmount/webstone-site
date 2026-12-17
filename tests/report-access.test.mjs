@@ -399,3 +399,20 @@ test("a public file reused by the preview and a required iframe is checked once"
   await check(async (url, options) => { visited.push(url); return request(url, options); });
   assert.equal(visited.filter(url => url === sample.entry).length, 1);
 });
+
+test("a language landing page must resolve to a readable file in the same delivery manifest", async () => {
+  const landing = '<meta http-equiv="refresh" content="0;url=zh/index.html">';
+  const manifest = sample.manifest.replace("index.html", "zh%2Findex.html");
+  const target = sample.entry + "?language=zh";
+  const routes = {
+    [sample.entry]: () => html(landing),
+    [manifest]: () => Response.json({ files: [{ path: "zh/index.html", url: target }] }),
+    [target]: () => html("<p>中文报告</p>"),
+  };
+  await check(sample.request(routes));
+  await assert.rejects(check(sample.request({ ...routes, [target]: () => new Response(null, { status: 403 }) })), /403/);
+  await assert.rejects(check(sample.request({ ...routes, [manifest]: () => Response.json({ files: [] }) })), /entry is missing/);
+  for (const unsafe of ['<base href="https://other.example/">', landing, '<iframe src="/login"></iframe>']) {
+    await assert.rejects(check(sample.request({ ...routes, [sample.entry]: () => html(unsafe + landing) })), /HTML refresh/);
+  }
+});

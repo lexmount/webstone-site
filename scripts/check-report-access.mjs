@@ -167,7 +167,7 @@ export async function checkReportAccess(address, { request = anonymousRequest, r
     const completedKey = key + ":" + context;
     if (checked.has(completedKey)) return;
     active.add(key);
-    try { await work(); checked.add(completedKey); } finally { active.delete(key); }
+    try { if (await work() !== false) checked.add(completedKey); } finally { active.delete(key); }
   }
   async function embedded(document, base, depth, serviceOrigin = new URL(base).origin) {
     if (depth > 5) throw new Error("Report contains too many nested previews");
@@ -187,7 +187,7 @@ export async function checkReportAccess(address, { request = anonymousRequest, r
       else if (frame.required) await resource(url.href, origin, depth + 1);
     }
   }
-  async function resource(url, serviceOrigin, depth) {
+  async function resource(url, serviceOrigin, depth, languageEntry) {
     await visit("entry", url, depth, async () => {
       // Yours serves the owner's uploaded file directly after the public manifest.
       // This gate checks anonymous delivery, not the report's prose, examples or forms.
@@ -197,6 +197,10 @@ export async function checkReportAccess(address, { request = anonymousRequest, r
         const html = new TextDecoder("utf-8", { fatal: true }).decode(response.bytes);
         const document = await bounded(reportDocument(html));
         if (document.charset && !/^(?:utf-?8|us-ascii)$/i.test(document.charset)) throw new Error("Reports must use UTF-8 encoding");
+        if (typeof document.refresh === "string" && languageEntry && document.baseHref === null && !document.frames.length) {
+          await languageEntry(document.refresh);
+          return false; // The landing file depends on its manifest, so do not cache it across previews.
+        }
         if (document.refresh) throw new Error("Report uses HTML refresh; provide its final public URL");
         await embedded(document, response.url, depth, serviceOrigin);
       }
@@ -207,18 +211,23 @@ export async function checkReportAccess(address, { request = anonymousRequest, r
       const page = await retrieve(url);
       const config = page.deliveryConfig;
       if (!config || typeof config.file !== "string" || !config.file) throw new Error("Anonymous preview did not expose its report delivery manifest");
-      const manifestUrl = new URL(config.manifestUrl, page.url);
-      manifestUrl.searchParams.set("file", config.file);
-      let entry;
-      for (let index = 0; index < 20; index++) {
-        const manifest = await retrieve(manifestUrl.href, "json");
-        if (!Array.isArray(manifest.files) || manifest.files.some(file => !file || typeof file.path !== "string" || typeof file.url !== "string")) throw new Error("Invalid report delivery manifest");
-        entry = manifest.files.find(file => file.path === config.file);
-        if (entry || manifest.nextCursor === null || manifest.nextCursor === undefined) break;
-        manifestUrl.searchParams.set("cursor", String(manifest.nextCursor));
+      async function deliver(file, level) {
+        const manifestUrl = new URL(config.manifestUrl, page.url);
+        manifestUrl.searchParams.set("file", file);
+        let entry;
+        for (let index = 0; index < 20; index++) {
+          const manifest = await retrieve(manifestUrl.href, "json");
+          if (!Array.isArray(manifest.files) || manifest.files.some(file => !file || typeof file.path !== "string" || typeof file.url !== "string")) throw new Error("Invalid report delivery manifest");
+          entry = manifest.files.find(item => item.path === file);
+          if (entry || manifest.nextCursor === null || manifest.nextCursor === undefined) break;
+          manifestUrl.searchParams.set("cursor", String(manifest.nextCursor));
+        }
+        if (!entry?.url) throw new Error("Report entry is missing from the anonymous delivery manifest");
+        // Resolve a report's language landing page in this same anonymous manifest.
+        const languageEntry = file === "index.html" ? target => deliver(target, level + 1) : undefined;
+        await resource(entry.url, page.url.origin, level, languageEntry);
       }
-      if (!entry?.url) throw new Error("Report entry is missing from the anonymous delivery manifest");
-      await resource(entry.url, page.url.origin, depth);
+      await deliver(config.file, depth);
       await embedded(page, page.url, depth);
     });
   }
