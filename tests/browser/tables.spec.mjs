@@ -721,3 +721,22 @@ test('two selected participants share one legend, a scale and aligned bars on bo
     await expect(plot.locator('section').first().locator('strong')).toHaveText(expected);
   }
 });
+
+test('the same sidebar link retries a failed result load',async({page})=>{
+  await page.route('**/results/reports.json*',route=>route.abort(),{times:1});
+  await page.goto('/');
+  await page.locator('.track-card .example-open').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const openTrack=async()=>{
+    const menu=page.locator('.mobile-menu');
+    if(await menu.isVisible())await menu.click();
+    await page.locator('.nav-track a').first().click();
+  };
+  const error=page.locator('main').getByRole('alert');
+  await openTrack();
+  await expect(error).toBeVisible();
+  await openTrack();
+  await expect(page.locator('.wide-table')).toBeVisible();
+  await expect(error).toHaveCount(0);
+});

@@ -376,7 +376,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
           className={`nav-item ${track?.id === item.id ? "active" : ""}`}
           aria-current={track?.id === item.id ? "page" : undefined}
           onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (error || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             if (item.overview) chooseTrack(item.id);
             else if (track?.id === item.id) { window.scrollTo({top:0,left:0,behavior:'instant'}); setMenuOpen(false); }
