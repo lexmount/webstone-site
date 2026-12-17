@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { rankableMetric, bestValueLabel, canonicalVersion, formatMetric, type Catalog, type Snapshot } from '../lib/results';
-import { chartable, coverage, orderComparison, trackComparison, type Choices, type ComparisonRow } from '../lib/track-comparison';
+import { comparisonAxes, chartable, coverage, orderComparison, trackComparison, type Choices, type ComparisonRow } from '../lib/track-comparison';
 import { benchmarkHref } from '../lib/overview';
 import { providerColors } from '../lib/presentation';
 import LayerControl from './layer-control';
@@ -69,7 +69,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
       </button>}
     />
     {chartColumns.length>0 && (providers.length
-      ? <Insights benchmark={{...profile,providers,providerCount:providers.length}} overview colors={colors} t={t}/>
+      ? <Insights benchmark={{...profile,providers,providerCount:providers.length}} overview chartAxes={comparisonAxes(profile,chartColumns,rows)} colors={colors} t={t}/>
       : <p id="charts" role="status">{t('No products have results for every benchmark.')}</p>)}
     {product&&<ProductDetails row={product} catalog={catalog} t={t} onClose={()=>setSelected(null)}
       onChoose={(benchmark,provider)=>setChoices(previous=>({...previous,[benchmark]:{...previous[benchmark],[product.id]:provider}}))}/>}

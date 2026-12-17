@@ -260,6 +260,8 @@ To add a version for an existing definition:
 
 Discovery runs at startup/build time so the site stays fully static. `prepare:data` rejects invalid versions, filename/Benchmark/version mismatches, nested directories, symbolic links, duplicate result IDs, non-English or missing `datasetDifference`, and invalid measurements. The same Benchmark/version has one fixed filename. A public deployment must be rebuilt and redeployed to publish new files.
 
+Before adding a Benchmark or a result, [check product, method and test instance IDs](docs/submitting-results.md#identify-the-product-method-and-test-instance) against the global catalog. Include the official project link and configuration in the PR. Run `npm run prepare:data` to check the registry against published editions.
+
 For a new Benchmark or evaluation definition, add its metadata to `benchmarks/catalog.json` first, including `datasetName` matching the final segment of `datasetUrl`. Editing an introduction or related resource link only requires changing the catalog. Restart the dev server or rebuild after changing data or configuration.
 
 Language controls and the GitHub link sit at the bottom of the navigation, including the mobile menu. The GitHub link always points to this website's source at <https://github.com/lexmount/webstone-site>.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { methodIdentity, methodResults } from "../lib/methods";
+import { instanceId, methodIdentity, methodResults } from "../lib/methods";
 import { benchmarkHref } from "../lib/overview";
 import EvaluationSource from "./evaluation-source";
 import { evaluationSource } from "../lib/evaluation-source";
@@ -34,7 +34,8 @@ export default function MethodDetails({ provider, benchmark, catalog, snapshots 
     {provider && <>
       <div className="dialog-heading"><h2 id="method-dialog-title">{provider.name}</h2><button autoFocus className="icon-button" aria-label={t("Close details")} onClick={() => dialog.current?.close()}><X size={18} /></button></div>
       {provider.description !== provider.name && <p className="method-description">{t(provider.description)}</p>}
-      {identity&&<dl className="method-identity"><div><dt>{t("Method ID")}</dt><dd><code>{identity.id}</code></dd></div><div><dt>{t("Product ID")}</dt><dd><code>{identity.productId}</code></dd></div></dl>}
+      {identity&&<dl className="method-identity"><div><dt>{t("Method ID")}</dt><dd><code>{identity.id}</code></dd></div><div><dt>{t("Product ID")}</dt><dd><code>{identity.productId}</code></dd></div>
+        {resultId&&<div><dt>{t("Test instance ID")}</dt><dd><code>{instanceId(resultId,provider.id)}</code></dd></div>}</dl>}
       {source && <EvaluationSource source={source} t={t}/>}
       {history.length>0&&<section className="method-history"><h3>{t("Published results")}</h3><ul>{history.map(({benchmark,provider,resultId: historyId,version,reportUrl})=><li key={`${benchmark.id}:${provider.id}`}><a href={`${benchmarkHref(benchmark.id)}&version=${version}`}>{benchmark.name} · {t('Results')} {version}</a><span>{provider.name}</span><a href={reportUrl} target="_blank" rel="noreferrer">{t("Evaluation report")}</a>{evaluationSource(historyId,provider.id) && historyId !== resultId && <EvaluationSource source={evaluationSource(historyId,provider.id)!} t={t}/>}</li>)}</ul></section>}
       <dl className="method-meta">{provider.mode && provider.mode !== "Not specified" && <div><dt>{t("Configuration")}</dt><dd>{t(provider.mode)}</dd></div>}{(provider.pricing || provider.billingDescription) && <div><dt>{t("Billing basis")}</dt><dd>{provider.billingDescription ? t(provider.billingDescription) : provider.pricing ? <>{t(formatPricing(provider.pricing))} · {t(provider.pricing.description)}</> : t("Not supplied")}</dd></div>}</dl>

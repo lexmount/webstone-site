@@ -614,8 +614,8 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .article-tags a { min-width: 0; overflow-wrap: anywhere; }
 .article-tags svg { flex-shrink: 0; }
 
-.brand-mark { position: relative; display: block; flex: 0 0 34px; width: 34px; height: 27px; overflow: hidden; border-radius: 5px; }
-.brand-mark img { position: absolute; display: block; width: 82px; max-width: none; height: auto; left: -24px; top: 0; }
+.brand-mark { display: block; flex: 0 0 34px; }
+.brand-mark img { display: block; width: 34px; height: 34px; }
 
 .category-head .metric-heading > span { min-width: 0; white-space: normal; line-height: 1.2; }
 
@@ -667,7 +667,7 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .quality-series strong { text-align: right; font-variant-numeric: tabular-nums; }
 .quality-bar { height: 12px; background: #f0f4f1; border-radius: 3px; overflow: hidden; }
 .quality-bar i { display: block; height: 100%; background: currentColor; opacity: .8; }
-.overview-leaderboard { --provider-width: 200px; --data-column-width: 166px; max-width: min(100%, calc(280px + var(--data-columns) * 192px)); }
+.overview-leaderboard { --provider-width: 200px; --data-column-width: 166px; max-width: min(100%, calc(360px + var(--data-columns) * 220px)); }
 .track-results .overview-benchmark-link { display: inline-flex; align-items: center; gap: 3px; color: #50675a; font-size: 11px; font-weight: 450; line-height: 1.4; }
 .track-results .overview-benchmark-link:hover { text-decoration: underline; }
 .track-results .metric-heading { margin-bottom: 2px; }
@@ -677,10 +677,16 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .track-results .product-open { display: flex; width: 100%; height: auto; min-height: 38px; background: transparent; border: none; padding: 0; text-align: left; justify-content: start; letter-spacing: normal; color: inherit; }
 .product-open > svg { color: #597b68; margin-left: auto; flex-shrink: 0; }
 .product-open:hover strong { color: #17694d; text-decoration: underline; }
-.track-results .numeric small, .config-choice { display: block; font-size: 11px; line-height: 1.35; font-weight: 400; color: #50675a; margin-top: 3px; white-space: normal; overflow-wrap: anywhere; }
-.config-choice { margin-left: auto; border: 1px solid #d0e4da; background: #f3f9f6; color: #24563c; text-align: right; padding: 4px 6px; border-radius: 5px; }
+.track-results td.numeric:has(.measured-configuration, .config-choice) { vertical-align: top; }
+.track-results .measured-configuration, .config-choice {
+  display: block; width: fit-content; max-width: 100%; min-height: 24px; margin: 4px 0 0 auto;
+  border: 1px solid #dce7df; border-radius: 5px; padding: 3px 6px; background: #f6f9f7;
+  font-size: 11px; line-height: 16px; font-weight: 400; color: #405f50; text-align: right;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.track-results .config-choice { color: #14543d; border-color: #afccbc; background: #eff8f2; }
 .config-choice svg { display: inline; vertical-align: middle; margin-right: 4px; }
-.config-choice:hover { background: #e4f1eb; }
+.track-results .config-choice:hover { background: #e4f1eb; }
 .product-dialog { font-size: 14px; overflow-wrap: anywhere; }
 .product-dialog .dialog-heading { position: sticky; top: -1px; z-index: 1; background: white; padding-block: 6px; }
 .product-dialog fieldset { border: none; min-width: 0; padding: 0; }
@@ -723,6 +729,7 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .method-coverage { font-variant-numeric: tabular-nums; }
 .method-identity, .method-history { margin-block: 16px; font-size: 13px; }
 .method-identity > div { display: flex; gap: 12px; margin-block: 6px; flex-wrap: wrap; }
+.method-history code, .method-identity code { overflow-wrap: anywhere; }
 .method-identity dd { margin: 0; overflow-wrap: anywhere; }
 .method-history h3 { font-size: 14px; }
 .method-history ul { list-style: none; padding: 0; display: grid; gap: 10px; }
@@ -751,8 +758,6 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
   .track-list-expand summary { cursor: pointer; }
   .track-card:has(.track-list-expand[open]) .track-benchmark-list { display: none; }
 }
-.series-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; font-weight: 600; }
-.series-key span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: currentColor; }
 .overview-comparisons .quality-comparison { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 24px; }
 .overview-comparisons .quality-comparison section { margin: 0; }
 .sidebar-footer { display: grid; grid-template-columns: auto auto; gap: 4px; }

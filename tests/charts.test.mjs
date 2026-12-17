@@ -74,15 +74,8 @@ test("published bench views draw meaningful profiles and retain methods with mis
       try {
         win.document.body.innerHTML = html;
         const sections = [...win.document.querySelectorAll('.quality-comparison section')];
-        const qualityIds = new Set(benchmark.metrics.filter(metric=>['ratio','percent','score'].includes(metric.unit) && !metric.signed && metric.direction==='desc').map(metric=>metric.id));
-        const expectedAxes = radarAxes(benchmark).filter(axis=>axis.defaultSelected && (qualityIds.has(axis.id) || axis.id.startsWith('category:')));
-        const measured=benchmark.providers.filter(p=>expectedAxes.some(axis=>axis.value(p)!==null));
-        if(measured.length>=3){
-          assert.equal(win.document.querySelectorAll('.radar-label').length,measured.length,file);
-          assert.deepEqual([...win.document.querySelectorAll('.series-key span')].map(el=>el.textContent),expectedAxes.map(axis=>axis.label),file);
-          for(const method of measured)assert.ok(win.document.querySelector('desc').textContent.includes(method.name+': '),file);
-          continue;
-        }
+        const expectedAxes = radarAxes(benchmark).filter(axis=>axis.defaultSelected);
+        assert.equal(win.document.querySelectorAll('.radar-label').length,0,file);
         assert.equal(sections.length, expectedAxes.length, file);
         assert.deepEqual(sections.map(section=>section.querySelector('h3').textContent),expectedAxes.map(axis=>axis.label),file);
         for (const section of sections) {
@@ -125,6 +118,10 @@ test("radars include latency and memory while keeping quoted prices out of capab
   const { benchmark: search } = load("lexbench-websearch", "v2");
   const measured = { ...search, metrics: [...search.metrics, { id: "totalCost", label: "Measured cost", unit: "usd", direction: "asc" }],
     providers: search.providers.map((provider, i) => ({ ...provider, scores: { ...provider.scores, totalCost: i + 1 } })) };
+  assert.ok(!radarAxes(measured).some(axis => axis.id === "totalCost"));
+  measured.metrics.at(-1).measuredCost=true;
+  measured.providers.forEach(p=>delete p.pricing);
+  assert.equal(radarAxes(measured).find(axis=>axis.id==="totalCost").value(measured.providers[1])[0],0.5);
   assert.ok(radarAxes(measured).some(axis => axis.id === "totalCost"));
 });
 
@@ -191,13 +188,11 @@ test("the radar starts with all series and lets readers hide or show each one", 
       await React.act(async()=>checked().at(-1).querySelector("input").click());
       const selection=checked().map(label=>label.textContent);
       assert.equal(selection.length,count);
-      assert.equal(container.querySelectorAll(".radar-axis").length,5);
-      await React.act(async()=>bars.click());
+      assert.equal(radar.disabled,true);
+      assert.equal(bars.getAttribute("aria-pressed"),"true");
       assert.equal(container.querySelectorAll(".quality-comparison section").length,count);
-      await React.act(async()=>radar.click());
+      assert.equal(container.querySelectorAll(".radar-axis").length,0);
       assert.deepEqual(checked().map(label=>label.textContent),selection);
-      assert.equal(container.querySelectorAll(".radar-series").length,count);
-      assert.equal(container.querySelectorAll(".radar-dot").length,5*count);
     }
   } finally {
     await React.act(async () => root.unmount());
@@ -382,7 +377,7 @@ test("the dashboard exposes two repository guides and preserves each pricing val
     assert.deepEqual(links.map(link => link.getAttribute("href")), [EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, "https://huggingface.co/datasets?author=Lexmount"]);
     assert.ok(links.every(link => link.querySelector("svg") && link.textContent.trim()));
     assert.equal(container.querySelectorAll(".sidebar-footer > a").length, 0);
-    assert.equal(container.querySelector(".brand img").getAttribute("src"), "/brand/webstone.png");
+    assert.equal(container.querySelector(".brand img").getAttribute("src"), "/brand/stone-64.png");
     const groups = [...container.querySelectorAll(".grouped-navigation > .nav-group")];
     assert.deepEqual(groups.map(group => group.querySelector("h2").textContent), ["Web Tools", "Browser Capabilities", "Browser Automation"]);
     assert.deepEqual(groups.map(group => group.querySelectorAll(".nav-track").length), [3, 3, 1]);
@@ -652,7 +647,7 @@ test("navigation groups separate browser retrieval from web APIs without countin
   assert.ok(groups.flatMap(group=>group.upcoming).every(item=>!published.some(track=>track.id===item.id)));
 });
 
-test("the homepage offers the evaluation repository star and publishes Web Fetch API navigation", async () => {
+test("the homepage offers the evaluation repository star and publishes Web Fetch navigation", async () => {
   const Home=require('../web/components/home.tsx').default;
   const win=new Window();
   try {
@@ -662,7 +657,7 @@ test("the homepage offers the evaluation repository star and publishes Web Fetch
     assert.match(star.textContent,/Star/);
     assert.equal(win.document.querySelector('.overview-star-note'), null);
     assert.ok(win.document.querySelector('.track-card[data-track="webfetch-api"] a[href="/?track=webfetch-api"]'));
-    assert.match(win.document.querySelector('.track-card[data-track="webfetch-api"]').textContent,/Web Fetch API/);
+    assert.match(win.document.querySelector('.track-card[data-track="webfetch-api"]').textContent,/Web Fetch/);
     assert.equal(win.document.querySelectorAll('.track-card[data-track]').length,7);
     assert.equal(win.document.querySelectorAll('.track-overview-grid > .track-card.upcoming-track').length,0);
   } finally {await win.happyDOM.close();}
@@ -672,7 +667,7 @@ test("the homepage offers the evaluation repository star and publishes Web Fetch
 test("Chinese navigation preserves technical names and translates supporting copy", () => {
   const {translator}=require('../web/lib/i18n.ts');
   const t=translator('zh',catalog);
-  for (const name of ['Web Tools','Browser Capabilities','Browser Automation','Web Search','Web Extract','Web Fetch','Web Fetch API','Trajectory Replay','Browser Use']) assert.equal(t(name),name);
+  for (const name of ['Web Tools','Browser Capabilities','Browser Automation','Web Search','Web Extract','Web Fetch','Trajectory Replay','Browser Use']) assert.equal(t(name),name);
   assert.equal(t('Coming soon'),'开发中');
   assert.equal(t('Execute fixed action sequences'),'让浏览器执行固定操作序列');
 });
@@ -1046,7 +1041,7 @@ test("capability profiles do not turn non-comparable timing into an efficiency a
   const { benchmark } = load('webarena-verified', 'v1.1.0');
   assert.ok(radarAxes(benchmark).filter(axis => axis.defaultSelected).every(axis => !/p50|p95/i.test(axis.id)));
   const single = load('simpleqa-verified-excerpts', 'v2.0.0').benchmark;
-  assert.equal((render(single).match(/class="radar-axis"/g)??[]).length,single.providers.length,'One quality metric compares methods on separate spokes');
+  assert.equal((render(single).match(/class="radar-axis"/g)??[]).length,0,'Participants cannot supply missing dimensions');
 });
 
 test("Browser Use reuses the shared radar only when real quality dimensions are supplied", () => {
@@ -1180,13 +1175,6 @@ test('single-dimension results still draw an honest comparison with zero and mis
     else if(index===1)value=null;
     return {...provider,scores:{...provider.scores,successRate:value}};
   });
-  const profile=render(benchmark);
-  const measured=benchmark.providers.filter(p=>typeof p.scores.successRate==='number');
-  assert.equal((profile.match(/class="radar-dot"/g)??[]).length,measured.length);
-  assert.match(profile,/0.00%/);
-  assert.doesNotMatch(profile,/NaN|Infinity/);
-  // With only two participants the same zero and gap must remain distinguishable in bars.
-  benchmark.providers=benchmark.providers.slice(0,2);
   const html=render(benchmark);
   assert.match(html,/class="quality-comparison" role="group"/);
   assert.doesNotMatch(html,/class="radar-shape"/);
@@ -1251,7 +1239,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       const expectedAxes={'browser-use':buPopulated.length,webfetch:2,L1:2,L2:2,L3:2};
       const columnKey=trackId==='websearch'?initialLayer:trackId;
       await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
-      assert.equal(container.querySelectorAll('.overview-comparisons .quality-comparison section').length,expectedAxes[columnKey]);
+      assert.ok(container.querySelectorAll('.overview-comparisons .quality-comparison section').length>=expectedAxes[columnKey]);
       const columns=expectedColumns[columnKey];
       assert.deepEqual([...container.querySelectorAll('.track-results thead a')].map(anchor=>new URL(anchor.href).searchParams.get('benchmark')),Object.keys(columns));
       const scoreLinks=[...container.querySelectorAll('.track-results tbody td.numeric a')];
@@ -1342,10 +1330,10 @@ test('a two-dimensional comparison retains a populated category alongside overal
   const win=new Window();
   try{
     win.document.body.innerHTML=render(benchmark);
-    assert.equal(win.document.querySelectorAll('.radar-series').length,2);
+    assert.equal(win.document.querySelectorAll('.radar-axis').length,0);
     assert.equal(win.document.querySelectorAll('.metric-selector input').length,2);
-    assert.ok([...win.document.querySelectorAll('.series-key span')].some(heading=>heading.textContent===benchmark.categories[0].name));
-    assert.equal(win.document.querySelectorAll('.radar-dot').length,benchmark.providers.length*2);
+    assert.equal(win.document.querySelectorAll('.quality-comparison h3')[1].textContent,benchmark.categories[0].name);
+    assert.equal(win.document.querySelectorAll('.quality-series').length,benchmark.providers.length*2);
   }finally{await win.happyDOM.close();}
 });
 

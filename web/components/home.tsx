@@ -41,7 +41,7 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
       {rows.map(row=><div key={row[0].source} className="article-row">{row.map(article => {
       const Icon = TRACK_ICONS[article.track.id] ?? BookOpenText;
       return <article key={article.source} className="article-card" data-report={article.source} data-track={article.track.id}>
-        <div className="article-topic"><Icon size={18} aria-hidden="true" /><span>{t(article.track.name)}</span></div>
+        <div className="article-topic"><Icon size={18} aria-hidden="true" /><span>{t(article.track.name)}{article.groupLabel && " · "+t(article.groupLabel)}</span></div>
         <h3><a href={article.href} hrefLang={article.language} target="_blank" rel="noreferrer">{t(article.title)}{"\u00a0"}<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> ({t("opens in a new tab")})</span></a></h3>
         <p>{t(article.summary)}</p>
         <div className="article-date">{t("Published")} <time dateTime={article.publishedAt}>{article.date}</time></div>

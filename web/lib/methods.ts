@@ -1,5 +1,10 @@
 import { canonicalVersion, compareVersions, type Catalog, type Provider, type Snapshot } from './results.ts';
 
+// A provider alias can appear in multiple benchmarks and editions.
+export function instanceId(resultId:string, providerId:string) {
+  return [resultId,providerId].map(encodeURIComponent).join("/");
+}
+
 export function methodIdentity(catalog: Catalog, providerId: string) {
   const method = catalog.methods.find(method => method.providerIds.includes(providerId));
   if (!method) throw new Error(`Unknown method identity: ${providerId}`);

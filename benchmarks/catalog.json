@@ -160,7 +160,7 @@
     },
     {
       "id": "webfetch-api",
-      "name": "Web Fetch API",
+      "name": "Web Fetch",
       "description": "Content retrieval services",
       "groupId": "web-tools",
       "overview": {}
@@ -2184,7 +2184,8 @@
               "unit": "usd",
               "direction": "asc",
               "decimals": 2,
-              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable.",
+              "measuredCost": true
             }
           ],
           "keyMetricIds": [
@@ -2263,7 +2264,8 @@
               "unit": "usd",
               "direction": "asc",
               "decimals": 2,
-              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable.",
+              "measuredCost": true
             }
           ],
           "keyMetricIds": [
@@ -2339,7 +2341,8 @@
               "unit": "usd",
               "direction": "asc",
               "decimals": 2,
-              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable.",
+              "measuredCost": true
             }
           ],
           "keyMetricIds": [
@@ -2415,7 +2418,8 @@
               "unit": "usd",
               "direction": "asc",
               "decimals": 2,
-              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable.",
+              "measuredCost": true
             }
           ],
           "keyMetricIds": [
@@ -2776,7 +2780,6 @@
       "Browser Automation": "Browser Automation",
       "Browser agents and end-to-end testing.": "浏览器智能体与端到端测试。",
       "Execute fixed action sequences": "让浏览器执行固定操作序列",
-      "Web Fetch API": "Web Fetch API",
       "Content retrieval services": "网页内容获取服务",
       "Browser Use": "Browser Use",
       "Browser agents": "浏览器智能体",
@@ -2943,7 +2946,7 @@
       "The required readable document text is returned.": "返回要求的可读文档正文。",
       "The required media resources embedded in the page are returned.": "返回网页内嵌的指定媒体资源。",
       "The required media file bytes pass validation.": "要求的媒体文件字节通过校验。",
-      "Web Fetch APIs: task success and latency across 530 cases": "Web Fetch API：530 个案例的任务通过率与耗时",
+      "Web Fetch services: task success and latency across 530 cases": "Web Fetch 服务：530 个案例的任务通过率与耗时",
       "Thirteen retrieval methods across eight task categories, with per-task checks and final-call timing.": "比较 13 种方法在 8 类任务中的表现，附逐题检查和最终调用耗时。"
     },
     "en": {
@@ -3304,7 +3307,8 @@
       "name": "Moli 1.1.4 · layout off",
       "providerIds": [
         "headless-1-1-4-off"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "headless-1-1-8-off",
@@ -3312,7 +3316,8 @@
       "name": "Moli 1.1.8 · layout off",
       "providerIds": [
         "headless-1-1-8-off"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "headless-1-1-8-on",
@@ -3320,7 +3325,8 @@
       "name": "Moli 1.1.8 · layout on",
       "providerIds": [
         "headless-1-1-8-on"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "headless-1-1-9-fixed-off",
@@ -3328,7 +3334,8 @@
       "name": "Moli 1.1.9 patched · layout off",
       "providerIds": [
         "headless-1-1-9-fixed-off"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "headless-1-1-9-fixed-on",
@@ -3336,7 +3343,8 @@
       "name": "Moli 1.1.9 patched · layout on",
       "providerIds": [
         "headless-1-1-9-fixed-on"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "headless-1-1-9-off",
@@ -3344,7 +3352,8 @@
       "name": "Moli 1.1.9 · layout off",
       "providerIds": [
         "headless-1-1-9-off"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "headless-1-1-9-on",
@@ -3352,7 +3361,8 @@
       "name": "Moli 1.1.9 · layout on",
       "providerIds": [
         "headless-1-1-9-on"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "lexmount",
@@ -3368,7 +3378,8 @@
       "name": "Moli 1.1.15",
       "providerIds": [
         "moli-1-1-15"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "moli-731-853",
@@ -3376,7 +3387,8 @@
       "name": "Moli · #731 + #853",
       "providerIds": [
         "moli-731-853"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "oxylabs-json",
@@ -3456,7 +3468,8 @@
       "name": "Yuanbao Search · Lite",
       "providerIds": [
         "yuanbao-lite"
-      ]
+      ],
+      "variantOf": "yuanbao-standard"
     },
     {
       "id": "deepseek-content",
@@ -3488,7 +3501,8 @@
       "name": "Moli 1.1.9 · PR785",
       "providerIds": [
         "moli-pr785-fixed"
-      ]
+      ],
+      "variantOf": "moli"
     },
     {
       "id": "lexmount-browser-agent",
@@ -3600,7 +3614,8 @@
       "name": "Ouroboros + Claude Sonnet 4.6",
       "providerIds": [
         "ouroboros-claude-sonnet-4-6"
-      ]
+      ],
+      "variantOf": "ouroboros-claude-opus-5"
     },
     {
       "id": "intelligence-indeed-agent",
@@ -3624,7 +3639,8 @@
       "name": "BrowserCode + GPT-6.1 Sol (high)",
       "providerIds": [
         "browsercode-gpt-6-1-sol-high"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "browsercode-claude-opus-5-5-high",
@@ -3632,7 +3648,8 @@
       "name": "BrowserCode + Claude Opus 5.5 (high)",
       "providerIds": [
         "browsercode-claude-opus-5-5-high"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "browser-use-cloud-native",
@@ -3648,7 +3665,8 @@
       "name": "BrowserCode + Claude Sonnet 5.5 (high)",
       "providerIds": [
         "browsercode-claude-sonnet-5-5-high"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "browsercode-gpt-5-6-luna-xhigh",
@@ -3656,7 +3674,8 @@
       "name": "BrowserCode + GPT-5.6 Luna (xhigh)",
       "providerIds": [
         "browsercode-gpt-5-6-luna-xhigh"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "browsercode-claude-opus-5",
@@ -3664,7 +3683,8 @@
       "name": "BrowserCode + Claude Opus 5",
       "providerIds": [
         "browsercode-claude-opus-5"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "skyvern-claude-opus-5-hybrid",
@@ -3680,7 +3700,8 @@
       "name": "BrowserCode + GPT-5.6 Luna",
       "providerIds": [
         "browsercode-gpt-5-6-luna"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "browsercode-claude-opus-4-7",
@@ -3688,7 +3709,8 @@
       "name": "BrowserCode + Claude Opus 4.7",
       "providerIds": [
         "browsercode-claude-opus-4-7"
-      ]
+      ],
+      "variantOf": "browsercode-claude-opus-4-8"
     },
     {
       "id": "claude-opus-4-6-computer-use",
@@ -3696,7 +3718,8 @@
       "name": "Claude Opus 4.6 (Computer-Use)",
       "providerIds": [
         "claude-opus-4-6-computer-use"
-      ]
+      ],
+      "variantOf": "claude-computer-use-fable-5"
     },
     {
       "id": "gemini-3-5-flash-computer-use",
@@ -3704,7 +3727,8 @@
       "name": "Gemini 3.5 Flash (Computer-Use)",
       "providerIds": [
         "gemini-3-5-flash-computer-use"
-      ]
+      ],
+      "variantOf": "google-gemini-2-5-computer-use"
     },
     {
       "id": "lexmount-light",

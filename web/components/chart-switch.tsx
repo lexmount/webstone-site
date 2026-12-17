@@ -11,6 +11,6 @@ export default function ChartSwitch({view,canRadar,onChange,t}:{
     <button aria-pressed={view==='radar'} disabled={!canRadar} aria-describedby={canRadar?undefined:hint}
       onClick={()=>onChange('radar')}><Radar size={15} aria-hidden="true"/>{t('Radar')}</button>
     <button aria-pressed={view==='bars'} onClick={()=>onChange('bars')}><ChartColumn size={15} aria-hidden="true"/>{t('Bar charts')}</button>
-    {!canRadar&&<span id={hint}>{t('Radar needs at least three participants with scores or three comparable metrics.')}</span>}
+    {!canRadar&&<span id={hint}>{t('Radar needs at least three comparable metrics.')}</span>}
   </div>;
 }

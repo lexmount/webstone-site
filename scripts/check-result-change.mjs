@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateCatalog, validateSnapshot, parseReportFile, publicEvidenceUrl } from "./prepare-data.mjs";
+import { validateDeployments, validateInstances, projectKey, validateCatalog, validateSnapshot, parseReportFile, publicEvidenceUrl } from "./prepare-data.mjs";
 
 import { canonicalVersion, compareVersions, isSemanticVersion, nextVersion } from "../web/lib/result-version.mjs";
 
@@ -70,11 +70,23 @@ export function checkResultChange(baseCatalog, catalog, changes, publishedPaths,
     if (!publicEvidenceUrl(report.source?.url)) throw new Error("New submissions require a public HTTPS source URL with a DNS hostname and no credentials.");
     validateSnapshot(report, entry, catalog);
     if (report.release.kind !== "metadata") validateBrowserCohort(catalog, report.benchmarks[0]);
+    validateInstances(report.benchmarks[0],catalog);
     return { entry, report };
   }).sort((a, b) => a.entry.benchmarkId.localeCompare(b.entry.benchmarkId) || compareVersions(a.entry.version, b.entry.version));
+  validateDeployments([...publishedReports.values(),...reports.map(item=>item.report)],catalog);
   const participants = new Set(reports.flatMap(({ report }) => report.benchmarks[0].providers.map(provider => provider.id)));
   for (const id of Object.keys(providerUrls)) {
     if (!Object.hasOwn(originalUrls, id) && !participants.has(id)) throw new Error("Only add project URLs used by this submission.");
+  }
+  const knownProjects=new Set(Object.values(originalUrls).map(projectKey));
+  const knownProducts=new Set(originalMethods.map(method=>method.productId));
+  for (const method of methods) {
+    if (Object.hasOwn(originalUrls,method.providerIds[0])) continue;
+    const project=projectKey(providerUrls[method.providerIds[0]]);
+    if (method.productId!==method.id || knownProducts.has(method.productId) || knownProjects.has(project))
+      throw new Error("Review product identity in a separate catalog PR before adding a variant, alias or another service on an existing project.");
+    knownProjects.add(project);
+    knownProducts.add(method.productId);
   }
   for (const { entry, report } of reports) {
     const previous = latest.get(entry.benchmarkId);
@@ -113,18 +125,16 @@ export function validateBrowserCohort(catalog, benchmark) {
     if (projects.has(project)) throw new Error("Public comparisons allow one configuration per browser.");
     projects.add(project);
   }
+  for (const provider of benchmark.providers) {
+    const project=identities.get(browserProjectKey(catalog.providerUrls[provider.id]));
+    const method=catalog.methods.find(item=>item.providerIds.includes(provider.id));
+    if (method?.productId!==project) throw new Error("Browser product identity must match the registered project.");
+  }
 }
 
 function browserProjectKey(value) {
-  const url = new URL(value);
-  url.hostname = url.hostname.replace(/\.$/, "");
-  const hostname = url.hostname.replace(/^www\./, "");
-  // GitHub hosts many projects; a product's own domain identifies its project.
-  const parts = url.pathname.split("/").filter(Boolean).map(part => decodeURIComponent(part));
-  if (hostname === "github.com" && parts.length >= 2) {
-    return `github:${parts[0].toLowerCase()}/${parts[1].replace(/\.git$/i, "").toLowerCase()}`;
-  }
-  return hostname;
+  const key=projectKey(value);
+  return key.startsWith("github:") ? key : key.split("/")[0];
 }
 
 function population(benchmark) {
@@ -178,16 +188,8 @@ export function checkGitChange(base, head) {
     }
   }
   const publishedPaths = git("ls-tree", "-r", "--name-only", "-z", base, "--", "results/").split("\0").filter(Boolean);
-  const relevant = new Set(changes.filter(item => item.path.startsWith("results/")).map(item => reportPattern.exec(item.path)?.[1]));
-  const previousPaths = new Map();
-  for (const file of publishedPaths) {
-    const match = reportPattern.exec(file);
-    if (!match || !relevant.has(match[1])) continue;
-    const entry = parseReportFile(match[1], match[2]);
-    const current = previousPaths.get(match[1]);
-    if (!current || compareVersions(entry.version, current.version) > 0) previousPaths.set(match[1], { version: entry.version, path: file });
-  }
-  const prior = new Map([...previousPaths.values()].map(entry => [entry.path, JSON.parse(read(base, entry.path))]));
+  const prior = new Map(publishedPaths.filter(file=>reportPattern.test(file))
+    .map(file=>[file, JSON.parse(read(base, file))]));
   return checkResultChange(JSON.parse(read(base, "benchmarks/catalog.json")), parsePublicJSON(read(head, "benchmarks/catalog.json")), changes, publishedPaths, prior);
 }
 

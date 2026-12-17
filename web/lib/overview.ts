@@ -81,7 +81,9 @@ export function evaluationReports(catalog: Catalog, snapshots: Snapshot[], curre
     if (!snapshot || !date || !href || !benchmarks.length) return [];
     const destination = reportDestination({ urls, originalLanguage }, href, language);
     const track = catalog.tracks.find(item => item.id === benchmarks[0].trackId);
+    const groupLabel = track && catalog.tracks.some(other=>other.id!==track.id && other.name===track.name)
+      ? catalog.navigationGroups?.find(group=>group.id===track.groupId)?.name : undefined;
     const trackLanding = track && benches.find(bench => bench.trackId === track.id);
-    return track && trackLanding ? [{ source, title, summary, date, publishedAt, href: destination.href, language: destination.language, benchmarks, track, trackLanding }] : [];
+    return track && trackLanding ? [{ source, groupLabel, title, summary, date, publishedAt, href: destination.href, language: destination.language, benchmarks, track, trackLanding }] : [];
   }).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }

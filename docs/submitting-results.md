@@ -6,6 +6,16 @@ Results are pull requests in [lexmount/webstone-site](https://github.com/lexmoun
 
 Use the [copyable instruction in the README](../README.md#for-agents). If your agent has no skill installer, copy the complete [SKILL.md](../.agents/skills/submit-webstone-result/SKILL.md) into its `submit-webstone-result/` skills directory and ask it to follow the file. Inspect an existing installation before replacing it.
 
+## Identify the product, method and test instance
+
+Use the same registry across benchmarks. Check the official project, deployment, service and configuration before assigning an ID. A shared vendor, website or name alone cannot establish that two products are the same.
+
+- **Product** — `productId` identifies the service or implementation users choose. Keep it across releases. Give separately operated services and local implementations separate IDs, even if they share a repository.
+- **Method** — reuse the method ID for a new release with the same setup. Register participant aliases in `providerIds`. A different model, tier or execution configuration gets its own method ID under the same product. Set `variantOf` to the original method ID. Only one method per product can omit it.
+- **Test instance** — the result ID and participant ID together identify one measurement. The site displays them as `resultId/providerId`, with each part URL-encoded. Record the build and settings in the result. A new edition can reuse a participant ID. Two aliases for the same method cannot compete in one new edition.
+
+For an independent new project, use the same stable, version-free ID for the product, method and first participant. For a new alias, configuration or distinct offering at an existing project URL, submit a catalog PR first. Link the official evidence and explain which IDs you reused and why. Run `npm run prepare:data` and `npm test` before submitting. Reviewers should check the resulting product rows and the configurations available for each benchmark.
+
 ## Direct PR workflow
 
 ```sh

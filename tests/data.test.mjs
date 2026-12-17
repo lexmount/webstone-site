@@ -617,33 +617,52 @@ test('catalog product labels refer to registered products and cannot be blank',(
 });
 
 
-test('independent services and local implementations stay distinct across the product registry',()=>{
-  const products=new Map(catalog.methods.map(method=>[method.id,method.productId]));
-  const byProvider=new Map(catalog.methods.flatMap(method=>method.providerIds.map(id=>[id,method.productId])));
-  const deployments=new Map();
-  for(const {report} of files)for(const benchmark of report.benchmarks)for(const provider of benchmark.providers){
-    const product=byProvider.get(provider.id);
-    assert.ok(product,provider.id);
-    const mode=provider.mode.split(' / ')[0];
-    if(!['Hosted API','Open source','Local'].includes(mode))continue;
-    if(deployments.has(product))assert.equal(deployments.get(product),mode,product);
-    deployments.set(product,mode);
-  }
-  const separate=[
-    ['firecrawl-fetch','firecrawl-local','firecrawl-deepseek','firecrawl-parse-json','firecrawl-json'],
-    ['crawl4ai-deepseek','crawl4ai-cloud'], ['scrapegraph-extract','scrapegraphai-deepseek'],
-    ['browser-use-oss-claude-fable-5','browser-use-cloud','browser-use-cloud-native','browser-use-fetch','browser-use-native-solver'],
-    ['browserbase','browserbase-json','browserbase-no-proxy','browserbase-fetch'],
-    ['brightdata','brightdata-unlocker'], ['bocha-ai','bocha-summary'],
-    ['zyte-custom','zyte-product'], ['cloudflare-json','cloudflare-markdown'],
-  ];
-  for(const methods of separate){
-    const ids=methods.map(id=>products.get(id));
-    assert.ok(ids.every(id=>id&&catalog.productNames[id]),methods.join(', '));
-    assert.equal(new Set(ids).size,ids.length,methods.join(', '));
-  }
-  for(const [product,methods] of [
-    ['moli',['moli','moli-1-1-15']],
-    ['browsercode',['browsercode-claude-opus-4-8','browsercode-claude-opus-4-7']],
-  ])for(const method of methods)assert.equal(products.get(method),product,method);
+test('instance IDs distinguish editions and cannot collide at the separator',async()=>{
+  const {instanceId}=await import('../web/lib/methods.ts');
+  assert.notEqual(instanceId('run-v1','same'),instanceId('run-v2','same'));
+  assert.notEqual(instanceId('a/b','c'),instanceId('a','b/c'));
+});
+
+test('one project can ship independent services, but deployment types cannot share a product',async()=>{
+  const {validateDeployments,validateInstances}=await import('../scripts/prepare-data.mjs');
+  const methods=[{id:'engine',productId:'a',providerIds:['one','two']},{id:'service',productId:'b',providerIds:['three']}];
+  const run=(id,mode)=>({benchmarks:[{providers:[{id,mode}]}]});
+  const local=run('one','Local'),api=run('three','Hosted API');
+  assert.doesNotThrow(()=>validateDeployments([local,api],{methods}));
+  assert.throws(()=>validateDeployments([local,run('two','Hosted API')],{methods}),/deployment/i);
+  assert.throws(()=>validateInstances({providers:[{id:'one'},{id:'two'}]},{methods}),/duplicate/i);
+});
+
+test('new benchmarks distinguish version aliases, configuration variants and independent products',()=>{
+  const build=()=>{
+    const next=structuredClone(catalog);
+    next.providerUrls['fixture-engine']='https://example.org/engine';
+    next.providerUrls['fixture-engine-v2']='https://example.org/engine';
+    next.productNames['fixture-engine']='Fixture Engine';
+    next.methods.push({id:'fixture-engine',productId:'fixture-engine',name:'Fixture Engine',providerIds:['fixture-engine','fixture-engine-v2']});
+    return next;
+  };
+  assert.doesNotThrow(()=>validateCatalog(build()));
+  const split=build();
+  split.methods.at(-1).providerIds.pop();
+  split.productNames['fixture-engine-v2']='Fixture Engine v2.0';
+  split.methods.push({id:'fixture-engine-v2',name:'Fixture Engine v2.0',productId:'fixture-engine-v2',providerIds:['fixture-engine-v2']});
+  assert.throws(()=>validateCatalog(split),/version|product identity/i);
+  const merged=build();
+  merged.providerUrls['fixture-local']='https://example.org/local';
+  merged.methods.push({id:'fixture-local',productId:'fixture-engine',name:'Fixture Local',providerIds:['fixture-local']});
+  assert.throws(()=>validateCatalog(merged),/product identity|variant/i);
+  merged.methods.at(-1).variantOf='fixture-engine';
+  assert.throws(()=>validateCatalog(merged),/project/i);
+  merged.providerUrls['fixture-local']='https://example.org/engine';
+  assert.doesNotThrow(()=>validateCatalog(merged));
+  merged.methods.at(-1).variantOf='missing';
+  assert.throws(()=>validateCatalog(merged),/variantOf/i);
+  delete merged.methods.at(-1).variantOf;
+  merged.methods.at(-1).productId='fixture-local';
+  merged.productNames['fixture-local']='Fixture Local';
+  assert.doesNotThrow(()=>validateCatalog(merged));
+  const alias=build();
+  alias.providerUrls['fixture-engine-v2']='https://unrelated.example.org/tool';
+  assert.throws(()=>validateCatalog(alias),/project|identity/i);
 });

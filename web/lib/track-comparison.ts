@@ -1,4 +1,5 @@
 import { rankableMetric, compareValues, compareVersions, resolveBenchmark, type Benchmark, type BenchmarkInfo, type Catalog, type Metric, type Provider, type Snapshot } from './results.ts';
+import { radarAxes, type Axis } from './radar.ts';
 import { methodIdentity } from './methods.ts';
 
 export type ComparisonColumn = { info: BenchmarkInfo; benchmark: Benchmark | null; metric: Metric; snapshot: Snapshot | null };
@@ -46,7 +47,7 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
       if (seen.has(method.id)) throw new Error(`Ambiguous overview method: ${trackId}/${method.id}/${id}`);
       seen.add(method.id);
       const product = method.productId;
-      const row: ComparisonRow = grouped.get(product) ?? {id:product,name:Object.hasOwn(catalog.productNames,product) ? catalog.productNames[product] : product,results:{}};
+      const row: ComparisonRow = grouped.get(product) ?? {id:product,name:Object.hasOwn(catalog.productNames,product) ? catalog.productNames[product] : method.name,results:{}};
       const cell = row.results[id] ??= {provider,column,variants:[]};
       cell.variants.push(provider);
       if (typeof provider.scores[column.metric.id] === 'number' &&
@@ -68,4 +69,31 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
     metrics,keyMetricIds:metrics.map(metric=>metric.id),categories:[],providers,providerCount:providers.length,
   };
   return {track,columns,rows,profile};
+}
+
+// Preserve each source's units, eligibility and scale. A row supplies its selected
+// configuration, even when the same provider has results in several benchmarks.
+export function comparisonAxes(profile:Benchmark, columns:ComparisonColumn[], rows:ComparisonRow[]):Axis[] {
+  const primary = radarAxes(profile);
+  if (primary.length>=3) return primary;
+  const byId = new Map(rows.map(row=>[row.id,row]));
+  const extra = columns.flatMap(({benchmark,info,metric})=>{
+    if (!benchmark) return [];
+    const measured = (product:Provider)=>byId.get(product.id)?.results[info.id]?.provider;
+    const candidates = radarAxes(benchmark).filter(axis=>axis.id!==metric.id &&
+      rows.some(row=>{
+        const provider=row.results[info.id]?.provider;
+        return provider && axis.value(provider)!==null;
+      }));
+    const preferred=candidates.filter(axis=>axis.defaultSelected);
+    const resources=preferred.filter(axis=>axis.resource);
+    const defaults=columns.length===1 ? preferred : (resources.length ? resources : preferred.slice(0,1));
+    return candidates.map((axis):Axis=>({
+      ...axis, id:info.id+":"+axis.id, defaultSelected:defaults.includes(axis),
+      label:columns.length===1 ? axis.label : info.name.replace(/^LexBench /,'')+" · "+axis.label,
+      value:product=>{const p=measured(product);return p ? axis.value(p) : null;},
+      display:product=>{const p=measured(product);return p ? axis.display(p) : "—";},
+    }));
+  });
+  return [...primary,...extra];
 }

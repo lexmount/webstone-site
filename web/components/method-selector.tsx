@@ -7,9 +7,9 @@ const colors = ['#007d64','#5163a8','#ad5229','#925c95','#247a9c','#926b18','#ac
 export function methodColor(index: number) {
   return index < colors.length ? colors[index] : `hsl(${(index*137.508)%360} 58% 36%)`;
 }
-export default function MethodSelector({providers,hidden,onChange,t,coverage,products,numbers,colors: colorMap}: {
+export default function MethodSelector({providers,hidden,onChange,t,coverage,products,colors: colorMap}: {
   providers: Pick<Provider,'id'|'name'>[];hidden:string[];onChange:(ids:string[])=>void;t:(text:string)=>string;
-  products?: boolean;numbers?:Record<string,number>;coverage?: Record<string,string>;colors?:Record<string,string>;
+  products?: boolean;coverage?: Record<string,string>;colors?:Record<string,string>;
 }) {
   const [query,setQuery]=useState('');
   const displayName=(provider: Pick<Provider,'name'>)=>provider.name.split(' · ').map(t).join(' · ');
@@ -20,7 +20,7 @@ export default function MethodSelector({providers,hidden,onChange,t,coverage,pro
     <div className="radar-legend" role="group" aria-label={t(products?'Products to compare':'Methods to compare')}>
       {matches.map(provider=><label key={provider.id} style={{color:colorMap?.[provider.id]??methodColor(providers.findIndex(item=>item.id===provider.id))}}>
         <input type="checkbox" checked={!hidden.includes(provider.id)} onChange={event=>onChange(event.currentTarget.checked?hidden.filter(id=>id!==provider.id):[...hidden,provider.id])}/>
-        <span>{numbers && <b>#{numbers[provider.id]} </b>}{displayName(provider)}{coverage?.[provider.id]&&<small> · {coverage[provider.id]}</small>}</span>
+        <span>{displayName(provider)}{coverage?.[provider.id]&&<small> · {coverage[provider.id]}</small>}</span>
       </label>)}
       {matches.length===0&&<p role="status">{t(products?'No matching products':'No matching methods')}</p>}
     </div>

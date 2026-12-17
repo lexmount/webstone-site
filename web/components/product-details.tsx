@@ -3,7 +3,7 @@
 import {useEffect, useRef} from 'react';
 import {X} from 'lucide-react';
 import {canonicalVersion, formatMetric, type Catalog} from '../lib/results';
-import {methodIdentity} from '../lib/methods';
+import {instanceId,methodIdentity} from '../lib/methods';
 import {benchmarkHref} from '../lib/overview';
 import {evaluationSource} from '../lib/evaluation-source';
 import type {ComparisonRow} from '../lib/track-comparison';
@@ -48,6 +48,7 @@ export default function ProductDetails({row,catalog,t,onChoose,onClose}:Props) {
               <b>{formatMetric(value,metric.unit,metric.decimals)}</b>
             </label>
             <div>{t('Method ID')} · <code>{methodIdentity(catalog,item.id).id}</code></div>
+            <div>{t('Test instance ID')} · <code>{instanceId(snapshot!.id,item.id)}</code></div>
             <div><a href={catalog.providerUrls[item.id]} target="_blank" rel="noreferrer">{t('project')}</a> · <a href={benchmark?.reportUrl??info.reportUrl} target="_blank" rel="noreferrer">{t('Evaluation report')}</a></div>
             {source&&<EvaluationSource source={source} t={t}/>}
           </li>;

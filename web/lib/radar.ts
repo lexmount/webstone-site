@@ -2,7 +2,8 @@ import { categoryRate, qualityMetrics, qualityScale } from "./comparisons.ts";
 import { rankableMetric, comparableMetric, formatMetric, type Benchmark, type Metric, type Provider } from "./results.ts";
 
 type Bounds = [number, number];
-type Axis = {
+export type Axis = {
+  resource?: boolean;
   defaultSelected: boolean;
   id: string;
   label: string;
@@ -27,6 +28,7 @@ function metricAxis(metric: Metric, keyIds: Set<string>): Axis {
 function resourceAxis(axis: Axis, providers: Provider[]): Axis | null {
   const values = providers.flatMap(provider => axis.value(provider) ?? []);
   if (!values.length) return null;
+  if (values.some(value=>value<0 || !Number.isFinite(value))) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const scale = (value: number) => {
@@ -36,7 +38,7 @@ function resourceAxis(axis: Axis, providers: Provider[]): Axis | null {
   };
 
   return {
-    ...axis,
+    ...axis, resource:true,
     value(provider) {
       const bounds = axis.value(provider);
       return bounds ? [scale(bounds[1]), scale(bounds[0])] : null;
@@ -46,7 +48,7 @@ function resourceAxis(axis: Axis, providers: Provider[]): Axis | null {
 
 export function radarAxes(benchmark: Benchmark): Axis[] {
   const keyIds = new Set(benchmark.keyMetricIds ?? [benchmark.primaryMetric]);
-  const comparable = (metric: Metric) => comparableMetric(benchmark, metric) && metric.highlightBest !== false;
+  const comparable = (metric: Metric) => metric.direction==="asc" && !metric.signed && comparableMetric(benchmark, metric) && metric.highlightBest !== false;
   const categories: Axis[] = benchmark.categories.filter(category => rankableMetric(benchmark) && category.total > 0 &&
     benchmark.providers.some(provider => typeof provider.categoryPassed?.[category.id] === "number")).map(category => ({
     defaultSelected: false,
@@ -63,13 +65,19 @@ export function radarAxes(benchmark: Benchmark): Axis[] {
   const quality = qualityMetrics(benchmark).filter(metric => rankableMetric(benchmark) && metric.highlightBest !== false && hasValues(metric))
     .sort((a, b) => Number(b.id === benchmark.primaryMetric) - Number(a.id === benchmark.primaryMetric));
   const timing = benchmark.metrics.filter(metric => ["ms", "seconds"].includes(metric.unit) && comparable(metric) && hasValues(metric));
-  const cost = benchmark.metrics.find(metric => metric.unit === "usd" && metric.id !== "pricePerThousand" && comparable(metric) && hasValues(metric));
+  const cost = benchmark.metrics.find(metric => metric.unit === "usd" && metric.measuredCost === true && comparable(metric) && hasValues(metric));
   const resources: Axis[] = [
     ...timing.map(metric => metricAxis(metric, keyIds)),
     ...benchmark.metrics.filter(metric => metric.unit === "mib" && comparable(metric) && hasValues(metric)).map(metric => metricAxis(metric, keyIds)),
   ];
 
-  if (cost) resources.push(metricAxis(cost, keyIds));
+  if (cost) {
+    const measured=metricAxis(cost,keyIds);
+    const exact=(p:Provider)=>!p.pricing || (!p.pricing.approximate && p.pricing.min!=null && p.pricing.min===p.pricing.max && p.pricing.softwareCost==null);
+    if (benchmark.providers.some(p=>exact(p) && measured.value(p)!==null)) resources.push({
+      ...measured, value:p=>exact(p)?measured.value(p):null, display:p=>exact(p)?measured.display(p):"—",
+    });
+  }
 
   const axes = [
     ...quality.map(metric => {
@@ -89,6 +97,11 @@ export function radarAxes(benchmark: Benchmark): Axis[] {
   for (const axis of axes) {
     if (selected.size >= 3) break;
     if (!/p50|p95/i.test(axis.id)) selected.add(axis.id);
+  }
+  // Contrast typical and slow requests when the benchmark also has a quality measure.
+  if (selected.size === 2 && quality.length && timing.some(metric=>selected.has(metric.id) && !/p50|p95/i.test(metric.id))) {
+    const tail = axes.find(axis => axis.resource && /p95/i.test(axis.id) && !selected.has(axis.id));
+    if (tail) selected.add(tail.id);
   }
   return axes.map(axis => ({ ...axis, defaultSelected: selected.has(axis.id) }));
 }

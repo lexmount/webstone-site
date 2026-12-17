@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
-import { canonicalVersion, isSemanticVersion, versionParts } from "../web/lib/result-version.mjs";
+import { compareVersions, canonicalVersion, isSemanticVersion, versionParts } from "../web/lib/result-version.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const catalogPath = path.join(root, "benchmarks/catalog.json");
@@ -47,6 +47,45 @@ function validateTranslations(value) {
     !["en", "zh"].includes(language) || !record(messages) || Object.entries(messages).some(([key, text]) => !key || typeof text !== "string" || !text.trim()))) throw new Error("Invalid display translations");
 }
 
+// A project URL is evidence for review, never an instruction to merge products.
+export function projectKey(value) {
+  const url = new URL(value);
+  const host = url.hostname.replace(/^www\./, "").replace(/\.$/, "");
+  const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  if (host === "github.com" && parts.length >= 2)
+    return "github:" + parts[0].toLowerCase() + "/" + parts[1].replace(/\.git$/i, "").toLowerCase();
+  return host + "/" + parts.join("/");
+}
+
+function validateProductIdentities(catalog) {
+  const roots = new Map();
+  const names = new Map();
+  const projects = new Map();
+  for (const method of catalog.methods) {
+    const id = method.productId;
+    if (!method.variantOf) {
+      if (roots.has(id)) throw new Error("Shared product identity requires an explicit variantOf: " + id);
+      roots.set(id,method.id);
+    }
+    const display = Object.hasOwn(catalog.productNames,id) ? catalog.productNames[id] : method.name;
+    // Ignore a trailing release when checking stable product names. Never infer an alias.
+    const key = display.normalize("NFKC").trim().toLowerCase()
+      .replace(/\s+(?:v(?:ersion)?\s*\d+|\d+\.\d+)(?:\.\d+)*(?:[-+][\w.-]+)?$/, "");
+    if (names.has(key) && names.get(key)!==id) throw new Error("Conflicting product identity or version: "+display);
+    names.set(key,id);
+    for (const alias of method.providerIds) {
+      const project = projectKey(catalog.providerUrls[alias]);
+      if (projects.has(id) && projects.get(id)!==project) throw new Error("Product identity spans different projects: "+id);
+      projects.set(id,project);
+    }
+  }
+  for (const method of catalog.methods) {
+    if (method.variantOf!==undefined && (typeof method.variantOf!=="string" || !method.variantOf ||
+        roots.get(method.productId)!==method.variantOf || method.id===method.variantOf))
+      throw new Error("Invalid variantOf for product identity: "+method.id);
+  }
+}
+
 export function validateCatalog(catalog) {
   validateTranslations(catalog.translations);
   if (catalog.schemaVersion !== 1) throw new Error("Invalid benchmark catalog");
@@ -64,6 +103,7 @@ export function validateCatalog(catalog) {
   if (Object.keys(catalog.providerUrls).some(id => !methodMembers.includes(id))) throw new Error("Missing global method identity");
   if (!record(catalog.productNames) || Object.entries(catalog.productNames).some(([id,name]) =>
     !catalog.methods.some(method=>method.productId===id) || typeof name!=="string" || !name.trim())) throw new Error("Invalid product display name");
+  validateProductIdentities(catalog);
   if (catalog.pricingSources !== undefined && (!record(catalog.pricingSources) || Object.entries(catalog.pricingSources).some(([id, sources]) =>
     !Object.hasOwn(catalog.providerUrls, id) || !Array.isArray(sources) || sources.length === 0 || sources.some(source =>
       !record(source) || typeof source.label !== "string" || !source.label.trim() || !publicEvidenceUrl(source.url))))) throw new Error("Invalid official pricing sources");
@@ -123,6 +163,9 @@ export function validateCatalog(catalog) {
       if (definition.categories) uniqueIds(definition.categories, "category");
       for (const metric of definition.metrics) {
         if (!["percent", "score", "seconds", "usd", "ratio", "ms", "mib", "points", "count", "characters"].includes(metric.unit)) throw new Error("Invalid metric unit");
+        if (metric.measuredCost !== undefined && (metric.measuredCost !== true || metric.unit !== "usd" ||
+            metric.direction !== "asc" || metric.comparisonMode === "reported" || metric.highlightBest === false))
+          throw new Error("Invalid measured cost metric");
         if (!["asc", "desc"].includes(metric.direction)) throw new Error("Invalid metric direction");
         if (metric.highlightBest !== undefined && typeof metric.highlightBest !== "boolean") throw new Error("Invalid metric highlight rule");
         if (metric.comparisonMode !== undefined && (metric.comparisonMode !== "reported" || metric.highlightBest === false)) throw new Error("Invalid reported metric comparison");
@@ -250,6 +293,30 @@ export function validateSnapshot(snapshot, entry, catalog) {
   }
 }
 
+// Archived editions can contain multiple builds of the same method. Only a new
+// submission or the current edition must be unambiguous in the overview.
+export function validateInstances(benchmark,catalog) {
+  const seen=new Set();
+  for (const provider of benchmark.providers) {
+    const method=catalog.methods.find(item=>item.providerIds.includes(provider.id));
+    if (!method) throw new Error("Missing method identity: "+provider.id);
+    if (seen.has(method.id)) throw new Error("Duplicate method instance in one edition: "+method.id);
+    seen.add(method.id);
+  }
+}
+
+export function validateDeployments(reports,catalog) {
+  const products = new Map(catalog.methods.flatMap(method=>method.providerIds.map(id=>[id,method.productId])));
+  const modes = new Map();
+  for (const report of reports) for (const provider of report.benchmarks[0].providers) {
+    const id = products.get(provider.id);
+    const mode = provider.mode.split(" / ")[0];
+    if (!["Hosted API","Open source","Local"].includes(mode)) continue;
+    if (modes.has(id) && modes.get(id)!==mode) throw new Error("Conflicting deployments for product: "+id);
+    modes.set(id,mode);
+  }
+}
+
 export async function discoverResults(inputRoot, catalog) {
   const files = [];
   const ids = new Set();
@@ -271,6 +338,13 @@ export async function discoverResults(inputRoot, catalog) {
       files.push({ file: `${directory}/${name}`, report });
     }
   }
+  validateDeployments(files.map(file=>file.report),catalog);
+  const latest=new Map();
+  for (const {report} of files) {
+    const id=report.benchmarks[0].id;
+    if (!latest.has(id) || compareVersions(report.version,latest.get(id).version)>0) latest.set(id,report);
+  }
+  for (const report of latest.values()) validateInstances(report.benchmarks[0],catalog);
   return files;
 }
 

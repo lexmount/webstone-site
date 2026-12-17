@@ -1,7 +1,7 @@
 import { canonicalVersion, compareVersions, releaseDate } from "./result-version.mjs";
 export { canonicalVersion, compareVersions } from "./result-version.mjs";
 
-export type Metric = { id: string; label: string; unit: string; direction: "asc" | "desc"; decimals?: number; description?: string; signed?: boolean; highlightBest?: boolean; comparisonMode?: "reported"; chartRange?: [number, number] };
+export type Metric = { measuredCost?: boolean; id: string; label: string; unit: string; direction: "asc" | "desc"; decimals?: number; description?: string; signed?: boolean; highlightBest?: boolean; comparisonMode?: "reported"; chartRange?: [number, number] };
 export type CategoryDefinition = { id: string; name: string; criterion: string };
 export type Category = CategoryDefinition & { total: number };
 export type Provider = {
@@ -27,7 +27,7 @@ export type BenchmarkInfo = {
   searchGroup?: "scenarios" | "facts"; outputLayer?: "L1" | "L2" | "L3";
   definitions: Definition[];
 };
-export type MethodIdentity = { id: string; productId: string; name: string; providerIds: string[] };
+export type MethodIdentity = { variantOf?: string; id: string; productId: string; name: string; providerIds: string[] };
 export type Catalog = {
   productNames: Record<string,string>;
   methods: MethodIdentity[];

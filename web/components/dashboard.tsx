@@ -64,7 +64,7 @@ export default function Dashboard() {
     let active = true;
     async function load() {
       try {
-        const [catalogResponse, resultsResponse] = await Promise.all([fetch(`/benchmarks/catalog.json?release=${RELEASE}`, { cache: "no-store" }), fetch(`/results/reports.json?release=${RELEASE}`, { cache: "no-store" })]);
+        const [catalogResponse, resultsResponse] = await Promise.all([fetch(`/benchmarks/catalog.json?release=${RELEASE}`), fetch(`/results/reports.json?release=${RELEASE}`)]);
         if (!catalogResponse.ok || !resultsResponse.ok) throw new Error("Unable to load result data.");
         const benchmarkCatalog: Catalog = await catalogResponse.json();
         const files: ReportFile[] = await resultsResponse.json();
@@ -312,6 +312,8 @@ export default function Dashboard() {
         </>;
   }
 
+  const groupLabel = track && tracks.some(other=>other.id!==track.id && other.name===track.name)
+    ? groups.find(group=>group.id===track.groupId)?.name : undefined;
   function pageTitle() {
     if (overviewTrack) return `${track?.name} · ${t("Overview")}`;
     if (details) return t(details.name);
@@ -339,7 +341,7 @@ export default function Dashboard() {
     <a inert={menuOpen} className="skip-link" href="#main">{t("Skip to results")}</a>
     {menuOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
-      <a href="/" className="brand" aria-label={t("Webstone home")}><span className="brand-heading"><span className="brand-mark" aria-hidden="true"><img src="/brand/webstone.png" alt="" width={1536} height={820} /></span><span>Webstone</span></span></a>
+      <a href="/" className="brand" aria-label={t("Webstone home")}><span className="brand-heading"><span className="brand-mark" aria-hidden="true"><img src="/brand/stone-64.png" alt="" width={34} height={34} /></span><span>Webstone</span></span></a>
       <nav className="grouped-navigation" aria-label={t("Benchmark navigation")}>{groups.map(group => <section key={group.id} className="nav-group" aria-labelledby={`navigation-${group.id}`}><h2 id={`navigation-${group.id}`}>{t(group.name)}</h2>{group.tracks.map(item => {
         const Icon = TRACK_ICONS[item.id] ?? Layers3;
         if (item.url) return <a key={item.id} className="nav-item" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`${t(item.name)} (${t("opens in a new tab")})`}>
@@ -388,7 +390,9 @@ export default function Dashboard() {
           </div>}</div>
       {(selection.benchmark || overviewTrack) && <header className="topbar">
         <div className="title-group">
-          <div className="benchmark-heading"><h1>{pageTitle()}</h1>
+          <div className="benchmark-heading">
+            {groupLabel && <span className="track-group-label">{t(groupLabel)}</span>}
+            <h1>{pageTitle()}</h1>
 
             {details && <p className="benchmark-description">{t(details.description)}</p>}
             {(details || hasChart || articles.length>0) && <div className="benchmark-links">
