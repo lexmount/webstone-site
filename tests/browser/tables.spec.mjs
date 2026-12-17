@@ -734,8 +734,10 @@ test('the same sidebar link retries a failed result load',async({page})=>{
     await page.locator('.nav-track a').first().click();
   };
   const error=page.locator('main').getByRole('alert');
+  const target=await page.locator('.nav-track a').first().getAttribute('href');
   await openTrack();
   await expect(error).toBeVisible();
+  expect(new URL(page.url()).search).toBe(new URL(target,page.url()).search);
   await openTrack();
   await expect(page.locator('.wide-table')).toBeVisible();
   await expect(error).toHaveCount(0);

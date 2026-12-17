@@ -173,22 +173,12 @@ export default function Dashboard({home}: {home?: HomeData}) {
 
   function chooseTrack(id: string) {
     window.scrollTo({top:0,left:0,behavior:'instant'});
-    if (!entries) {
-      setMenuOpen(false);
-      setDestination(new URLSearchParams({track:id}).toString());
-      return;
-    }
     const layer = track?.id === id ? details?.outputLayer ?? overviewLayer : outputLayers(tracks.find(item=>item.id===id)?.benchmarks??[])[0] ?? 'L1';
     setOverviewTrack(id);setSelection({benchmark:'',version:'',metric:''});setOverviewLayer(layer);
     setMenuOpen(false);setSelectedProvider(null);setShowExample(false);
   }
 
   function chooseBenchmark(id: string) {
-    if (!entries) {
-      setMenuOpen(false);
-      setDestination(new URLSearchParams({benchmark:id}).toString());
-      return;
-    }
     setOverviewTrack('');
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     setShowCategories(true);
@@ -378,6 +368,14 @@ export default function Dashboard({home}: {home?: HomeData}) {
           onClick={event => {
             if (error || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
+            if (!entries) {
+              const {href, search} = event.currentTarget;
+              window.history.replaceState(null, "", href);
+              setDestination(search);
+              setMenuOpen(false);
+              window.scrollTo({top:0, left:0, behavior:"instant"});
+              return;
+            }
             if (item.overview) chooseTrack(item.id);
             else if (track?.id === item.id) { window.scrollTo({top:0,left:0,behavior:'instant'}); setMenuOpen(false); }
             else chooseBenchmark(item.benchmarks[0].id); }}
@@ -442,7 +440,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
 
       <main id="main" className="main-content" data-home-preview={showHome || undefined}>
         {!entries && !error && <div className="loading-panel" role="status">{t("Loading…")}</div>}
-        {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => { if (destination) window.location.search = destination; else window.location.reload(); }}>{t("Retry")}</button></div>}
+        {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => window.location.reload()}>{t("Retry")}</button></div>}
         {renderResults()}
         {catalog && articles.length>0 && <EvaluationReports key={overviewTrack || selection.benchmark} catalog={catalog} snapshots={snapshots} articles={articles} t={t} language={language} />}
         {showExample && details && <ExampleDialog key={details.id} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}
