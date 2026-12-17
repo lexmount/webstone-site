@@ -305,13 +305,26 @@ export function validateInstances(benchmark,catalog) {
   }
 }
 
+// Mode also records settings such as layout and solver choice. Only a declared
+// deployment is evidence of a conflict. Other settings never establish identity.
+function deploymentMode(mode) {
+  const parts = mode.normalize("NFKC").toLowerCase().split(/[/·|]/)
+    .map(part=>part.trim().replace(/[\s_-]+/g," "));
+  for (const label of parts) {
+    if (["hosted api","hosted","search api","remote","远程"].includes(label)) return "hosted";
+    if (["local","本地"].includes(label)) return "local";
+    if (["open source","oss"].includes(label)) return "open source";
+  }
+  return null;
+}
+
 export function validateDeployments(reports,catalog) {
   const products = new Map(catalog.methods.flatMap(method=>method.providerIds.map(id=>[id,method.productId])));
   const modes = new Map();
   for (const report of reports) for (const provider of report.benchmarks[0].providers) {
     const id = products.get(provider.id);
-    const mode = provider.mode.split(" / ")[0];
-    if (!["Hosted API","Open source","Local"].includes(mode)) continue;
+    const mode = deploymentMode(provider.mode);
+    if (!mode) continue;
     if (modes.has(id) && modes.get(id)!==mode) throw new Error("Conflicting deployments for product: "+id);
     modes.set(id,mode);
   }

@@ -629,7 +629,10 @@ test('one project can ship independent services, but deployment types cannot sha
   const run=(id,mode)=>({benchmarks:[{providers:[{id,mode}]}]});
   const local=run('one','Local'),api=run('three','Hosted API');
   assert.doesNotThrow(()=>validateDeployments([local,api],{methods}));
-  assert.throws(()=>validateDeployments([local,run('two','Hosted API')],{methods}),/deployment/i);
+  for(const mode of ['Hosted API',' hosted   API ','Hosted API/standard','HOSTED-API · standard','远程']){
+    assert.throws(()=>validateDeployments([local,run('two',mode)],{methods}),/deployment/i);
+  }
+  assert.doesNotThrow(()=>validateDeployments([local,run('two','Layout on')],{methods}));
   assert.throws(()=>validateInstances({providers:[{id:'one'},{id:'two'}]},{methods}),/duplicate/i);
 });
 

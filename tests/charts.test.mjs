@@ -120,7 +120,8 @@ test("radars include latency and memory while keeping quoted prices out of capab
     providers: search.providers.map((provider, i) => ({ ...provider, scores: { ...provider.scores, totalCost: i + 1 } })) };
   assert.ok(!radarAxes(measured).some(axis => axis.id === "totalCost"));
   measured.metrics.at(-1).measuredCost=true;
-  measured.providers.forEach(p=>delete p.pricing);
+  measured.providers[0].pricing={min:8,max:12,approximate:true};
+  measured.providers[1].pricing={softwareCost:1};
   assert.equal(radarAxes(measured).find(axis=>axis.id==="totalCost").value(measured.providers[1])[0],0.5);
   assert.ok(radarAxes(measured).some(axis => axis.id === "totalCost"));
 });

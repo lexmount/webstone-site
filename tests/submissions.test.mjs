@@ -314,3 +314,21 @@ test('submissions cannot attach an unrelated service or register a version as a 
     assert.throws(()=>checkResultChange(catalog,next,[{...addition(2),content:JSON.stringify(data)}],published),/identity|variant|project/i);
   }
 });
+
+test('another service on an existing project needs catalog review even outside browser comparisons',()=>{
+  const data=JSON.parse(readFileSync(new URL('../results/lexbench-swde/lexbench-swde-v1-report.json',import.meta.url)));
+  data.id='lexbench-swde-v1.0.0';
+  data.version='v1.0.0';
+  data.source.url='https://example.org/evidence';
+  data.release={date:'2026-12-17',kind:'results',previous:null,summary:'Publish measured results.'};
+  const next=structuredClone(catalog);
+  const provider=data.benchmarks[0].providers[0];
+  const id='fixture-new-operation';
+  next.providerUrls[id]=catalog.providerUrls[provider.id];
+  next.methods.push({id,productId:id,name:'Independent operation',providerIds:[id]});
+  provider.id=id;
+  const change={...addition(2),path:'results/lexbench-swde/'+data.id+'-report.json',content:JSON.stringify(data)};
+  assert.throws(()=>checkResultChangeRaw(catalog,next,[change],[]),/separate catalog PR/);
+  next.providerUrls[id]='https://independent.example.org/';
+  assert.deepEqual(checkResultChangeRaw(catalog,next,[change],[]),{reports:1});
+});

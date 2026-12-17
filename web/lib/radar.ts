@@ -71,13 +71,7 @@ export function radarAxes(benchmark: Benchmark): Axis[] {
     ...benchmark.metrics.filter(metric => metric.unit === "mib" && comparable(metric) && hasValues(metric)).map(metric => metricAxis(metric, keyIds)),
   ];
 
-  if (cost) {
-    const measured=metricAxis(cost,keyIds);
-    const exact=(p:Provider)=>!p.pricing || (!p.pricing.approximate && p.pricing.min!=null && p.pricing.min===p.pricing.max && p.pricing.softwareCost==null);
-    if (benchmark.providers.some(p=>exact(p) && measured.value(p)!==null)) resources.push({
-      ...measured, value:p=>exact(p)?measured.value(p):null, display:p=>exact(p)?measured.display(p):"—",
-    });
-  }
+  if (cost) resources.push(metricAxis(cost,keyIds));
 
   const axes = [
     ...quality.map(metric => {

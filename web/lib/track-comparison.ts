@@ -87,7 +87,8 @@ export function comparisonAxes(profile:Benchmark, columns:ComparisonColumn[], ro
       }));
     const preferred=candidates.filter(axis=>axis.defaultSelected);
     const resources=preferred.filter(axis=>axis.resource);
-    const defaults=columns.length===1 ? preferred : (resources.length ? resources : preferred.slice(0,1));
+    const multiColumnDefaults = resources.length ? resources : preferred.slice(0,1);
+    const defaults = columns.length===1 ? preferred : multiColumnDefaults;
     return candidates.map((axis):Axis=>({
       ...axis, id:info.id+":"+axis.id, defaultSelected:defaults.includes(axis),
       label:columns.length===1 ? axis.label : info.name.replace(/^LexBench /,'')+" · "+axis.label,
