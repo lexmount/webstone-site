@@ -742,3 +742,29 @@ test('the same sidebar link retries a failed result load',async({page})=>{
   await expect(page.locator('.wide-table')).toBeVisible();
   await expect(error).toHaveCount(0);
 });
+
+test('short tables stay compact on wide screens and long tables keep names in view on phones',async({page},testInfo)=>{
+  const mobile=page.viewportSize().width<=390;
+  if(!mobile)await page.setViewportSize({width:1920,height:1080});
+  const views=mobile ? ['track=browser-use','benchmark=lexbench-webfetch-api']
+    : ['track=webfetch-api','benchmark=simpleqa-verified-excerpts'];
+  for(const query of views){
+    await open(page,'/?'+query,testInfo.project.metadata.language);
+    const table=page.locator('.table-scroll');
+    const first=table.locator('tbody tr').first();
+    if(!mobile){
+      const widths=await first.locator('td[data-column]').evaluateAll(cells=>cells.map(cell=>cell.getBoundingClientRect().width));
+      expect(widths.length).toBeGreaterThan(0);
+      expect(Math.max(...widths)).toBeLessThanOrEqual(query.startsWith('track=')?350:165);
+      expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(2);
+      continue;
+    }
+    const positions=()=>first.locator('.rank-cell, .method-cell, td[data-column]').evaluateAll(cells=>cells.map(cell=>cell.getBoundingClientRect().x));
+    const before=await positions();
+    await table.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+    const after=await positions();
+    expect(after[2]).toBeLessThan(before[2]);
+    expect(after[0]).toBeCloseTo(before[0],0);
+    expect(after[1]).toBeCloseTo(before[1],0);
+  }
+});
