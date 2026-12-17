@@ -320,7 +320,7 @@ test('another service on an existing project needs catalog review even outside b
   data.id='lexbench-swde-v1.0.0';
   data.version='v1.0.0';
   data.source.url='https://example.org/evidence';
-  data.release={date:'2026-12-17',kind:'results',previous:null,summary:'Publish measured results.'};
+  data.release={date:'2026-11-16',kind:'results',previous:null,summary:'Publish measured results.'};
   const next=structuredClone(catalog);
   const provider=data.benchmarks[0].providers[0];
   const id='fixture-new-operation';

@@ -310,12 +310,13 @@ export function validateInstances(benchmark,catalog) {
 function deploymentMode(mode) {
   const parts = mode.normalize("NFKC").toLowerCase().split(/[/·|]/)
     .map(part=>part.trim().replace(/[\s_-]+/g," "));
-  for (const label of parts) {
-    if (["hosted api","hosted","search api","remote","远程"].includes(label)) return "hosted";
-    if (["local","本地"].includes(label)) return "local";
-    if (["open source","oss"].includes(label)) return "open source";
-  }
-  return null;
+  const hosted = parts.some(label=>["hosted api","hosted","search api","remote","远程"].includes(label));
+  const local = parts.some(label=>["local","本地"].includes(label));
+  if (hosted && local) throw new Error("Contradictory deployment labels: "+mode);
+  if (hosted) return "hosted";
+  if (local) return "local";
+  // Older editions use Open source alone for the self-run implementation.
+  return parts.some(label=>["open source","oss"].includes(label)) ? "local" : null;
 }
 
 export function validateDeployments(reports,catalog) {
