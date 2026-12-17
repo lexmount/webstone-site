@@ -1316,7 +1316,7 @@ test('clicking an active Track without an overview preserves the selected editio
       };
       assert.deepEqual(sortedHeader(),{label,direction});
       const before=win.location.search;let top=900;win.scrollTo=options=>{top=options.top;};
-      await React.act(async()=>[...container.querySelectorAll('.grouped-navigation button')].find(button=>button.textContent.startsWith(track)).click());
+      await React.act(async()=>[...container.querySelectorAll('.grouped-navigation .nav-track a')].find(button=>button.textContent.startsWith(track)).click());
       assert.equal(win.location.search,before);
       assert.equal(container.querySelector('#result-version').value,'v1.0.0');
       assert.deepEqual(sortedHeader(),{label,direction});

@@ -24,10 +24,14 @@ import { evaluationScopeCopy, taskSetVersions } from "../lib/result-copy";
 import { decisionMetrics, hasPricingInformation } from "../lib/comparisons";
 
 import Home, { EvaluationReports, TRACK_ICONS } from "./home";
-import { benchmarkTabs, outputLayers, evaluationReports, benchmarkHref, DATASETS_URL, EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, navigationGroups } from "../lib/overview";
+import { type ReportReference, benchmarkTabs, outputLayers, evaluationReports, benchmarkHref, trackHref, DATASETS_URL, EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, navigationGroups } from "../lib/overview";
 type Selection = { benchmark: string; version: string; metric: string };
 
-export default function Dashboard() {
+type HomeData = {catalog: Catalog; reports: ReportReference[]};
+
+export default function Dashboard({home}: {home?: HomeData}) {
+  const [destination, setDestination] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
@@ -62,9 +66,17 @@ export default function Dashboard() {
 
   useEffect(() => {
     let active = true;
+    const params = new URLSearchParams(destination ?? window.location.search);
+    if (home && !params.get("track") && !params.get("benchmark")) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
     async function load() {
       try {
-        const [catalogResponse, resultsResponse] = await Promise.all([fetch(`/benchmarks/catalog.json?release=${RELEASE}`), fetch(`/results/reports.json?release=${RELEASE}`)]);
+        const [catalogResponse, resultsResponse] = await Promise.all([
+          fetch(`/benchmarks/catalog.json?release=${RELEASE}`, {signal:controller.signal}),
+          fetch(`/results/reports.json?release=${RELEASE}`, {signal:controller.signal}),
+        ]);
         if (!catalogResponse.ok || !resultsResponse.ok) throw new Error("Unable to load result data.");
         const benchmarkCatalog: Catalog = await catalogResponse.json();
         const files: ReportFile[] = await resultsResponse.json();
@@ -74,7 +86,7 @@ export default function Dashboard() {
         setCatalog(benchmarkCatalog);
         setEntries(resultEntries);
         setSnapshots(records);
-        const params = new URLSearchParams(window.location.search);
+        setLoading(false);
         const requestedTrack = benchmarkCatalog.tracks.find(track=>track.id===params.get('track')&&track.overview);
         if(requestedTrack) {
           const layers=outputLayers(benchmarkCatalog.benchmarks.filter(item=>item.trackId===requestedTrack.id));
@@ -101,12 +113,12 @@ export default function Dashboard() {
         setDirection(selectedMetric?.direction ?? "desc");
         setMoreMetrics(Boolean(selectedBenchmark && selectedMetric && !selectedBenchmark.keyMetricIds?.includes(selectedMetric.id)));
       } catch {
-        if (active) setError("Unable to load results. Please try again.");
+        if (active) { setLoading(false); setError("Unable to load results. Please try again."); }
       }
     }
     load();
-    return () => { active = false; };
-  }, []);
+    return () => { active = false; controller.abort(); };
+  }, [home, destination]);
 
   useEffect(() => {
     if (!entries) return;
@@ -125,13 +137,15 @@ export default function Dashboard() {
 
   const entry = entries ? selectEntry(entries, selection.version, selection.benchmark) : null;
   const snapshot = snapshots.find(item => item.id === entry?.id) ?? null;
-  const t = translator(language, catalog, snapshot);
+  const navigation = catalog ?? home?.catalog;
+  const showHome = home && !entries && !loading && !error;
+  const t = translator(language, navigation, snapshot);
   const result = snapshot?.benchmarks.find(item => item.id === selection.benchmark);
   const benchmark = catalog && result ? resolveBenchmark(catalog, result) : null;
   const evaluationScope = snapshot ? evaluationScopeCopy(snapshot, language, snapshots) : null;
   const taskSet = snapshot && taskSetVersions[snapshot.id];
   const details = catalog?.benchmarks.find(item => item.id === selection.benchmark);
-  const groups = catalog ? navigationGroups(catalog) : [];
+  const groups = navigation ? navigationGroups(navigation) : [];
   const tracks = groups.flatMap(group => group.tracks);
   const track = tracks.find(item => item.id === (overviewTrack || details?.trackId));
   const siblings=track?.benchmarks.filter(item=>item.searchGroup===details?.searchGroup)??[];
@@ -159,12 +173,22 @@ export default function Dashboard() {
 
   function chooseTrack(id: string) {
     window.scrollTo({top:0,left:0,behavior:'instant'});
+    if (!entries) {
+      setMenuOpen(false);
+      setDestination(new URLSearchParams({track:id}).toString());
+      return;
+    }
     const layer = track?.id === id ? details?.outputLayer ?? overviewLayer : outputLayers(tracks.find(item=>item.id===id)?.benchmarks??[])[0] ?? 'L1';
     setOverviewTrack(id);setSelection({benchmark:'',version:'',metric:''});setOverviewLayer(layer);
     setMenuOpen(false);setSelectedProvider(null);setShowExample(false);
   }
 
   function chooseBenchmark(id: string) {
+    if (!entries) {
+      setMenuOpen(false);
+      setDestination(new URLSearchParams({benchmark:id}).toString());
+      return;
+    }
     setOverviewTrack('');
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     setShowCategories(true);
@@ -263,6 +287,7 @@ export default function Dashboard() {
   }, [track?.id, selection.benchmark, overviewTrack, language]);
 
   function renderResults() {
+    if (showHome && home) return <Home catalog={home.catalog} snapshots={home.reports} t={t} language={language}/>;
     if (!entries || !catalog) return null;
     if (overviewTrack) return <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t}/>;
     if (!selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
@@ -321,7 +346,7 @@ export default function Dashboard() {
   }
 
   let analyticsPage: {url: string; title: string} | null = null;
-  if (entries) {
+  if (entries || showHome) {
     const params = new URLSearchParams();
     let title = "Webstone";
     if (overviewTrack) {
@@ -337,7 +362,7 @@ export default function Dashboard() {
 
   return <div className="app-shell">
     <ReleaseCheck />
-    <Analytics catalog={catalog} snapshots={snapshots} page={analyticsPage} />
+    <Analytics catalog={navigation ?? null} snapshots={entries ? snapshots : home?.reports ?? []} page={analyticsPage} />
     <a inert={menuOpen} className="skip-link" href="#main">{t("Skip to results")}</a>
     {menuOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
@@ -347,13 +372,16 @@ export default function Dashboard() {
         if (item.url) return <a key={item.id} className="nav-item" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`${t(item.name)} (${t("opens in a new tab")})`}>
           <Icon size={17} aria-hidden="true" /><span className="track-name">{t(item.name)}<span>{t(item.description)}</span></span><ArrowUpRight className="track-external" size={14} aria-hidden="true" />
         </a>;
-        return <div key={item.id} className="nav-track"><button
+        return <div key={item.id} className="nav-track"><a href={item.overview ? trackHref(item.id) : benchmarkHref(item.benchmarks[0].id)}
           className={`nav-item ${track?.id === item.id ? "active" : ""}`}
           aria-current={track?.id === item.id ? "page" : undefined}
-          onClick={() => { if (item.overview) chooseTrack(item.id);
+          onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (item.overview) chooseTrack(item.id);
             else if (track?.id === item.id) { window.scrollTo({top:0,left:0,behavior:'instant'}); setMenuOpen(false); }
             else chooseBenchmark(item.benchmarks[0].id); }}
-        ><Icon size={17} /><span className="track-name">{t(item.name)}<span>{t(item.description)}</span></span></button>
+        ><Icon size={17} /><span className="track-name">{t(item.name)}<span>{t(item.description)}</span></span></a>
 
         </div>;
       })}{group.upcoming.map(item => <div key={item.id} className="nav-upcoming">
@@ -412,9 +440,9 @@ export default function Dashboard() {
         </div>
       </header>}
 
-      <main id="main" className="main-content">
+      <main id="main" className="main-content" data-home-preview={showHome || undefined}>
         {!entries && !error && <div className="loading-panel" role="status">{t("Loading…")}</div>}
-        {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => window.location.reload()}>{t("Retry")}</button></div>}
+        {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => { if (destination) window.location.search = destination; else window.location.reload(); }}>{t("Retry")}</button></div>}
         {renderResults()}
         {catalog && articles.length>0 && <EvaluationReports key={overviewTrack || selection.benchmark} catalog={catalog} snapshots={snapshots} articles={articles} t={t} language={language} />}
         {showExample && details && <ExampleDialog key={details.id} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}

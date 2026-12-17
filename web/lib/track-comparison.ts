@@ -76,6 +76,7 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
 export function comparisonAxes(profile:Benchmark, columns:ComparisonColumn[], rows:ComparisonRow[]):Axis[] {
   const primary = radarAxes(profile);
   if (primary.length>=3) return primary;
+  if (columns.length===1 && primary.length===1) primary[0].label = columns[0].metric.label;
   const byId = new Map(rows.map(row=>[row.id,row]));
   const extra = columns.flatMap(({benchmark,info,metric})=>{
     if (!benchmark) return [];

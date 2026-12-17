@@ -477,8 +477,11 @@ test('all overviews retain every published chart and keep wide-screen selectors 
     const chartColumns=expected.columns.filter(column=>column.rankable!==false&&column.result?.providers.some(row=>numeric(row.scores[column.metric.id])));
     await page.locator('.chart-switch button').last().click();
     const headings=await page.locator('.quality-comparison h3').allTextContents();
-    expect(headings.slice(0,chartColumns.length)).toEqual(chartColumns.map(column=>column.info.name.replace(/^LexBench /,'')));
+    if(chartColumns.length===1) expect(headings[0]).toBe(await page.locator('thead .overview-benchmark-link').first().innerText().then(text=>text.trim()));
+    else expect(headings.slice(0,chartColumns.length)).toEqual(chartColumns.map(column=>column.info.name.replace(/^LexBench /,'')));
     const charts=await page.locator('.radar-figure').boundingBox(),selector=await page.locator('.radar-layout > .method-selector').boundingBox();
+    const panel=await page.locator('#charts').boundingBox();
+    expect(Math.abs(selector.x+selector.width-panel.x-panel.width)).toBeLessThan(2);
     expect(selector.x-(charts.x+charts.width)).toBeLessThanOrEqual(20);
     expect(selector.x).toBeGreaterThanOrEqual(charts.x+charts.width);
     await expect(page.locator('tbody tr:first-child .rank-cell')).toHaveText('1');
@@ -628,7 +631,7 @@ test('Every local overview compares the same product and benchmark matrix in bot
     await expect(page.locator('#reports article').first()).toBeVisible();
     const heights=await buttons.evaluateAll(nodes=>nodes.map(el=>el.offsetHeight));
     expect(heights[0]).toBe(heights[1]);
-    const names=scores.map(c=>c.info.name.replace(/^LexBench /,''));
+    const names=scores.length===1 ? [(await page.locator('thead .overview-benchmark-link').first().innerText()).trim()] : scores.map(c=>c.info.name.replace(/^LexBench /,''));
     await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
     const labels=await charts.locator('.radar-axis + title').allTextContents();
     expect(labels.length).toBeGreaterThanOrEqual(3);
@@ -654,14 +657,30 @@ test('Every local overview compares the same product and benchmark matrix in bot
   }
 });
 
-test('home starts each data request once and uses a compact logo',async({page})=>{
+test('home links are usable before scripts and only result views download scores',async({page})=>{
+  const requests=[];
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(['/benchmarks/catalog.json','/results/reports.json'].includes(path))requests.push(path);
+  });
+  const scripts='**/_next/static/**/*.js*';
+  await page.route(scripts,route=>route.abort());
   await page.goto('/');
-  await page.locator('.track-card').first().waitFor();
-  const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>[new URL(e.name).pathname,e.initiatorType]));
-  for(const path of ['/benchmarks/catalog.json','/results/reports.json']){
-    expect(resources.filter(([url])=>url===path)).toEqual([[path,'link']]);
-  }
+  await expect(page.locator('.track-card h3 a').first()).toBeVisible();
+  await expect(page.locator('.article-card h3 a').first()).toHaveAttribute('href',/^https:/);
+  await expect(page.locator('.nav-track a').first()).toHaveAttribute('href',/^\/\?track=/);
+  await page.unroute(scripts);
+  await page.reload();
   await expect(page.locator('.brand-mark img').first()).toHaveAttribute('src',/stone-64\.png/);
+  await expect(page.locator('.track-card').first()).toBeVisible();
+  const examples=page.locator('.track-card .example-open').first();
+  await examples.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(requests).toEqual([]);
+  await page.locator('.track-card h3 a').first().click();
+  await expect(page.locator('.wide-table')).toBeVisible();
+  expect(requests.sort()).toEqual(['/benchmarks/catalog.json','/results/reports.json']);
 });
 
 test('single and selectable configurations share geometry and retain their roles',async({page},testInfo)=>{
@@ -676,4 +695,29 @@ test('single and selectable configurations share geometry and retain their roles
   expect(new Set(boxes.map(box=>JSON.stringify(box))).size).toBe(1);
   await expect(row.locator('button.config-choice').first()).toHaveAttribute('aria-haspopup','dialog');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test('two selected participants share one legend, a scale and aligned bars on both views',async({page},testInfo)=>{
+  for(const query of ['track=webfetch-api','benchmark=lexbench-webfetch-api']){
+    await open(page,'/?'+query,testInfo.project.metadata.language);
+    await page.locator('.chart-switch button').last().click();
+    await page.locator('.method-selection-actions button').last().click();
+    for(const name of ['Firecrawl','Tavily'])await page.locator('.radar-legend label').filter({hasText:name}).first().locator('input').check();
+    const plot=page.locator('.quality-comparison');
+    await expect(plot.locator('.bar-key span')).toHaveCount(2);
+    await expect(plot.locator('.quality-scale')).toHaveCount(1);
+    const positions=await plot.locator('.quality-bar').evaluateAll(bars=>bars.map(el=>{
+      const r=el.getBoundingClientRect();
+      return [Math.round(r.x),Math.round(r.width)];
+    }));
+    expect(positions.length).toBeGreaterThan(4);
+    expect(new Set(positions.map(pair=>pair.join(','))).size).toBe(1);
+    expect(positions[0][1]).toBeGreaterThan(page.viewportSize().width*0.25);
+    const [column]=overview({id:'webfetch-api'},'L1').columns;
+    const expected=['Firecrawl','Tavily'].map(name=>{
+      const method=catalog.methods.find(item=>catalog.productNames[item.productId]===name && column.result.providers.some(p=>item.providerIds.includes(p.id)));
+      return publishedVariant(column,method.id).score;
+    });
+    await expect(plot.locator('section').first().locator('strong')).toHaveText(expected);
+  }
 });

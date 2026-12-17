@@ -4,7 +4,8 @@ import Script from "next/script";
 import { useEffect, useMemo, useRef, useState } from "react";
 import config from "../lib/analytics-config.json";
 import { evaluationReports } from "../lib/overview";
-import type { Catalog, Snapshot } from "../lib/results";
+import type { ReportReference } from "../lib/overview";
+import type { Catalog } from "../lib/results";
 
 type Page = { url: string; title: string };
 type Payload = Record<string, unknown>;
@@ -16,7 +17,7 @@ declare global {
 
 // Canonical report IDs join translated links and every entry point to one article.
 export default function Analytics({ page, catalog, snapshots }: {
-  page: Page | null; catalog: Catalog | null; snapshots: Snapshot[];
+  page: Page | null; catalog: Catalog | null; snapshots: ReportReference[];
 }) {
   const [enabled, setEnabled] = useState(false);
   const ready = useRef(false);

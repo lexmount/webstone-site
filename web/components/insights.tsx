@@ -105,26 +105,44 @@ export default function Insights({benchmark,t,overview,chartAxes,colors}: Props)
             </g>;
           })}
         </svg>);
-    if (axes.length > 0) return (<div className="quality-comparison" role="group" aria-label={t("Results comparison")}>
-          {axes.map(axis => <section key={axis.id} aria-label={axis.label}>
+    if (axes.length > 0) {
+      const grouped = visible.length>0 && visible.length<=3 && axes.length>1 &&
+        visible.every(row=>row.values.every(value=>value!==null));
+      return <div className="quality-comparison" role="group" aria-label={t("Results comparison")} data-grouped={grouped} data-dense={visible.length>5 && axes.length>1}>
+        {grouped && <div className="bar-key" aria-hidden="true">{visible.map(({provider}) =>
+          <span key={provider.id}><i style={{background:palette[provider.id]}}/>{name(provider)}</span>)}</div>}
+        <div className="quality-scale" aria-hidden="true"><span/><span className="quality-ticks">
+          {[0,25,50,75,100].map(tick=><span key={tick}>{tick}</span>)}
+        </span></div>
+        {axes.map((axis,index) => {
+          const rows = visible.filter(row=>!overview || row.values[index]!==null);
+          if (!grouped) rows.sort((a,b)=>(b.values[index]?.[0] ?? -1)-(a.values[index]?.[0] ?? -1));
+          return <section key={axis.id} aria-label={axis.label}>
             <h3>{axis.label}</h3>
-            <div className="quality-scale" aria-hidden="true"><span/><span className="quality-ticks"><span>0</span><span>50</span><span>100</span></span><span/></div>
-            {visible.map(({provider}) => {
-              const value = axis.value(provider);
-              if (overview && value===null) return null;
-              return <div className="quality-series" key={provider.id} style={{color: palette[provider.id]}}>
-                <span>{name(provider)}</span><div className="quality-bar"><i style={{width: `${Math.max(0,Math.min(1,value?.[0] ?? 0))*100}%`}} /></div><strong>{axis.display(provider)}</strong>
-              </div>;
-            })}
-          </section>)}
-        </div>);
+            <div className="bar-values">
+              {rows.map(({provider,values}) => {
+                const score = values[index]?.[0];
+                const label = name(provider);
+                const value = axis.display(provider);
+                return <div className="quality-series" key={provider.id} title={label+" · "+value}>
+                  <span className={grouped ? "sr-only" : undefined}>{label}</span>
+                  <div className="quality-bar">{score!==undefined && <i style={{background:palette[provider.id],width:Math.max(0,Math.min(1,score))*100+"%"}}/>}</div>
+                  <strong>{value}</strong>
+                </div>;
+              })}
+              {visible.length>0 && !rows.length && <span>—</span>}
+            </div>
+          </section>;
+        })}
+      </div>;
+    }
     return <p className="chart-empty" role="status">{t("Select at least one metric.")}</p>;
   }
 
   let caption = "Quality score (% of maximum)";
   if (completeOnly) caption = "Only products with scores for all selected benchmarks appear.";
   else if (axes.some(axis=>axis.resource)) caption = "Higher is better on every axis. Lower time, memory and measured cost score higher relative to the best result.";
-  const title = t(overview ? "Results comparison" : "Capability profile");
+  const title = t("Results comparison");
   const coverage = primaryOnly ? Object.fromEntries(rows.map(({provider,values})=>
     [provider.id,values.filter(v=>v!==null).length+"/"+axes.length])) : undefined;
   return <section id="charts" className={overview?"insights-section overview-comparisons":"insights-section"} aria-labelledby={sectionId}>
@@ -139,7 +157,7 @@ export default function Insights({benchmark,t,overview,chartAxes,colors}: Props)
     <MethodSelector products={overview} providers={providers.map(item=>item.provider)} hidden={hidden} onChange={setHidden} t={t}
       colors={palette} coverage={coverage}/>
     <figure className="radar-figure">
-      <div className="radar-scroll" tabIndex={0} role="region" aria-label={t("Capability profile")}>
+      <div className="radar-scroll" tabIndex={0} role="region" aria-label={radar ? t("Capability profile") : title}>
         {renderChart()}
       </div>
       {status && <p role="status">{status}</p>}

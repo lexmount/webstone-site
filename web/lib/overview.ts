@@ -66,7 +66,11 @@ export function reportDestination(metadata: Pick<ReportMetadata, "urls" | "origi
   return { href: fallback, language: undefined };
 }
 
-export function evaluationReports(catalog: Catalog, snapshots: Snapshot[], current?: BenchmarkInfo, language: Language = "en") {
+export type ReportReference = Pick<Snapshot, "id"> & {
+  benchmarks: Pick<Snapshot["benchmarks"][number], "reportUrl">[];
+};
+
+export function evaluationReports(catalog: Catalog, snapshots: ReportReference[], current?: BenchmarkInfo, language: Language = "en") {
   const benches = trackOverview(catalog).flatMap(track => track.benchmarks);
   const base = current?.searchGroup
     ? benches.find(bench => bench.trackId === current.trackId && bench.searchGroup === current.searchGroup)
