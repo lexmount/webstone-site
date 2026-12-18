@@ -12,7 +12,7 @@ import {radarAxes} from "../lib/radar";
 import {chartable, comparisonColumns} from "../lib/track-comparison";
 import TrackResults from "./track-results";
 import MethodDetails from "./method-details";
-import MethodLabel from "./method-label";
+import MethodLabel, {methodCaption} from "./method-label";
 import { EvaluationOrigin } from "./evaluation-source";
 import ResultsTable, {type TableColumn} from "./results-table";
 import ReleaseCheck from "./release-check";
@@ -159,6 +159,8 @@ export default function Dashboard({home}: {home?: HomeData}) {
   const evaluationScope = snapshot ? evaluationScopeCopy(snapshot, language, snapshots) : null;
   const taskSet = snapshot && taskSetVersions[snapshot.id];
   const details = catalog?.benchmarks.find(item => item.id === selection.benchmark);
+  const repository = details && new URL(details.datasetUrl).hostname === "github.com";
+  const resourceLabel = repository ? t("Benchmark source") : t("Dataset");
   const groups = navigation ? navigationGroups(navigation) : [];
   const tracks = groups.flatMap(group => group.tracks);
   const track = tracks.find(item => item.id === (overviewTrack || details?.trackId));
@@ -333,7 +335,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
                 }}>{t("Key metrics")}</button>
                 <button aria-pressed={moreMetrics} onClick={() => setMoreMetrics(true)}>{t("More metrics")}</button></>}
               </div></>}
-              method={provider=><div className="provider-cell"><a className="provider-name provider-link" href={catalog.providerUrls[provider.id]} target="_blank" rel="noopener noreferrer" aria-label={`${provider.name} ${t("project")} (${t("opens in a new tab")})`}><span className={`provider-mark ${provider.id}`} style={{ "--provider-color": providerColors[provider.id] ?? "#64748b" } as React.CSSProperties} aria-hidden="true">{provider.name[0]}</span><MethodLabel name={provider.name} t={t}><EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/></MethodLabel><ArrowUpRight className="provider-external" size={12} aria-hidden="true" /></a><button className="method-open" aria-label={`${provider.name} · ${t("Method details")}`} aria-haspopup="dialog" onClick={()=>setSelectedProvider(provider)}>···</button></div>}
+              method={provider=><div className="provider-cell"><a className="provider-name provider-link" href={catalog.providerUrls[provider.id]} target="_blank" rel="noopener noreferrer" aria-label={`${provider.name} ${t("project")} (${t("opens in a new tab")})`}><span className={`provider-mark ${provider.id}`} style={{ "--provider-color": providerColors[provider.id] ?? "#64748b" } as React.CSSProperties} aria-hidden="true">{provider.name[0]}</span><MethodLabel name={provider.name} t={t} caption={details?.trackId==="webfetch-api" ? methodCaption(provider,provider.name,details.trackId,t) : undefined}><EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/></MethodLabel><ArrowUpRight className="provider-external" size={12} aria-hidden="true" /></a><button className="method-open" aria-label={`${provider.name} · ${t("Method details")}`} aria-haspopup="dialog" onClick={()=>setSelectedProvider(provider)}>···</button></div>}
             />
             <Insights key={`${benchmark.id}-${selection.version}`} benchmark={benchmark} t={t} />
             <MethodDetails resultId={snapshot?.id} provider={selectedProvider} benchmark={benchmark} catalog={catalog} snapshots={snapshots} t={t} onClose={() => setSelectedProvider(null)} />
@@ -446,7 +448,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
             {details && <p className="benchmark-description">{t(details.description)}</p>}
             {(details || hasChart || articles.length>0) && <div className="benchmark-links">
               {details && <>
-              <a href={taskSet ? `${details.datasetUrl}/tree/${taskSet}` : details.datasetUrl} target="_blank" rel="noreferrer" aria-label={taskSet ? `${t("Task set")} ${taskSet} · ${details.datasetName}` : `${t("Dataset")}: ${details.datasetName}`}>{new URL(details.datasetUrl).hostname === "github.com" ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}{taskSet ? `${t("Task set")} ${taskSet}` : t("Dataset")}<ArrowUpRight size={13} aria-hidden="true" /></a>
+              <a href={taskSet ? `${details.datasetUrl}/tree/${taskSet}` : details.datasetUrl} target="_blank" rel="noreferrer" aria-label={taskSet ? `${t("Task set")} ${taskSet} · ${details.datasetName}` : `${resourceLabel}: ${repository ? details.name : details.datasetName}`}>{repository ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}{taskSet ? `${t("Task set")} ${taskSet}` : resourceLabel}<ArrowUpRight size={13} aria-hidden="true" /></a>
               {details.example && <button type="button" className="example-open" aria-haspopup="dialog" onClick={() => setShowExample(true)}>{t("See an example")}</button>}
               </>}
               {hasChart && <a href="#charts">{t("Charts")}<ArrowDown size={13} aria-hidden="true" /></a>}
@@ -465,8 +467,8 @@ export default function Dashboard({home}: {home?: HomeData}) {
         {!entries && !error && <div className="loading-panel" role="status">{t("Loading…")}</div>}
         {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => window.location.reload()}>{t("Retry")}</button></div>}
         {renderResults()}
-        {catalog && articles.length>0 && <EvaluationReports key={overviewTrack || selection.benchmark} catalog={catalog} snapshots={snapshots} articles={articles} t={t} language={language} />}
-        {showExample && details && <ExampleDialog key={details.id} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}
+        {catalog && articles.length>0 && <EvaluationReports key={`reports:${overviewTrack || selection.benchmark}`} catalog={catalog} snapshots={snapshots} articles={articles} t={t} language={language} />}
+        {showExample && details && <ExampleDialog key={`example:${details.id}`} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}
       </main>
     </div>
   </div>;

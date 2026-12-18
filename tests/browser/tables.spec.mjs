@@ -240,8 +240,10 @@ for(const {track,layer} of overviewViews) {
     expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     await inspect(page,rows,columns,columns[0],columns[0].direction,true,language);
     const final=await sortEach(page,rows,columns,columns[0],true,language);
-    await page.locator('.table-toolbar .column-views button').nth(1).click();
     const complete=rows.filter(row=>columns.every(column=>numeric(column.value(row))));
+    const filters=page.locator('.table-toolbar .column-views button');
+    if(complete.length<rows.length)await filters.nth(1).click();
+    else await expect(filters).toHaveCount(0);
     await inspect(page,complete,columns,final.column,final.direction,true,language);
     await sortEach(page,complete,columns,{...final.column,direction:final.direction},true,language);
     for(const column of columns) {
@@ -795,4 +797,57 @@ test('switching tracks only downloads each visited track once',async({page})=>{
     await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+id);
   }
   expect(requests).toEqual(['/results/tracks/webextract.json','/results/tracks/webfetch-api.json']);
+});
+
+test('reports stay below results and belong to the active view through repeated navigation',async({page},testInfo)=>{
+  await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
+  async function inspectReports(id) {
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect(page.locator('#reports')).toHaveCount(1);
+    const articles=page.locator('#reports article');
+    await expect(articles.first()).toBeVisible();
+    expect(await articles.evaluateAll(nodes=>nodes.map(node=>node.dataset.track))).toEqual(Array(await articles.count()).fill(id));
+    expect(await page.locator('#reports').evaluate(section=>{
+      const previous=document.querySelector('#charts')??document.querySelector('table');
+      return Boolean(previous.compareDocumentPosition(section)&Node.DOCUMENT_POSITION_FOLLOWING);
+    })).toBe(true);
+  }
+  for(const track of catalog.tracks.filter(t=>!t.url).concat([{id:'webfetch-api'}])){
+    const menu=page.locator('.mobile-menu');
+    if(await menu.isVisible())await menu.click();
+    await page.locator('.nav-track a[href="/?track='+track.id+'"]').click();
+    await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+track.id);
+    const tabs=page.locator('.benchmark-navigation button');
+    await inspectReports(track.id);
+    for(const tab of (await tabs.all()).slice(1)){
+      await tab.click();
+      const example=page.locator('.benchmark-links .example-open');
+      if(await example.count()){
+        await example.click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+      await inspectReports(track.id);
+    }
+    await tabs.first().click();
+    await inspectReports(track.id);
+  }
+});
+
+test('Web Tools retrieval identifies execution mode on every row in both views',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  const result=reports.filter(r=>r.benchmarks[0].id==='lexbench-webfetch-api').sort(editionOrder).at(-1).benchmarks[0];
+  await open(page,'/?track=webfetch-api',language);
+  for(const detail of [false,true]){
+    if(detail)await page.locator('.benchmark-navigation button').nth(1).click();
+    await expect(page.locator('.method-coverage')).toHaveCount(0);
+    for(const provider of result.providers){
+      const product=catalog.methods.find(m=>m.providerIds.includes(provider.id)).productId;
+      const row=page.locator('tbody tr[data-provider="'+(detail?provider.id:product)+'"]');
+      const mode=provider.mode==='Local'?(language==='zh'?'本地':'Local'):'API';
+      const model=provider.name.split(' · ')[1];
+      await expect(row.locator(detail?'.provider-label small':'.measured-configuration')).toHaveText(model?mode+' · '+model:mode);
+    }
+  }
 });

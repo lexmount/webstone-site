@@ -2204,7 +2204,7 @@
     },
     {
       "id": "lexbench-captcha-services",
-      "name": "LexBench CAPTCHA Services",
+      "name": "CAPTCHA Services",
       "datasetName": "captcha",
       "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
@@ -2308,7 +2308,7 @@
     },
     {
       "id": "lexbench-captcha-risk",
-      "name": "LexBench CAPTCHA Risk",
+      "name": "CAPTCHA Risk",
       "datasetName": "captcha",
       "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
@@ -2385,7 +2385,7 @@
     },
     {
       "id": "lexbench-captcha-access",
-      "name": "LexBench Protected Page Access",
+      "name": "Protected Page Access",
       "datasetName": "captcha",
       "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
@@ -2462,7 +2462,7 @@
     },
     {
       "id": "lexbench-captcha-text",
-      "name": "LexBench CAPTCHA Text Demo",
+      "name": "CAPTCHA Text Demo",
       "datasetName": "captcha",
       "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",

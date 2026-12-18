@@ -154,6 +154,8 @@ const chinese: Record<string, string> = {
   "Tracks": "评测方向",
   "Download Report": "下载报告",
   "View website source on GitHub": "在 GitHub 查看网站源码",
+  "Local": "本地",
+  "Benchmark source": "基准来源",
   "Dataset": "数据集",
   "Datasets": "数据集",
   "Web Search APIs: retrieval quality, latency and cost": "Web Search APIs：检索质量、耗时与成本对比",

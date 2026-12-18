@@ -11,7 +11,7 @@ import Insights from './insights';
 import {methodColor} from './method-selector';
 import InfoTooltip from './info-tooltip';
 import ProductDetails from './product-details';
-import MethodLabel from './method-label';
+import MethodLabel, {methodCaption} from './method-label';
 import {EvaluationOrigin} from './evaluation-source';
 import ResultsTable, {type TableColumn} from './results-table';
 
@@ -28,6 +28,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
   const sortColumn=columns.find(column=>column.info.id===sort?.id) ?? columns[0];
   const direction=sort?.direction ?? sortColumn.metric.direction;
   const ordered=orderComparison(rows.filter(row=>!completeOnly||coverage(row,columns)===columns.length),sortColumn,direction);
+  const partial = rows.some(row=>coverage(row,columns)<columns.length);
   const chartColumns = columns.filter(chartable);
 
   const comparableRows=ordered.filter(row=>coverage(row,chartColumns)>0);
@@ -47,24 +48,24 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
         const cell=row.results[col.info.id],value=cell?.provider.scores[col.metric.id];
         if(typeof value!=='number')return '—';
         const name=cell.provider.name;
-        const config=(name.startsWith(row.name+' ')?name.slice(row.name.length).replace(/^[ ·+/]+/,''):name).split(' · ').map(t).join(' · ');
+        const config=methodCaption(cell.provider,row.name,trackId,t);
         return <>
           <a href={`${benchmarkHref(col.info.id)}&version=${canonicalVersion(col.snapshot!.version)}&metric=${col.metric.id}`} title={name} aria-label={`${name} · ${formatMetric(value,col.metric.unit,col.metric.decimals)}`}>{formatMetric(value,col.metric.unit,col.metric.decimals)}</a>
-          {cell.variants.length>1?<button className="config-choice" aria-haspopup="dialog" onClick={()=>setSelected(row.id)} aria-label={`${row.name} · ${col.info.name} · ${t('Configuration')} · ${name}`}><SlidersHorizontal size={12}/>{name===row.name?t('Default'):config} ({cell.variants.length})</button>
-            :name!==row.name&&<small className="measured-configuration">{config}</small>}
+          {cell.variants.length>1?<button className="config-choice" aria-haspopup="dialog" onClick={()=>setSelected(row.id)} aria-label={`${row.name} · ${col.info.name} · ${t('Configuration')} · ${name}`}><SlidersHorizontal size={12}/>{config || (name===row.name?t('Default'):name)} ({cell.variants.length})</button>
+            :config&&<small className="measured-configuration">{config}</small>}
           <EvaluationOrigin resultId={col.snapshot?.id} providerId={cell.provider.id} t={t}/>
         </>;
       },
     }))} sortId={`benchmark:${sortColumn.info.id}`} direction={direction} onSort={(id,direction)=>setSort({id:id.slice('benchmark:'.length),direction})} identity={`${trackId}:${layer}`} overview t={t} tie={(a,b)=>a.name.localeCompare(b.name)}
       empty={t(completeOnly?'No products have results for every benchmark.':'No published results')}
       toolbar={<><span className="table-summary">{ordered.length} {t(ordered.length===1?'product':'products')} · {columns.length} {t(columns.length===1?'benchmark':'benchmarks')}</span>
-        <div className="column-views" role="group" aria-label={t('Result coverage')}>
+        {partial && <div className="column-views" role="group" aria-label={t('Result coverage')}>
           <button aria-pressed={!completeOnly} onClick={()=>setCompleteOnly(false)}>{t('All products')}</button>
           <button aria-pressed={completeOnly} onClick={()=>setCompleteOnly(true)}>{t('All benchmarks')}</button>
-        </div></>}
+        </div>}</>}
       method={row=><button className="provider-name product-open method-open" aria-label={`${row.name} · ${t('Tested configurations')}`} aria-haspopup="dialog" onClick={()=>setSelected(row.id)}>
         <span className="provider-mark" style={{'--provider-color':providerColors[row.id]??'#64748b'} as React.CSSProperties} aria-hidden="true">{row.name[0]}</span>
-        <MethodLabel name={row.name} t={t}><small className="method-coverage">{coverage(row,columns)}/{columns.length} {t(columns.length===1?'benchmark':'benchmarks')}</small></MethodLabel>
+        <MethodLabel name={row.name} t={t}>{columns.length>1&&<small className="method-coverage">{coverage(row,columns)}/{columns.length} {t(columns.length===1?'benchmark':'benchmarks')}</small>}</MethodLabel>
         <ChevronRight size={14} aria-hidden="true"/>
       </button>}
     />

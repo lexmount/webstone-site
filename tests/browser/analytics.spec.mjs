@@ -175,6 +175,9 @@ test('every published report is counted once by publication ID across archive pa
   const {events}=await productionPreview(page,baseURL);
   await page.goto(origin);
   await expect(page.locator('.article-card')).not.toHaveCount(0);
+  // Wait for the responsive grid to settle before enumerating the first page.
+  const grid=page.locator('#reports .article-grid');
+  await expect.poll(()=>grid.evaluate(el=>Number(el.dataset.pageSize)===2*getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(true);
   const seen=[];
   for(;;) {
     for(const card of await page.locator('.article-card').all()) {

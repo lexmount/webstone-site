@@ -1,11 +1,37 @@
 import type { ReactNode } from 'react';
 
-export default function MethodLabel({name,t,children}:{name:string;t:(text:string)=>string;children?:ReactNode}) {
-  const separator=name.includes(' · ')?' · ':' + ';
-  const [product,...configuration]=name.split(separator);
+import type { Provider } from '../lib/results';
+
+function splitMethod(name: string) {
+  const separator = name.includes(' · ') ? ' · ' : ' + ';
+  const [product,...parts] = name.split(separator);
+  const detail = parts.join(separator);
+  return {product, detail:/not disclosed/i.test(detail) ? '' : detail};
+}
+
+// Prefer the recorded execution mode over words such as "Cloud" in a product name.
+export function methodCaption(provider: Provider, product: string, track: string, t: (text:string)=>string) {
+  const {name, mode} = provider;
+  const {detail} = splitMethod(name);
+  const version = name.startsWith(product+' ') ? name.slice(product.length+1) : '';
+  if (track === 'webfetch-api') {
+    const deployment = mode === 'Hosted API' ? 'API' : mode === 'Local' ? t('Local') : '';
+    return [deployment,detail].filter(Boolean).join(' · ');
+  }
+  if (track === 'captcha') return '';
+  if (track === 'webextract') return t(detail.replace(/^Open source \/ /,''));
+  if (track === 'websearch') return t(detail || name.split(' / ')[1] || '');
+  if (track === 'browser-use' && name !== product && !version) return detail || name;
+  if (/^(?:v?\d|nightly |Beta\b)/i.test(version)) return version.split(' · ').map(t).join(' · ');
+  return t(detail);
+}
+
+export default function MethodLabel({name,t,children,caption}:{name:string;t:(text:string)=>string;children?:ReactNode;caption?:string}) {
+  const {product,detail}=splitMethod(name);
+  const subtitle=caption ?? t(detail);
   return <span className="provider-label" title={name}>
     <strong>{product}</strong>
-    {configuration.length>0&&<small>{t(configuration.join(separator))}</small>}
+    {subtitle&&<small>{subtitle}</small>}
     {children}
   </span>;
 }

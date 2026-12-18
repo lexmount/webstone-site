@@ -1525,8 +1525,12 @@ test('every overview column keeps its sort and winner styles through reversal an
     try {
       await React.act(async()=>root.render(React.createElement(TrackResults,{catalog,snapshots,trackId,layer,onLayer:()=>{},t,language})));
       for(const completeOnly of [false,true]) {
-        if(completeOnly) await React.act(async()=>container.querySelectorAll('.table-toolbar button')[1].click());
         const candidates=comparison.rows.filter(row=>!completeOnly||comparison.columns.every(col=>typeof row.results[col.info.id]?.provider.scores[col.metric.id]==='number'));
+        if(completeOnly){
+          const filters=container.querySelectorAll('.table-toolbar .column-views button');
+          if(candidates.length===comparison.rows.length)assert.equal(filters.length,0);
+          else await React.act(async()=>filters[1].click());
+        }
         for(const [index,col] of comparison.columns.entries()) {
           const button=container.querySelectorAll('.track-results .sort-button')[index];
           // Switch away first so each column starts with its declared best-first direction.
