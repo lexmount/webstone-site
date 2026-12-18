@@ -103,6 +103,8 @@ test("public submissions reject local evidence, escaped credentials and unused i
   data.benchmarks[0].notes.push("ghp_" + "x".repeat(36));
   const escaped = JSON.stringify(data).replace("ghp_", "\\u0067hp_");
   assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), content: escaped }], published), /credential-like/);
+  const internal = addition(2).content.replace('"notes":', '"notes":["test.svc.cluster.\\u006cocal"],"notes":');
+  assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), content: internal }], published), /internal labels/);
   const duplicate = addition(2).content.replace('"notes":', '"notes":["ghp_' + "x".repeat(36) + '"],"notes":');
   assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), content: duplicate }], published), /credential-like/);
   for (const header of ["-----BEGIN DSA PRIVATE KEY-----", "-----BEGIN ENCRYPTED PRIVATE KEY-----"]) {

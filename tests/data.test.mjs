@@ -747,6 +747,8 @@ test("public exports preserve every measured row and isolate deployment details"
   const registry = structuredClone(catalog);
   publicResults(registry, projected, displayRules);
   const serialized = JSON.stringify([registry, projected]);
+  publicResults(registry, projected, displayRules);
+  assert.equal(JSON.stringify([registry, projected]), serialized);
   for (const [index, {report}] of files.entries()) {
     const before = report.benchmarks[0];
     const after = projected[index].report.benchmarks[0];
@@ -798,9 +800,11 @@ test("display rules are edition-specific, preserve method tags and reject stale 
     const changes = rules.editions["lexbench-web-extract-v1.0.0"];
     if (field === "edition") rules.editions.missing = changes;
     if (field === "provider") changes.missing = changes["lexmount-extract"];
-    if (field === "description") changes["lexmount-extract"].descriptionSha256 = "wrong";
-    if (field === "note") changes["lexmount-extract"].note.sha256 = "wrong";
-    assert.throws(() => publicResults(structuredClone(catalog), structuredClone(files), rules),
+    const inputs = structuredClone(files);
+    const bench = inputs.find(item => item.report.id === "lexbench-web-extract-v1.0.0").report.benchmarks[0];
+    if (field === "description") bench.providers.find(item => item.name.startsWith("Lexmount ")).description = "wrong";
+    if (field === "note") bench.notes = ["wrong"];
+    assert.throws(() => publicResults(structuredClone(catalog), inputs, rules),
       /Unknown public display edition|source mismatch/);
   }
 });

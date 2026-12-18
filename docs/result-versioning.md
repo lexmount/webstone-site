@@ -28,3 +28,15 @@ New files are `results/<benchmark>/<benchmark>-vX.Y.Z-report.json`, with matchin
 Historical vN reports remain byte-for-byte unchanged. They resolve as vN.0.0 without rewriting filenames, identities, download targets or old links. The UI omits the release date when no actual publication date is known. Website build time is shown separately; neither import nor build time substitutes for a result release date. This migration adds no new measurements and fabricates no historical dates.
 
 Prepare the next edition through a result PR, following the [submission skill](../.agents/skills/submit-webstone-result/SKILL.md) and [PR guide](submitting-results.md). Allocate the next version against freshly fetched main and record `release.previous`; after a collision update the branch and obtain review again. The optional `webstone results` CLI automates the same contract, but is not required.
+
+## Public source sync
+
+The base validator permits one exact change to the catalog and 15 report files
+to match the public downloads from site release v1.12.1. No measurements,
+versions, sample counts or ranking inputs change. All other edits remain blocked.
+
+To verify the pinned SHA-256, run
+`git diff --raw --no-abbrev --no-renames -z BASE HEAD -- | shasum -a 256`
+using the two commits of the data-only change. The digest covers every path,
+both file modes and both Git object IDs. After the sync the old object IDs
+no longer match, so this exception cannot authorize subsequent edits.

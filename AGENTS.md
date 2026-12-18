@@ -102,7 +102,7 @@ Serve a build with `python3 -m http.server 5173 --directory web/out`; never `nex
 ## Result submissions
 
 - Internal and external result contributors use the same personal-fork PR flow. A Webstone installation is optional. The homepage offers a copyable submission prompt. Submission links open the agent instructions in the webstone-site README, and legacy `/submit` links redirect there.
-- Published report files are immutable once merged. Corrections and rollbacks append a new version and explain the change. Result-only PRs may add participant URLs and matching new method identities but cannot edit existing identity mappings, definitions or application code.
+- Published report files are immutable once merged, with the single [public source sync](docs/result-versioning.md#public-source-sync) exception. Corrections and rollbacks append a new version and explain the change. Result-only PRs may add participant URLs and matching new method identities but cannot edit existing identity mappings, definitions or application code.
 - `scripts/check-result-change.mjs` is the trusted base-branch PR boundary. It must inspect candidate Git blobs without running submitted code or receiving deployment credentials. Keep it separate from the ordinary unprivileged website build.
 - New submissions require public HTTPS evidence URLs. Local CLI preflight is not evidence verification; reviewers check measurement provenance and methodology before approval.
 

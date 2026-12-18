@@ -446,6 +446,11 @@ export function publicResults(catalog, files, { identities, editions }) {
   const aliases = new Map();
   for (const [id, {providerSha256, name}] of Object.entries(identities)) {
     const method = catalog.methods.find(item => fingerprint(item.id) === providerSha256);
+    if (!method) {
+      const current = catalog.methods.find(item => item.id === id);
+      if (current?.productId === id && current.name === name && catalog.productNames[id] === name &&
+          current.providerIds.length === 1 && current.providerIds[0] === id) continue;
+    }
     if (!method || method.providerIds.length !== 1 || method.providerIds[0] !== method.id ||
         Object.hasOwn(catalog.providerUrls, id) || Object.hasOwn(catalog.productNames, id)) {
       throw new Error("Public identity does not match a unique source method");
@@ -474,6 +479,13 @@ export function publicResults(catalog, files, { identities, editions }) {
     const bench = report.benchmarks[0];
     for (const [id, entry] of Object.entries(changes)) {
       const row = bench.providers.find(item => item.id === id);
+      if (row && aliases.size === 0) {
+        const translated = copy => copy.en?.trim() && copy.zh?.trim() && report.translations.zh[copy.en] === copy.zh;
+        if (row.description !== entry.en || !translated(entry) ||
+            (entry.note && (!bench.notes.includes(entry.note.en) || !translated(entry.note))))
+          throw new Error("Public display source mismatch: " + resultId + "/" + id);
+        continue;
+      }
       if (!row || fingerprint(row.description) !== entry.descriptionSha256)
         throw new Error("Public display source mismatch: " + resultId + "/" + id);
       const zh = report.translations.zh;

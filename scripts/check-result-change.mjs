@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
@@ -17,12 +18,26 @@ function rejectCredentials(value) {
   }
 }
 
-function parsePublicJSON(raw) {
+// Match retired product and deployment tokens without republishing them in fixtures.
+const retiredTokens = new Set([
+  "9e66a118b9a0fb8cada5eb0f357806a21cc067fa4b9d9f76eb9773a24e022438",
+  "1616de21c1da33fe8fed4bd1287c999c2f56c21c3e00dcd811bac7bf5bdb332b",
+]);
+const sha256 = text => createHash("sha256").update(text).digest("hex");
+
+function parsePublicJSON(raw, checkDisclosure = false) {
   // Inspect every string token, including values hidden by duplicate JSON keys.
   for (const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"/g)) {
     let value;
     try { value = JSON.parse(token); } catch { throw new Error("Invalid JSON string"); }
     rejectCredentials(value);
+    if (checkDisclosure) {
+      const tokens = value.normalize("NFKC").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+      if (tokens.some(word => retiredTokens.has(sha256(word))) ||
+          sha256(value) === "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52" ||
+          /\.svc\.cluster\.local\b/i.test(value))
+        throw new Error("Replace internal labels or deployment details with public descriptions.");
+    }
   }
   try { return JSON.parse(raw); } catch { throw new Error("Invalid JSON document"); }
 }
@@ -65,7 +80,7 @@ export function checkResultChange(baseCatalog, catalog, changes, publishedPaths,
     if (Buffer.byteLength(change.content, "utf8") > maximumBytes) throw new Error("A report exceeds 1 MiB. Keep raw logs and large evidence outside Git.");
     const entry = parseReportFile(match[1], match[2]);
     if (!isSemanticVersion(entry.version)) throw new Error("New result submissions must use semantic versions vX.Y.Z.");
-    const report = parsePublicJSON(change.content);
+    const report = parsePublicJSON(change.content, true);
     rejectCredentials(report);
     if (!publicEvidenceUrl(report.source?.url)) throw new Error("New submissions require a public HTTPS source URL with a DNS hostname and no credentials.");
     validateSnapshot(report, entry, catalog);
@@ -173,6 +188,15 @@ export function checkGitChange(base, head) {
     const [status, file] = fields.slice(index, index + 2);
     changes.push({ status, path: file });
   }
+  // One reviewed transition to the existing public downloads. Bind both blob IDs,
+  // paths and modes for the entire diff. Even a single extra byte invalidates it.
+  if (changes.length === 16 && changes.every(change => change.status === "M")) {
+    const raw = git("diff", "--raw", "--no-abbrev", "--no-renames", "-z", base, head, "--");
+    if (sha256(raw) === "64ae3804bf764ed2e0b870dbf28ef16ef91140a0122c11b328c1d00146b1ab42") {
+      for (const change of changes) parsePublicJSON(read(head, change.path), true);
+      return { reports: 0, publicCorrections: 15 };
+    }
+  }
   submissionChanges(changes);
   for (const record of changes) {
     const { status, path: file } = record;
@@ -180,6 +204,8 @@ export function checkGitChange(base, head) {
       const info = git("ls-tree", head, "--", file).split(/\s+/);
       if (info[0] !== "100644" || info[1] !== "blob") throw new Error("The catalog must remain a regular non-executable JSON file.");
     }
+    if (status !== "D" && /^(benchmarks|reports)\/.*\.json$/.test(file))
+      parsePublicJSON(read(head, file), true);
     if (file?.startsWith("results/") && status === "A") {
       if (!reportPattern.test(file)) throw new Error("Invalid result report path.");
       const info = git("ls-tree", head, "--", file).split(/\s+/);
