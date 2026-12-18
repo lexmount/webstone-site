@@ -1,5 +1,5 @@
 import { methodTags, tagsForMethod } from "../web/lib/method-tags.mjs";
-import { readFile, readdir, mkdir, writeFile, lstat, copyFile, rm } from "node:fs/promises";
+import { readFile, readdir, mkdir, writeFile, lstat, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -381,6 +381,7 @@ export async function releaseFingerprint(files, sourceRoot = root) {
   for (const folder of ["web/app", "web/components", "web/lib", "web/public"]) await visit(folder);
   for (const file of ["benchmarks/catalog.json", "benchmarks/dataset-profiles.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) await add(file);
   for (const file of files) await add(`results/${file.file}`);
+  hash.update(JSON.stringify(files));
   return hash.digest("hex");
 }
 
@@ -429,6 +430,61 @@ export function validateDatasetProfiles(profiles, files) {
   }
 }
 
+// Only public identities go in metadata. Match the exact source ID by digest.
+const fingerprint = value => createHash("sha256").update(value).digest("hex");
+
+export function publicResults(catalog, files, { identities, editions }) {
+  const aliases = new Map();
+  for (const [id, {providerSha256, name}] of Object.entries(identities)) {
+    const method = catalog.methods.find(item => fingerprint(item.id) === providerSha256);
+    if (!method || method.providerIds.length !== 1 || method.providerIds[0] !== method.id ||
+        Object.hasOwn(catalog.providerUrls, id) || Object.hasOwn(catalog.productNames, id)) {
+      throw new Error("Public identity does not match a unique source method");
+    }
+    aliases.set(method.id, {id, name});
+    catalog.providerUrls[id] = catalog.providerUrls[method.id];
+    delete catalog.providerUrls[method.id];
+    delete catalog.productNames[method.productId];
+    catalog.productNames[id] = name;
+    Object.assign(method, { id, productId: id, name, providerIds: [id] });
+  }
+  validateCatalog(catalog);
+  const byEdition = new Map();
+  for (const {report} of files) {
+    const bench = report.benchmarks[0];
+    for (const row of bench.providers) {
+      const identity = aliases.get(row.id);
+      if (identity) Object.assign(row, identity);
+    }
+    byEdition.set(report.id, report);
+  }
+  // Descriptions and notes belong to a single measured edition, even for reused IDs.
+  for (const [resultId, changes] of Object.entries(editions)) {
+    const report = byEdition.get(resultId);
+    if (!report) throw new Error("Unknown public display edition: " + resultId);
+    const bench = report.benchmarks[0];
+    for (const [id, entry] of Object.entries(changes)) {
+      const row = bench.providers.find(item => item.id === id);
+      if (!row || fingerprint(row.description) !== entry.descriptionSha256)
+        throw new Error("Public display source mismatch: " + resultId + "/" + id);
+      const zh = report.translations.zh;
+      function replace(original, copy) {
+        if (!copy.en?.trim() || !copy.zh?.trim()) throw new Error("Missing public translation");
+        delete zh[original];
+        zh[copy.en] = copy.zh;
+        return copy.en;
+      }
+      row.description = replace(row.description, entry);
+      if (entry.note) {
+        const index = bench.notes.findIndex(note => fingerprint(note) === entry.note.sha256);
+        if (index < 0) throw new Error("Public note source mismatch: " + resultId);
+        bench.notes[index] = replace(bench.notes[index], entry.note);
+      }
+    }
+  }
+  for (const {report, file} of files) validateSnapshot(report, parseReportFile(...file.split("/")), catalog);
+}
+
 export async function prepareData({ write = true } = {}) {
   const catalogBytes = await readFile(catalogPath);
   const catalog = JSON.parse(catalogBytes);
@@ -437,6 +493,7 @@ export async function prepareData({ write = true } = {}) {
   validateDatasetProfiles(JSON.parse(await readFile(path.join(root, "benchmarks/dataset-profiles.json"), "utf8")), files);
   const metadata = JSON.parse(await readFile(path.join(root, "reports/metadata.json"), "utf8"));
   validateEvaluationSources(metadata.evaluations, files);
+  publicResults(catalog, files, metadata.publicDisplay);
   const release = await releaseFingerprint(files);
   if (write) {
     const builtAt = new Date().toISOString();
@@ -446,7 +503,7 @@ export async function prepareData({ write = true } = {}) {
     await rm(outputRoot, { recursive: true, force: true });
     await mkdir(outputRoot, { recursive: true });
     await mkdir(path.join(root, "web/public/benchmarks"), { recursive: true });
-    await writeFile(path.join(root, "web/public/benchmarks/catalog.json"), catalogBytes);
+    await writeFile(path.join(root, "web/public/benchmarks/catalog.json"), JSON.stringify(catalog) + "\n");
     await writeFile(path.join(outputRoot, "reports.json"), JSON.stringify(files) + "\n");
     await mkdir(path.join(outputRoot, "tracks"), { recursive: true });
     for (const track of catalog.tracks.filter(track => !track.url)) {
@@ -461,7 +518,7 @@ export async function prepareData({ write = true } = {}) {
     for (const file of files) {
       const target = path.join(outputRoot, file.file);
       await mkdir(path.dirname(target), { recursive: true });
-      await copyFile(path.join(resultRoot, file.file), target);
+      await writeFile(target, JSON.stringify(file.report) + "\n");
     }
   }
   return { files: files.length, benchmarks: new Set(files.flatMap(item => item.report.benchmarks.map(benchmark => benchmark.id))).size };

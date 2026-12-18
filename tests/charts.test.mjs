@@ -1511,6 +1511,7 @@ test('method search matches displayed Chinese names and bulk actions preserve ot
 
 test('every overview column keeps its sort and winner styles through reversal and coverage filtering', async () => {
   const {prepareData}=await import('../scripts/prepare-data.mjs'); await prepareData();
+  const catalog=JSON.parse(readFileSync(new URL("../web/public/benchmarks/catalog.json",import.meta.url)));
   const snapshots=JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url))).map(record=>record.report);
   const {trackComparison}=require('../web/lib/track-comparison.ts');
   const TrackResults=require('../web/components/track-results.tsx').default;
@@ -1578,6 +1579,7 @@ test('every overview column keeps its sort and winner styles through reversal an
 
 test('switching overview columns starts lower-is-better metrics ascending', async () => {
   const {prepareData}=await import('../scripts/prepare-data.mjs');await prepareData();
+  const catalog=JSON.parse(readFileSync(new URL("../web/public/benchmarks/catalog.json",import.meta.url)));
   const snapshots=JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url))).map(record=>record.report);
   // Give a product a score on SWDE only, so the ascending sort must place its gap last.
   for(const report of snapshots)for(const benchmark of report.benchmarks)if(benchmark.id==='lexbench-zyte-product-extraction'){
@@ -1671,5 +1673,23 @@ test('a product keeps all measured configurations and one selected score per ben
     assert.equal(row.results[id].provider.id,variant.id);
     assert.equal(changed.profile.providers.find(p=>p.id==='moli').scores[id+':successRate'],variant.scores.successRate);
     assert.equal(row.results['webarena-verified'].provider.id,current.rows.find(r=>r.id==='moli').results['webarena-verified'].provider.id);
+  }
+});
+
+test("the standalone catalog, track bundles and individual downloads use the same public identities", async () => {
+  const { prepareData } = await import("../scripts/prepare-data.mjs");
+  await prepareData();
+  const read = path => JSON.parse(readFileSync(new URL("../web/public/" + path, import.meta.url)));
+  const registry = read("benchmarks/catalog.json");
+  assert.equal(registry.productNames["lexmount-extract"], "Lexmount Web Extract");
+  const entries = read("results/reports.json");
+  for (const {file, report} of entries) assert.deepEqual(read("results/" + file), report);
+  for (const track of registry.tracks.filter(t => !t.url)) {
+    const bundle = read("results/tracks/" + track.id + ".json");
+    for (const key of ["providerUrls", "methods", "productNames"]) {
+      assert.deepEqual(bundle[key], registry[key]);
+    }
+    assert.deepEqual(bundle.reports, entries.filter(({report}) =>
+      Object.hasOwn(bundle.definitions, report.benchmarks[0].id)));
   }
 });
