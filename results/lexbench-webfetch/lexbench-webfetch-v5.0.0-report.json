@@ -178,7 +178,7 @@
           }
         },
         {
-          "id": "kitesurf-local",
+          "id": "kitesurf-self-hosted",
           "name": "Kitesurf Beta · 2026.11.15",
           "description": "Kitesurf Beta local deployment; source build 2026.11.15.",
           "mode": "Local",
