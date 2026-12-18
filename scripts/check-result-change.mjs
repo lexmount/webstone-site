@@ -46,6 +46,7 @@ export function checkResultChange(baseCatalog, catalog, changes, publishedPaths,
   if (originalMethods.some(method => !methods.some(candidate => isDeepStrictEqual(candidate,method)))) throw new Error("Existing method identities cannot be changed by a result submission.");
   for (const method of methods ?? []) {
     if (originalMethods.some(original=>original.id===method.id)) continue;
+    if (Object.hasOwn(method, "browserProjectId")) throw new Error("Register browserProjectId in a separate reviewed catalog PR before submitting results.");
     if (method.providerIds?.length !== 1 || method.id !== method.providerIds[0] || Object.hasOwn(originalUrls,method.id)) throw new Error("New method identities must register a new participant; aliases require a separate reviewed catalog change.");
   }
   validateCatalog(catalog);

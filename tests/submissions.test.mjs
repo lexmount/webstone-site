@@ -320,6 +320,20 @@ test("a result submission cannot register its own browser project identity", () 
   assert.throws(() => checkResultChange(catalog, updated, [change], published), /separate pull request/i);
 });
 
+test("a result-only method cannot declare an unreviewed browserProjectId", () => {
+  const updated = structuredClone(catalog);
+  const id = 'kitesurf-turbo';
+  updated.providerUrls[id] = 'https://kitesurf.dev/turbo';
+  updated.methods.push({ id, productId: id, name: 'Kitesurf Turbo', providerIds: [id], browserProjectId: 'kitesurf' });
+  const candidate = report(2);
+  candidate.benchmarks[0].providers = candidate.benchmarks[0].providers.map(provider =>
+    provider.id === 'kitesurf' ? { ...provider, id, name: 'Kitesurf Turbo' } : provider);
+  assert.throws(() => checkResultChange(catalog, updated, [
+    { ...addition(2), content: JSON.stringify(candidate) },
+    { path: 'benchmarks/catalog.json', status: 'M' },
+  ], published), /browserProjectId.*separate.*catalog/i);
+});
+
 
 test('result submissions register new identities without rewriting historical method mappings',()=>{
   const modified=structuredClone(catalog);
