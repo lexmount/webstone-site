@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpenText, ChevronUp, CircleDashed, Layers3, Menu } from "lucide-react";
 import { rankableMetric, canonicalVersion, benchmarkEntries, bestValueLabel, formatMetric, formatPricing, latestEntry, reportEntries, resolveBenchmark, selectEntry, type Catalog, type Entry, type Metric, type Provider, type ReportFile, type Snapshot } from "../lib/results";
 import { providerColors } from "../lib/presentation";
@@ -30,7 +30,8 @@ type Selection = { benchmark: string; version: string; metric: string };
 type HomeData = {catalog: Catalog; reports: ReportReference[]};
 
 export default function Dashboard({home}: {home?: HomeData}) {
-  const [destination, setDestination] = useState<string | null>(null);
+  const cache = useRef(new Map<string, {catalog: Catalog; files: ReportFile[]}>());
+  const [destination, setDestination] = useState<URLSearchParams | null>(null);
   const [loading, setLoading] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -73,13 +74,26 @@ export default function Dashboard({home}: {home?: HomeData}) {
     setError("");
     async function load() {
       try {
-        const [catalogResponse, resultsResponse] = await Promise.all([
-          fetch(`/benchmarks/catalog.json?release=${RELEASE}`, {signal:controller.signal}),
-          fetch(`/results/reports.json?release=${RELEASE}`, {signal:controller.signal}),
-        ]);
-        if (!catalogResponse.ok || !resultsResponse.ok) throw new Error("Unable to load result data.");
-        const benchmarkCatalog: Catalog = await catalogResponse.json();
-        const files: ReportFile[] = await resultsResponse.json();
+        const id = home?.catalog.tracks.find(item=>item.overview && item.id===params.get("track"))?.id
+          ?? home?.catalog.benchmarks.find(item=>item.id===params.get("benchmark"))?.trackId;
+        async function read(path: string) {
+          const response = await fetch(path + "?release=" + RELEASE, {signal:controller.signal});
+          if (!response.ok) throw new Error("Unable to load result data.");
+          return response.json();
+        }
+        let data = id && cache.current.get(id);
+        if (!data && id && home) {
+          const {release, definitions, reports, ...registry} = await read("/results/tracks/" + id + ".json");
+          if (release !== RELEASE) throw new Error("Release changed");
+          const benchmarks = home.catalog.benchmarks.map(item=>({...item, definitions: definitions[item.id] ?? []}));
+          data = {catalog: {...home.catalog, ...registry, benchmarks}, files: reports};
+          cache.current.set(id, data);
+        }
+        if (!data) {
+          const [catalog, files] = await Promise.all([read("/benchmarks/catalog.json"), read("/results/reports.json")]);
+          data = {catalog, files};
+        }
+        const {catalog: benchmarkCatalog, files} = data;
         const resultEntries = reportEntries(files);
         const records = files.map(item => item.report);
         if (!active) return;
@@ -368,10 +382,19 @@ export default function Dashboard({home}: {home?: HomeData}) {
           onClick={event => {
             if (error || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (!entries) {
+            if (!entries || track?.id !== item.id) {
+              setEntries(null);
+              setSnapshots([]);
+              setOverviewTrack("");
+              setSelection({benchmark:"",version:"",metric:""});
+              setShowExample(false);
+              setSelectedProvider(null);
+              setMoreMetrics(false);
+              setShowCategories(true);
+              setLoading(true);
               const {href, search} = event.currentTarget;
               window.history.replaceState(null, "", href);
-              setDestination(search);
+              setDestination(new URLSearchParams(search));
               setMenuOpen(false);
               window.scrollTo({top:0, left:0, behavior:"instant"});
               return;

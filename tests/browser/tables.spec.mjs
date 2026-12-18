@@ -455,8 +455,13 @@ test('ties, zero, negative deltas, missing values and diagnostic tables render c
   }));
   const result={id:info.id,definitionId:def.id,taskCount:4,categoryTotals:{static:4},providers,notes:[]};
   const snapshot={id:`${info.id}-v99.0.0`,version:'v99.0.0',datasetDifference:'Browser regression fixture.',benchmarks:[result]};
-  await page.route('**/benchmarks/catalog.json*',route=>route.fulfill({json:fixtureCatalog}));
-  await page.route('**/results/reports.json*',route=>route.fulfill({json:[{file:`${info.id}/${snapshot.id}-report.json`,report:snapshot}]}));
+  await page.route('**/results/tracks/webfetch.json*',async route=>{
+    const response=await route.fetch();
+    const data=await response.json();
+    data.definitions[info.id]=info.definitions;
+    data.reports=[{file:`${info.id}/${snapshot.id}-report.json`,report:snapshot}];
+    await route.fulfill({json:data});
+  });
   for(const mode of ['ranked','reported','diagnostic']) {
     def.rankable=mode!=='diagnostic';
     if(mode==='reported')def.comparisonMode='reported';else delete def.comparisonMode;
@@ -538,10 +543,10 @@ test('Overview radar admits products when they cover the chosen benchmarks',asyn
   const selected=axes.filter(col=>['bu-bench-v1','bu-bench-v2-1','odysseys-v1'].includes(col.info.id));
   const target=selected.find(col=>col.info.id==='bu-bench-v2-1');
   const variant=publishedVariant(target,'browsercode-claude-opus-5-5-high');
-  await expect(page.locator('.radar-shape')).toHaveCount(complete(axes));
+  await expect(page.locator('.radar-shape')).toHaveCount(Math.min(3,complete(axes)));
   await page.locator('.metric-selector summary').click();
   for(const axis of axes.filter(col=>!selected.includes(col)))await page.locator('.metric-selector').getByRole('checkbox',{name:axis.info.name.replace(/^LexBench /,''),exact:true}).uncheck();
-  await expect(page.locator('.radar-shape')).toHaveCount(complete(selected));
+  await expect(page.locator('.radar-shape')).toHaveCount(Math.min(3,complete(selected)));
   await expect(page.locator('.radar-legend')).toContainText('BrowserCode');
   await expect(page.locator('.metric-selector input:checked:disabled')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -637,6 +642,10 @@ test('Every local overview compares the same product and benchmark matrix in bot
     expect(labels.length).toBeGreaterThanOrEqual(3);
     expect(labels.slice(0,names.length)).toEqual(names);
     for(const row of rows)expect(labels).not.toContain(row.name);
+    const choices=charts.locator('.radar-legend input');
+    const total=await choices.count();
+    expect(await choices.evaluateAll(items=>items.map(el=>el.checked))).toEqual(Array.from({length:total},(_,i)=>i<3));
+    await charts.locator('.method-selection-actions button').first().click();
     if(scores.length<3){
       await expect(charts.locator('.radar-series')).toHaveCount(rows.length);
       expect(await charts.locator('.radar-dot').count()).toBeGreaterThanOrEqual(scores.reduce((n,c)=>n+rows.filter(row=>numeric(c.value(row))).length,0));
@@ -661,7 +670,7 @@ test('home links are usable before scripts and only result views download scores
   const requests=[];
   page.on('request',request=>{
     const path=new URL(request.url()).pathname;
-    if(['/benchmarks/catalog.json','/results/reports.json'].includes(path))requests.push(path);
+    if(path.startsWith('/results/')||path.startsWith('/benchmarks/'))requests.push(path);
   });
   const scripts='**/_next/static/**/*.js*';
   await page.route(scripts,route=>route.abort());
@@ -680,7 +689,7 @@ test('home links are usable before scripts and only result views download scores
   expect(requests).toEqual([]);
   await page.locator('.track-card h3 a').first().click();
   await expect(page.locator('.wide-table')).toBeVisible();
-  expect(requests.sort()).toEqual(['/benchmarks/catalog.json','/results/reports.json']);
+  expect(requests).toEqual(['/results/tracks/webfetch-api.json']);
 });
 
 test('single and selectable configurations share geometry and retain their roles',async({page},testInfo)=>{
@@ -723,7 +732,7 @@ test('two selected participants share one legend, a scale and aligned bars on bo
 });
 
 test('the same sidebar link retries a failed result load',async({page})=>{
-  await page.route('**/results/reports.json*',route=>route.abort(),{times:1});
+  await page.route('**/results/tracks/*.json*',route=>route.abort(),{times:1});
   await page.goto('/');
   await page.locator('.track-card .example-open').first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -767,4 +776,23 @@ test('short tables stay compact on wide screens and long tables keep names in vi
     expect(after[0]).toBeCloseTo(before[0],0);
     expect(after[1]).toBeCloseTo(before[1],0);
   }
+});
+
+test('switching tracks only downloads each visited track once',async({page})=>{
+  const requests=[];
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(path.startsWith('/results/')||path.startsWith('/benchmarks/'))requests.push(path);
+  });
+  await page.goto('/?benchmark=lexbench-web-extract');
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  for(const id of ['webfetch-api','webextract']){
+    const menu=page.locator('.mobile-menu');
+    if(await menu.isVisible())await menu.click();
+    await page.locator('.nav-track a[href="/?track='+id+'"]').click();
+    await expect(page.locator('.benchmark-navigation button').first()).toHaveAttribute('aria-current','page');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+id);
+  }
+  expect(requests).toEqual(['/results/tracks/webextract.json','/results/tracks/webfetch-api.json']);
 });

@@ -12,7 +12,7 @@ const radius = 123;
 
 export default function Insights({benchmark,t,overview,chartAxes,colors}: Props) {
   const [preferred,setPreferred]=useState<ChartView>("radar");
-  const [hidden,setHidden]=useState<string[]>([]);
+  const [customHidden,setHidden]=useState<string[] | null>(null);
   const sectionId=useId();
   const [selectedMetrics, setSelectedMetrics] = useState<string[] | null>(null);
   const descriptionId = useId();
@@ -35,6 +35,7 @@ export default function Insights({benchmark,t,overview,chartAxes,colors}: Props)
   const primaryOnly = overview && availableAxes.every(axis=>benchmark.metrics.some(metric=>metric.id===axis.id));
   const completeOnly = primaryOnly && radar;
   const providers = completeOnly ? rows.filter(row=>row.values.every(value=>value!==null)) : rows;
+  const hidden = customHidden ?? (radar ? providers.slice(3).map(row=>row.provider.id) : []);
   const visible = providers.filter(({provider})=>!hidden.includes(provider.id));
   const labels = axes;
   const series = visible.map(({provider,values})=>({

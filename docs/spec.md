@@ -96,6 +96,8 @@ score to its exact edition. Keep missing cells empty and show product coverage
 across all constituent benchmarks. Rank by one primary score at a time, starting
 with the first benchmark and placing missing values last. Bar charts follow the
 same selections. Radar comes first when three or more metrics are selected.
+Start with the first three eligible entries in ranking order, or all if fewer qualify.
+Keep manual selections when switching charts.
 Each spoke measures a metric. Each line represents a product on the overview
 or a method on a benchmark page. With three or more primary scores, the
 overview compares products with complete coverage of the selected benchmarks.
@@ -106,6 +108,7 @@ Normalize positive resource use as the lowest value divided by the observed
 value. If the minimum is zero, use one minus the fraction of the maximum.
 All zeros tie at 100%. Only mark a charge as `measuredCost` when it covers the
 full measured workload on the same billing basis for all participants.
+Catalog order puts original benchmarks ahead of adaptations within each track.
 Search overviews retain the L1/L2/L3 distinction.
 Product details list method IDs, configurations, scores and sources.
 A shared URL never establishes method equivalence.

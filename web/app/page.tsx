@@ -16,17 +16,24 @@ export default function Page() {
   const reports = files.filter(({report})=>Object.hasOwn(metadata.reports,report.id)).map(({report}) => ({
     id: report.id, benchmarks: report.benchmarks.map(({reportUrl}) => ({reportUrl})),
   }));
+  const routes = {
+    tracks: source.tracks.filter(track=>track.overview).map(track=>track.id),
+    benchmarks: Object.fromEntries(source.benchmarks.map(item=>[item.id,item.trackId])),
+  };
   return <>
     <script dangerouslySetInnerHTML={{__html: `{
       const params = new URLSearchParams(location.search);
       if (params.get("track") || params.get("benchmark")) {
         document.documentElement.dataset.results = "";
-        for (const path of ["/benchmarks/catalog.json", "/results/reports.json"]) {
+        const routes = ${JSON.stringify(routes).replace(/</g,"\\u003c")};
+        const target = params.get("track");
+        const id = routes.tracks.includes(target) ? target : routes.benchmarks[params.get("benchmark")];
+        if (typeof id === "string") {
           const link = document.createElement("link");
           link.rel = "preload";
           link.as = "fetch";
           link.crossOrigin = "anonymous";
-          link.href = path + "?release=${RELEASE}";
+          link.href = "/results/tracks/" + id + ".json?release=${RELEASE}";
           document.head.append(link);
         }
       }

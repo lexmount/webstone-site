@@ -120,9 +120,9 @@
       "overview": {}
     },
     {
-      "id": "websearch",
-      "name": "Web Search",
-      "description": "Search retrieval",
+      "id": "webfetch-api",
+      "name": "Web Fetch",
+      "description": "Content retrieval services",
       "groupId": "web-tools",
       "overview": {}
     },
@@ -130,6 +130,13 @@
       "id": "webextract",
       "name": "Web Extract",
       "description": "Structured field extraction",
+      "groupId": "web-tools",
+      "overview": {}
+    },
+    {
+      "id": "websearch",
+      "name": "Web Search",
+      "description": "Search retrieval",
       "groupId": "web-tools",
       "overview": {}
     },
@@ -159,13 +166,6 @@
       "name": "CAPTCHA",
       "description": "Browser challenge handling",
       "groupId": "browsers",
-      "overview": {}
-    },
-    {
-      "id": "webfetch-api",
-      "name": "Web Fetch",
-      "description": "Content retrieval services",
-      "groupId": "web-tools",
       "overview": {}
     }
   ],
@@ -1341,96 +1341,6 @@
       }
     },
     {
-      "id": "webarena-verified",
-      "name": "LexBench WebArena Replay",
-      "datasetName": "LexBench-WebArena-Replay",
-      "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-WebArena-Replay",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/EFLrNgujgsVc",
-      "trackId": "trajectory-replay",
-      "description": "Compare browser execution on fixed action trajectories for 812 WebArena-Verified tasks.",
-      "providerLabel": "Setup",
-      "definitions": [
-        {
-          "id": "standard",
-          "primaryMetric": "successRate",
-          "metrics": [
-            {
-              "id": "successRate",
-              "label": "Task success",
-              "unit": "percent",
-              "direction": "desc",
-              "description": "Passed WebArena-Verified tasks divided by the total number of evaluated tasks."
-            },
-            {
-              "id": "taskMean",
-              "label": "Task mean",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 1,
-              "description": "Mean end-to-end task latency across evaluated tasks."
-            },
-            {
-              "id": "taskP50",
-              "label": "Task P50",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 1,
-              "description": "Median end-to-end task latency across evaluated tasks."
-            },
-            {
-              "id": "taskP95",
-              "label": "Task P95",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 1,
-              "description": "95th percentile of end-to-end task latency across evaluated tasks."
-            },
-            {
-              "id": "actionMean",
-              "label": "Action mean",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 1,
-              "description": "Mean latency per action. The sample count is the number of actions executed by this setup."
-            },
-            {
-              "id": "actionP50",
-              "label": "Action P50",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 1,
-              "description": "Median action latency. The sample count is the number of actions executed by this setup."
-            },
-            {
-              "id": "actionP95",
-              "label": "Action P95",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 1,
-              "description": "95th percentile of action latency. The sample count is the number of actions executed by this setup."
-            }
-          ],
-          "keyMetricIds": [
-            "successRate",
-            "taskMean"
-          ]
-        }
-      ],
-      "example": {
-        "taskId": "webarena-0",
-        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-WebArena-Replay/blob/b43a7341cbb9a92e8a836bbf7878ea5971d2613c/data/full-812-v1.jsonl",
-        "input": "Get the top-1 best-selling product name(s) in 2022",
-        "steps": [
-          "Open the sales report in the benchmark shop environment.",
-          "Replay the supplied actions: select yearly totals, fill the 2022 date range and show the report.",
-          "Read the top product and submit the saved answer to the task evaluator."
-        ],
-        "outputLabel": "Reference output",
-        "output": "{\n  \"retrieved_data\": [\n    \"Quest Lumaflex™ Band\"\n  ],\n  \"status\": \"SUCCESS\",\n  \"task_type\": \"retrieve\"\n}",
-        "check": "The browser executes a fixed sequence. Success checks the final answer; a model does not choose the actions during replay."
-      }
-    },
-    {
       "id": "lexbench-headless-372",
       "name": "LexBench Headless Browser",
       "datasetName": "LexBench-Headless-Browser",
@@ -1574,6 +1484,187 @@
         "outputLabel": "Reference output",
         "output": "stable|role=button|name=ax-stable-63|",
         "check": "The assertion requires the target identity to remain stable. This example comes from the full source dataset; the historical leaderboard uses its own 372-task subset."
+      }
+    },
+    {
+      "id": "webarena-verified",
+      "name": "LexBench WebArena Replay",
+      "datasetName": "LexBench-WebArena-Replay",
+      "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-WebArena-Replay",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/EFLrNgujgsVc",
+      "trackId": "trajectory-replay",
+      "description": "Compare browser execution on fixed action trajectories for 812 WebArena-Verified tasks.",
+      "providerLabel": "Setup",
+      "definitions": [
+        {
+          "id": "standard",
+          "primaryMetric": "successRate",
+          "metrics": [
+            {
+              "id": "successRate",
+              "label": "Task success",
+              "unit": "percent",
+              "direction": "desc",
+              "description": "Passed WebArena-Verified tasks divided by the total number of evaluated tasks."
+            },
+            {
+              "id": "taskMean",
+              "label": "Task mean",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 1,
+              "description": "Mean end-to-end task latency across evaluated tasks."
+            },
+            {
+              "id": "taskP50",
+              "label": "Task P50",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 1,
+              "description": "Median end-to-end task latency across evaluated tasks."
+            },
+            {
+              "id": "taskP95",
+              "label": "Task P95",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 1,
+              "description": "95th percentile of end-to-end task latency across evaluated tasks."
+            },
+            {
+              "id": "actionMean",
+              "label": "Action mean",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 1,
+              "description": "Mean latency per action. The sample count is the number of actions executed by this setup."
+            },
+            {
+              "id": "actionP50",
+              "label": "Action P50",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 1,
+              "description": "Median action latency. The sample count is the number of actions executed by this setup."
+            },
+            {
+              "id": "actionP95",
+              "label": "Action P95",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 1,
+              "description": "95th percentile of action latency. The sample count is the number of actions executed by this setup."
+            }
+          ],
+          "keyMetricIds": [
+            "successRate",
+            "taskMean"
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "webarena-0",
+        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-WebArena-Replay/blob/b43a7341cbb9a92e8a836bbf7878ea5971d2613c/data/full-812-v1.jsonl",
+        "input": "Get the top-1 best-selling product name(s) in 2022",
+        "steps": [
+          "Open the sales report in the benchmark shop environment.",
+          "Replay the supplied actions: select yearly totals, fill the 2022 date range and show the report.",
+          "Read the top product and submit the saved answer to the task evaluator."
+        ],
+        "outputLabel": "Reference output",
+        "output": "{\n  \"retrieved_data\": [\n    \"Quest Lumaflex™ Band\"\n  ],\n  \"status\": \"SUCCESS\",\n  \"task_type\": \"retrieve\"\n}",
+        "check": "The browser executes a fixed sequence. Success checks the final answer; a model does not choose the actions during replay."
+      }
+    },
+    {
+      "id": "lexbench-web-extract",
+      "name": "LexBench Web Extract",
+      "datasetName": "LexBench-Web-Extract",
+      "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX",
+      "trackId": "webextract",
+      "description": "Extract structured answers from live web pages using a query and a JSON schema.",
+      "providerLabel": "Method",
+      "definitions": [
+        {
+          "id": "live-query",
+          "primaryMetric": "queryAccuracy",
+          "keyMetricIds": [
+            "queryAccuracy",
+            "pageAllCorrect",
+            "structuredAnswers"
+          ],
+          "metrics": [
+            {
+              "id": "queryAccuracy",
+              "label": "Query accuracy",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 2,
+              "description": "Share of queries whose JSON answers satisfy both the schema and the reference checks. Failed requests count as misses."
+            },
+            {
+              "id": "pageAllCorrect",
+              "label": "All queries correct",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 2,
+              "description": "Share of pages where every query passes. Each page counts once."
+            },
+            {
+              "id": "structuredAnswers",
+              "label": "Structured answers",
+              "unit": "count",
+              "direction": "desc",
+              "decimals": 0,
+              "description": "Queries that returned a structured answer, including incorrect answers."
+            },
+            {
+              "id": "meanTime",
+              "label": "Mean time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 3,
+              "description": "Mean elapsed time in seconds across the recorded timing measurements."
+            },
+            {
+              "id": "p50Time",
+              "label": "P50 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 3,
+              "description": "Median elapsed time in seconds across the recorded timing measurements."
+            },
+            {
+              "id": "p95Time",
+              "label": "P95 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 3,
+              "description": "95th-percentile elapsed time in seconds across the recorded timing measurements."
+            },
+            {
+              "id": "noHttpResponse",
+              "label": "No HTTP response",
+              "unit": "count",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Requests with no HTTP response. This does not apply to native agent runs."
+            }
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "query-ac8071d8411a39d4cef99e88",
+        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract/blob/fef78a3900ad96eda8f25f8c482c41fed08dee79/definitions/live-reassessment-stable.json",
+        "input": "https://books.toscrape.com/catalogue/category/books/mystery_3/index.html\nOn this Mystery category listing page, what exact text is shown stating the total number of results and the range currently displayed? Return the full sentence as a single string.",
+        "steps": [
+          "Open the Mystery category and read the results summary.",
+          "Return the full sentence in the result_summary field."
+        ],
+        "outputLabel": "Reference output",
+        "output": "{\n  \"result_summary\": \"32 results - showing 1 to 20.\"\n}",
+        "check": "The result must include the total number of books and the displayed range in one string."
       }
     },
     {
@@ -1850,97 +1941,6 @@
         "outputLabel": "Reference output",
         "output": "{\n  \"price\": [\n    \"87.11\"\n  ],\n  \"sku\": [\n    \"B01GOH7PKA\"\n  ],\n  \"availability\": [\n    \"InStock\"\n  ]\n}",
         "check": "Full-page exact match requires every evaluated field to match. The price is historical reference data, not a current offer."
-      }
-    },
-    {
-      "id": "lexbench-web-extract",
-      "name": "LexBench Web Extract",
-      "datasetName": "LexBench-Web-Extract",
-      "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX",
-      "trackId": "webextract",
-      "description": "Extract structured answers from live web pages using a query and a JSON schema.",
-      "providerLabel": "Method",
-      "definitions": [
-        {
-          "id": "live-query",
-          "primaryMetric": "queryAccuracy",
-          "keyMetricIds": [
-            "queryAccuracy",
-            "pageAllCorrect",
-            "structuredAnswers"
-          ],
-          "metrics": [
-            {
-              "id": "queryAccuracy",
-              "label": "Query accuracy",
-              "unit": "percent",
-              "direction": "desc",
-              "decimals": 2,
-              "description": "Share of queries whose JSON answers satisfy both the schema and the reference checks. Failed requests count as misses."
-            },
-            {
-              "id": "pageAllCorrect",
-              "label": "All queries correct",
-              "unit": "percent",
-              "direction": "desc",
-              "decimals": 2,
-              "description": "Share of pages where every query passes. Each page counts once."
-            },
-            {
-              "id": "structuredAnswers",
-              "label": "Structured answers",
-              "unit": "count",
-              "direction": "desc",
-              "decimals": 0,
-              "description": "Queries that returned a structured answer, including incorrect answers."
-            },
-            {
-              "id": "meanTime",
-              "label": "Mean time",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 3,
-              "description": "Mean elapsed time in seconds across the recorded timing measurements."
-            },
-            {
-              "id": "p50Time",
-              "label": "P50 time",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 3,
-              "description": "Median elapsed time in seconds across the recorded timing measurements."
-            },
-            {
-              "id": "p95Time",
-              "label": "P95 time",
-              "unit": "seconds",
-              "direction": "asc",
-              "decimals": 3,
-              "description": "95th-percentile elapsed time in seconds across the recorded timing measurements."
-            },
-            {
-              "id": "noHttpResponse",
-              "label": "No HTTP response",
-              "unit": "count",
-              "direction": "asc",
-              "decimals": 0,
-              "description": "Requests with no HTTP response. This does not apply to native agent runs."
-            }
-          ]
-        }
-      ],
-      "example": {
-        "taskId": "query-ac8071d8411a39d4cef99e88",
-        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract/blob/fef78a3900ad96eda8f25f8c482c41fed08dee79/definitions/live-reassessment-stable.json",
-        "input": "https://books.toscrape.com/catalogue/category/books/mystery_3/index.html\nOn this Mystery category listing page, what exact text is shown stating the total number of results and the range currently displayed? Return the full sentence as a single string.",
-        "steps": [
-          "Open the Mystery category and read the results summary.",
-          "Return the full sentence in the result_summary field."
-        ],
-        "outputLabel": "Reference output",
-        "output": "{\n  \"result_summary\": \"32 results - showing 1 to 20.\"\n}",
-        "check": "The result must include the total number of books and the displayed range in one string."
       }
     },
     {

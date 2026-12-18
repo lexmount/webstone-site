@@ -414,6 +414,16 @@ export async function prepareData({ write = true } = {}) {
     await mkdir(path.join(root, "web/public/benchmarks"), { recursive: true });
     await writeFile(path.join(root, "web/public/benchmarks/catalog.json"), catalogBytes);
     await writeFile(path.join(outputRoot, "reports.json"), JSON.stringify(files) + "\n");
+    await mkdir(path.join(outputRoot, "tracks"), { recursive: true });
+    for (const track of catalog.tracks.filter(track => !track.url)) {
+      if (!/^[a-z0-9-]+$/.test(track.id)) throw new Error("Invalid track ID");
+      const benchmarks = catalog.benchmarks.filter(item => item.trackId === track.id);
+      const definitions = Object.fromEntries(benchmarks.map(item => [item.id, item.definitions]));
+      const reports = files.filter(file => Object.hasOwn(definitions, file.report.benchmarks[0].id));
+      const { methods, productNames, providerUrls, pricingSources } = catalog;
+      const bundle = { release, definitions, reports, methods, productNames, providerUrls, pricingSources };
+      await writeFile(path.join(outputRoot, "tracks", track.id + ".json"), JSON.stringify(bundle));
+    }
     for (const file of files) {
       const target = path.join(outputRoot, file.file);
       await mkdir(path.dirname(target), { recursive: true });
