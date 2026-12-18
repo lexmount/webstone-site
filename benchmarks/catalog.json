@@ -21,6 +21,7 @@
     "headless-1-1-9-on": "https://github.com/lexmount/moli",
     "kitesurf": "https://kitesurf.dev/",
     "kitesurf-cloudflare": "https://kitesurf.dev/",
+    "kitesurf-self-hosted": "https://github.com/cloudflare/kitesurf",
     "lexmount": "https://browser.lexmount.com/",
     "lightpanda": "https://github.com/lightpanda-io/browser",
     "lightpanda-nightly-9813": "https://github.com/lightpanda-io/browser",
@@ -424,6 +425,103 @@
             "totalMean"
           ],
           "comparisonMode": "reported"
+        },
+        {
+          "id": "main-content-v5",
+          "primaryMetric": "passRate",
+          "metrics": [
+            {
+              "id": "passRate",
+              "label": "Task success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of evaluated tasks with an explicit passing judgment under the recorded Main content scoring rules. Higher is better."
+            },
+            {
+              "id": "requestRate",
+              "label": "Request success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of planned requests that returned normally. Returning a response does not establish task success. Higher is better."
+            },
+            {
+              "id": "totalMean",
+              "label": "Mean final-call latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Mean elapsed time of the final saved call, including passing and failing tasks, in milliseconds. Earlier retries and waits are excluded. Lower is better."
+            },
+            {
+              "id": "totalP50",
+              "label": "P50 final-call latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Median (50th percentile) elapsed time of the final saved call, including passing and failing tasks, in milliseconds. Earlier retries and waits are excluded. Lower is better."
+            },
+            {
+              "id": "totalP95",
+              "label": "P95 final-call latency",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "95th percentile elapsed time of the final saved call, including passing and failing tasks, in milliseconds. Earlier retries and waits are excluded. Lower is better."
+            }
+          ],
+          "leadingMetricIds": [
+            "requestRate"
+          ],
+          "categories": [
+            {
+              "id": "web",
+              "name": "General web",
+              "criterion": "Main content meets the recorded task-specific requirements for ordinary webpages."
+            },
+            {
+              "id": "dynamic",
+              "name": "Dynamic",
+              "criterion": "The required JavaScript-rendered main content meets the recorded task-specific checks."
+            },
+            {
+              "id": "accessRestrictions",
+              "name": "Access restrictions",
+              "criterion": "The required main content is retrieved from pages with access restrictions under the recorded task rules."
+            },
+            {
+              "id": "document",
+              "name": "Documents",
+              "criterion": "Document content meets the recorded task-specific reference checks."
+            },
+            {
+              "id": "embeddedMedia",
+              "name": "Embedded media",
+              "criterion": "Required media embedded in a webpage meets the recorded task-specific checks."
+            },
+            {
+              "id": "directMedia",
+              "name": "Direct media",
+              "criterion": "Direct media content meets the recorded task-specific checks."
+            },
+            {
+              "id": "popular",
+              "name": "Popular",
+              "criterion": "Main content from popular websites meets the recorded task-specific checks."
+            },
+            {
+              "id": "articles",
+              "name": "Articles",
+              "criterion": "Article main content meets the recorded task-specific reference checks."
+            }
+          ],
+          "keyMetricIds": [
+            "passRate",
+            "requestRate",
+            "totalMean"
+          ],
+          "comparisonMode": "reported"
         }
       ],
       "example": {
@@ -437,7 +535,15 @@
         "outputLabel": "Reference content (excerpt)",
         "output": "Example Domain\ndocumentation examples\nLearn more",
         "check": "Check the page title, the purpose of the example domain, the IANA link and body coverage."
-      }
+      },
+      "releaseTransitions": [
+        {
+          "previous": "v2.1.0",
+          "version": "v5.0.0",
+          "kind": "protocol",
+          "reason": "Align the new 532-task Main content result edition with the user-requested LexBench-Web-Fetch v5.0.0 release while retaining all four historical editions."
+        }
+      ]
     },
     {
       "id": "webmainbench",
@@ -1350,8 +1456,8 @@
       "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Headless-Browser",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/gdwtSGOel0va",
       "trackId": "trajectory-replay",
-      "description": "Compare task success and resource use across Moli builds with layout on and off.",
-      "providerLabel": "Build",
+      "description": "Compare headless browsers on 372 tasks. Each task requires three successful attempts.",
+      "providerLabel": "Browser",
       "definitions": [
         {
           "id": "standard",
@@ -1473,6 +1579,41 @@
             "successRate",
             "pss",
             "cpuTime"
+          ]
+        },
+        {
+          "id": "functional",
+          "primaryMetric": "successRate",
+          "metrics": [
+            {
+              "id": "successRate",
+              "label": "Task success",
+              "unit": "percent",
+              "direction": "desc",
+              "description": "Share of tasks that passed on all three attempts."
+            },
+            {
+              "id": "passedSome",
+              "label": "Passed 1–2/3",
+              "unit": "count",
+              "direction": "asc",
+              "decimals": 0,
+              "highlightBest": false,
+              "description": "Tasks that passed once or twice. They do not count toward task success."
+            },
+            {
+              "id": "passedNone",
+              "label": "Passed 0/3",
+              "unit": "count",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Tasks that did not pass on any attempt."
+            }
+          ],
+          "keyMetricIds": [
+            "successRate",
+            "passedSome",
+            "passedNone"
           ]
         }
       ],
@@ -2700,6 +2841,11 @@
       "Browser infrastructure benchmarks": "浏览器基础设施评测",
       "Compare how browsers retrieve content from live webpages, documents and media.": "比较浏览器从在线网页、文档和媒体中获取内容的表现。",
       "Task success": "任务成功率",
+      "Passed 1–2/3": "通过一至两次",
+      "Passed 0/3": "三次全未通过",
+      "Share of tasks that passed on all three attempts.": "三次都通过的题目占全部题目的比例。",
+      "Tasks that passed once or twice. They do not count toward task success.": "仅通过一至两次的题数。这些题不计入通过率。",
+      "Tasks that did not pass on any attempt.": "三次均未通过的题数。",
       "Share of evaluated cases that meet their task-specific pass criteria. The published percentages are retained as supplied. Higher is better.": "通过任务占评测任务的比例，越高越好。",
       "Request success": "请求成功率",
       "Share of requests that returned a response. A response does not guarantee that the content meets the task requirements. Higher is better.": "收到响应的请求比例。内容是否合格另计。",
@@ -2864,7 +3010,7 @@
       "Search API": "搜索 API",
       "layout off": "关闭布局",
       "layout on": "开启布局",
-      "Compare task success and resource use across Moli builds with layout on and off.": "比较 Moli 各版本开启、关闭布局时的任务成功率和资源占用。",
+      "Compare headless browsers on 372 tasks. Each task requires three successful attempts.": "在 372 道题上比较无头浏览器的表现。每题三次都成功才算通过。",
       "Mean CPU time": "平均 CPU 时间",
       "CPU time Δ": "CPU 时间变化",
       "Median peak PSS": "峰值 PSS 中位数",
@@ -3064,7 +3210,25 @@
       "Compare 14 APIs and two local tools across eight categories. Empty responses count as failed requests.": "比较 14 种 API 和两种本地工具在 8 类任务中的表现。空返回计为请求失败。",
       "Lexmount API (DOM Stable · JSON)": "Lexmount API（DOM 稳定 · JSON）",
       "Lexmount API (Auto · Markdown)": "Lexmount API（Auto · Markdown）",
-      "Compare retrieval APIs and local tools on live pages, documents and media.": "比较内容获取 API 和本地工具在真实网页、文档和媒体任务中的表现。"
+      "Compare retrieval APIs and local tools on live pages, documents and media.": "比较内容获取 API 和本地工具在真实网页、文档和媒体任务中的表现。",
+      "Share of evaluated tasks with an explicit passing judgment under the recorded Main content scoring rules. Higher is better.": "按记录的 Main content 评分规则，明确判定为通过的任务占比。越高越好。",
+      "Share of planned requests that returned normally. Returning a response does not establish task success. Higher is better.": "正常返回的请求占计划请求总数的比例。正常返回不等于任务通过。越高越好。",
+      "General web": "普通网页",
+      "Access restrictions": "访问限制",
+      "Mean final-call latency": "末次调用平均耗时",
+      "P50 final-call latency": "末次调用 P50 耗时",
+      "P95 final-call latency": "末次调用 P95 耗时",
+      "Mean elapsed time of the final saved call, including passing and failing tasks, in milliseconds. Earlier retries and waits are excluded. Lower is better.": "已保存末次调用耗时的平均值，单位为毫秒，包含通过与失败任务，不含此前重试和等待。越低越好。",
+      "Median (50th percentile) elapsed time of the final saved call, including passing and failing tasks, in milliseconds. Earlier retries and waits are excluded. Lower is better.": "已保存末次调用耗时的中位数（第 50 百分位），单位为毫秒，包含通过与失败任务，不含此前重试和等待。越低越好。",
+      "95th percentile elapsed time of the final saved call, including passing and failing tasks, in milliseconds. Earlier retries and waits are excluded. Lower is better.": "已保存末次调用耗时的第 95 百分位，单位为毫秒，包含通过与失败任务，不含此前重试和等待。越低越好。",
+      "Main content meets the recorded task-specific requirements for ordinary webpages.": "普通网页正文满足记录的任务要求。",
+      "The required JavaScript-rendered main content meets the recorded task-specific checks.": "JavaScript 渲染后的目标正文满足记录的任务检查。",
+      "The required main content is retrieved from pages with access restrictions under the recorded task rules.": "在有访问限制的网页中，按记录的任务规则获取目标正文。",
+      "Document content meets the recorded task-specific reference checks.": "文档内容满足记录的任务参考检查。",
+      "Required media embedded in a webpage meets the recorded task-specific checks.": "网页内要求的嵌入媒体满足记录的任务检查。",
+      "Direct media content meets the recorded task-specific checks.": "直接媒体内容满足记录的任务检查。",
+      "Main content from popular websites meets the recorded task-specific checks.": "热门网站正文满足记录的任务检查。",
+      "Article main content meets the recorded task-specific reference checks.": "文章正文满足记录的任务参考检查。"
     },
     "en": {
       "全程关闭": "Layout off throughout",
@@ -3239,6 +3403,9 @@
     ],
     "kitesurf": [
       "https://kitesurf.dev/"
+    ],
+    "kitesurf-self-hosted": [
+      "https://github.com/cloudflare/kitesurf"
     ]
   },
   "productNames": {
@@ -3247,6 +3414,7 @@
     "lightpanda": "Lightpanda",
     "obscura": "Obscura",
     "kitesurf": "Kitesurf",
+    "kitesurf-self-hosted": "Kitesurf (self-hosted)",
     "brightdata": "Bright Data Web Unlocker",
     "brightdata-serp": "Bright Data SERP API",
     "browserbase": "Browserbase Fetch",
@@ -3348,6 +3516,15 @@
       "providerIds": [
         "obscura",
         "obscura-0-2-3"
+      ]
+    },
+    {
+      "id": "kitesurf-self-hosted",
+      "tags": ["local"],
+      "productId": "kitesurf-self-hosted",
+      "name": "Kitesurf (self-hosted)",
+      "providerIds": [
+        "kitesurf-self-hosted"
       ]
     },
     {

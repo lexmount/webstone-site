@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { Window } from "happy-dom";
 
@@ -22,6 +22,10 @@ const { resolveBenchmark } = require("../web/lib/results.ts");
 const { evaluationScopeCopy } = require("../web/lib/result-copy.ts");
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url)));
 const expectedCatalogCounts = { trackEntries: 20, views: 24, uniqueHomeNames: 19 };
+// The definition prerequisite is reviewed before the separate immutable result.
+const hasWebFetchV5 = existsSync(new URL('../results/lexbench-webfetch/lexbench-webfetch-v5.0.0-report.json', import.meta.url));
+const currentWebFetchVersion = hasWebFetchV5 ? 'v5.0.0' : 'v2.1.0';
+const currentMoliFetchName = hasWebFetchV5 ? 'Moli 1.1.31' : 'Moli 1.1.17';
 
 function load(id, version = "v1") {
   const snapshot = JSON.parse(readFileSync(new URL(`../results/${id}/${id}-${version}-report.json`, import.meta.url)));
@@ -1152,12 +1156,12 @@ test('track overviews join published methods across the latest benchmark edition
   assert.equal((render(agents.profile).match(/class="radar-series"/g)??[]).length,3);
   const fetch = trackComparison(catalog,snapshots,'webfetch');
   assert.equal(fetch.columns.length, 2);
-  assert.deepEqual(fetch.columns.map(col=>col.snapshot.version),['v2.1.0','v2.1.0']);
-  assert.equal(fetch.rows.length,5);
+  assert.deepEqual(fetch.columns.map(col=>col.snapshot.version),[currentWebFetchVersion,'v2.1.0']);
+  assert.equal(fetch.rows.length,hasWebFetchV5?6:5);
   const moli=fetch.rows.find(row=>row.id==='moli');
-  assert.equal(moli.results['lexbench-webfetch'].provider.scores.passRate,89.3);
+  assert.equal(moli.results['lexbench-webfetch'].provider.scores.passRate,hasWebFetchV5?75.6:89.3);
   assert.equal(moli.results.webmainbench.provider.scores.overall,39.27);
-  assert.equal(moli.results['lexbench-webfetch'].provider.name,'Moli 1.1.17');
+  assert.equal(moli.results['lexbench-webfetch'].provider.name,currentMoliFetchName);
   assert.equal(moli.results.webmainbench.provider.name,'Moli 1.1.11');
   assert.equal(radarAxes(fetch.profile).length,2);
   const search=trackComparison(catalog,snapshots,'websearch','L1');
@@ -1218,7 +1222,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
   const buPopulated=buBenches.filter(b=>latestFor(b.id));
   const expectedColumns={
     'browser-use':buColumns,
-    webfetch:{'lexbench-webfetch':['v2.1.0','passRate'],webmainbench:['v2.1.0','overall']},
+    webfetch:{'lexbench-webfetch':[currentWebFetchVersion,'passRate'],webmainbench:['v2.1.0','overall']},
     L1:{'lexbench-websearch':['v2.0.0','ndcg5'],'simpleqa-verified':['v3.0.0','mrr5']},
     L2:{'lexbench-websearch-excerpts':['v1.0.0','ndcg5'],'simpleqa-verified-excerpts':['v2.0.0','excerptMatch5']},
     L3:{'lexbench-websearch-answers':['v1.0.0','usefulness'],'simpleqa-verified-answers':['v2.0.0','answerAccuracy']},
@@ -1265,7 +1269,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       }
       if(trackId==='webfetch'){
         const moliLinks=[...container.querySelectorAll('.track-results tr[data-provider="moli"] td.numeric a')];
-        assert.deepEqual(moliLinks.map(anchor=>anchor.title),['Moli 1.1.17','Moli 1.1.11']);
+        assert.deepEqual(moliLinks.map(anchor=>anchor.title),[currentMoliFetchName,'Moli 1.1.11']);
         assert.ok(moliLinks[1].textContent.startsWith('39.27'));
       }
       const overview=[...container.querySelectorAll('.benchmark-navigation button')].find(b=>b.textContent===(language==='en'?'Overview':'总览'));
@@ -1390,7 +1394,7 @@ test('overview defaults expose coverage, tested configurations and an actual sco
       const rows=[...win.document.querySelectorAll('.track-results tbody tr')];
       const values=rows.map(row=>row.querySelector('td.numeric a')?.textContent.replace(/Best in this column/g,'').trim()).filter(Boolean);
       assert.ok(rows.every(row=>row.querySelector('.method-coverage')),'coverage is visible for each method');
-      if(trackId==='webfetch')assert.ok(win.document.querySelector('.track-results [data-provider=moli]').textContent.includes('1.1.17'));
+      if(trackId==='webfetch')assert.ok(win.document.querySelector('.track-results [data-provider=moli]').textContent.includes(currentMoliFetchName.replace(/^Moli /,'')));
       if(trackId==='browser-use'){
         const populated=comparison.columns.filter(col=>col.snapshot);
         assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-axis').length,populated.length);
@@ -1478,8 +1482,8 @@ test('overview includes an empty constituent and preserves missing results and s
   const empty=trackComparison(catalog,[],'browser-use');
   assert.equal(empty.columns.length,6);assert.equal(empty.rows.length,0);
   const ambiguous=structuredClone(reports);
-  const bench=ambiguous.find(snapshot=>snapshot.benchmarks[0].id==='lexbench-webfetch'&&snapshot.version==='v2.1.0').benchmarks[0];
-  bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id==='moli-1-1-17')),id:'moli-content-fixed'});
+  const bench=ambiguous.find(snapshot=>snapshot.benchmarks[0].id==='lexbench-webfetch'&&snapshot.version===currentWebFetchVersion).benchmarks[0];
+  bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id===(hasWebFetchV5?'moli':'moli-1-1-17'))),id:'moli-content-fixed'});
   assert.throws(()=>trackComparison(catalog,ambiguous,'webfetch'),/Ambiguous overview method/);
 });
 
@@ -1650,22 +1654,43 @@ test('mixed overview radar uses only comparable axes and their coverage',async()
   }}finally{[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
 });
 
+test('headless functional results distinguish the original resource sample from the new browser cohort',()=>{
+  const id='lexbench-headless-372';
+  const info=catalog.benchmarks.find(item=>item.id===id);
+  const functional=info.definitions.find(item=>item.id==='functional');
+  const provider={id:'moli',passed:1,scores:{successRate:25,passedSome:2,passedNone:1}};
+  const result={id,definitionId:functional.id,taskCount:4,providers:[provider]};
+  const columns=resolveBenchmark(catalog,result);
+  assert.deepEqual(columns.metrics.map(m=>m.id),['successRate','passedSome','passedNone']);
+  assert.equal(columns.providers[0].passed,1);
+  const next={id:id+'-v3.0.0',benchmarks:[{id}],release:{kind:'protocol',previous:'v2.0.0'}};
+  for (const language of ['en','zh']) {
+    assert.match(evaluationScopeCopy(id+'-v2.0.0',language),/1,045/);
+    const scope=evaluationScopeCopy(next,language);
+    assert.match(scope,/372/);
+    assert.doesNotMatch(scope,/209|1,045|Moli/);
+    assert.match(scope,/4 GiB/);
+  }
+});
+
 test('a product keeps all measured configurations and one selected score per benchmark, independent of publication order',async()=>{
   const {trackComparison}=require('../web/lib/track-comparison.ts');
   const {discoverResults}=await import('../scripts/prepare-data.mjs');
   const files=await discoverResults(new URL('../results/',import.meta.url).pathname,catalog);
   const reports=files.map(({file})=>JSON.parse(readFileSync(new URL('../results/'+file,import.meta.url))));
   const id='lexbench-headless-372';
-  const current=trackComparison(catalog,reports,'trajectory-replay');
+  // The seven layout and build variants belong to this historical edition.
+  const historical=reports.filter(report=>report.benchmarks[0].id!==id || report.id===id+'-v2.0.0');
+  const current=trackComparison(catalog,historical,'trajectory-replay');
   assert.equal(current.rows.filter(row=>row.results[id]).length,1);
   const renamed={...catalog,productNames:{...catalog.productNames,moli:'Renamed browser'}};
-  const updated=trackComparison(renamed,reports,'trajectory-replay');
+  const updated=trackComparison(renamed,historical,'trajectory-replay');
   assert.equal(updated.rows.find(row=>row.id==='moli').name,'Renamed browser');
   assert.equal(updated.profile.providers.find(row=>row.id==='moli').name,'Renamed browser');
   const cell=current.rows.find(row=>row.id==='moli').results[id];
   assert.equal(cell.variants.length,7);
-  for(const report of reports) for(const benchmark of report.benchmarks) benchmark.providers.reverse();
-  const compare=choices=>trackComparison(catalog,reports,'trajectory-replay','L1',choices);
+  for(const report of historical) for(const benchmark of report.benchmarks) benchmark.providers.reverse();
+  const compare=choices=>trackComparison(catalog,historical,'trajectory-replay','L1',choices);
   assert.equal(compare().rows.find(row=>row.id==='moli').results[id].provider.id,cell.provider.id);
   for(const variant of cell.variants){
     const changed=compare({[id]:{moli:variant.id}});
