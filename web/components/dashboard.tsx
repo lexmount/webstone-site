@@ -12,7 +12,7 @@ import {radarAxes} from "../lib/radar";
 import {chartable, comparisonColumns} from "../lib/track-comparison";
 import TrackResults from "./track-results";
 import MethodDetails from "./method-details";
-import MethodCell, {methodCaption} from "./method-label";
+import MethodCell from "./method-label";
 import { EvaluationOrigin } from "./evaluation-source";
 import ResultsTable, {type TableColumn} from "./results-table";
 import ReleaseCheck from "./release-check";
@@ -76,14 +76,18 @@ export default function Dashboard({home}: {home?: HomeData}) {
       try {
         const id = home?.catalog.tracks.find(item=>item.overview && item.id===params.get("track"))?.id
           ?? home?.catalog.benchmarks.find(item=>item.id===params.get("benchmark"))?.trackId;
-        async function read(path: string) {
-          const response = await fetch(path + "?release=" + RELEASE, {signal:controller.signal});
+        async function read(path: string, retry = false) {
+          const response = await fetch(path + "?release=" + RELEASE + (retry ? "&retry=" + Date.now() : ""), {signal:controller.signal});
           if (!response.ok) throw new Error("Unable to load result data.");
           return response.json();
         }
         let data = id && cache.current.get(id);
         if (!data && id && home) {
-          const {release, definitions, reports, ...registry} = await read("/results/tracks/" + id + ".json");
+          const path = "/results/tracks/" + id + ".json";
+          const bundle = await read(path);
+          // During a Pages rollout consecutive requests can reach different releases.
+          const current = bundle.release === RELEASE ? bundle : await read(path, true);
+          const {release, definitions, reports, ...registry} = current;
           if (release !== RELEASE) throw new Error("Release changed");
           const benchmarks = home.catalog.benchmarks.map(item=>({...item, definitions: definitions[item.id] ?? []}));
           data = {catalog: {...home.catalog, ...registry, benchmarks}, files: reports};
@@ -355,7 +359,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
               </>}
               method={provider=><MethodCell id={provider.id} name={provider.name} project={catalog.providerUrls[provider.id]}
                 t={t} onOpen={()=>setSelectedProvider(provider)}
-                caption={details?.trackId==="webfetch-api" ? methodCaption(provider,provider.name,details.trackId,t) : undefined}>
+                tags={provider.tags}>
                 <EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/>
               </MethodCell>}
             />

@@ -707,3 +707,17 @@ test("dataset statistics reject mismatched editions, unsafe sources and inconsis
   assert.throws(() => check({groups:[{...group, total:group.total+1}]}), /total/);
   assert.throws(() => check({groups:[{...group, rows:[["A",-1]]}]}), /count/);
 });
+
+test('method tags support independent dimensions and reject invalid or contradictory assignments',async()=>{
+  const {tagsForMethod}=await import('../web/lib/method-tags.mjs');
+  assert.deepEqual(tagsForMethod('L2 · Search API'),['api']);
+  assert.deepEqual(tagsForMethod('Self-hosted'),['local']);
+  assert.deepEqual(tagsForMethod('agent',['local']),['local','agent']);
+  assert.deepEqual(tagsForMethod('agent'),['agent']);
+  assert.throws(()=>tagsForMethod('Hosted API',['local']),/deployment/);
+  for(const tags of [['invented'],['local','api'],['api','api'],'local']){
+    const invalid=structuredClone(catalog);
+    invalid.methods[0].tags=tags;
+    assert.throws(()=>validateCatalog(invalid),/tag/);
+  }
+});

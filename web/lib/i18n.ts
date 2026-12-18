@@ -222,6 +222,7 @@ const chinese: Record<string, string> = {
   "Download Report": "下载报告",
   "View website source on GitHub": "在 GitHub 查看网站源码",
   "Local": "本地",
+  "Agent": "智能体",
   "Benchmark source": "基准来源",
   "Dataset": "数据集",
   "Datasets": "数据集",

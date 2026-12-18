@@ -1,5 +1,6 @@
 "use client";
 
+import { MethodTags } from "./method-label";
 import ResultDialog from "./result-dialog";
 import {canonicalVersion, formatMetric, type Catalog} from '../lib/results';
 import {instanceId,methodIdentity} from '../lib/methods';
@@ -30,7 +31,7 @@ export default function ProductDetails({row,catalog,t,onChoose,onClose}:Props) {
           return <li key={item.id}>
             <label>
               {variants.length>1&&<input type="radio" name={info.id} checked={provider.id===item.id} disabled={typeof value!=='number'} onChange={()=>onChoose(info.id,item.id)}/>}
-              <strong>{item.name.split(' · ').map(t).join(' · ')}</strong>
+              <strong>{item.name.split(' · ').map(t).join(' · ')}<MethodTags tags={item.tags} t={t}/></strong>
               <b>{formatMetric(value,metric.unit,metric.decimals)}</b>
             </label>
             <div>{t('Method ID')} · <code>{methodIdentity(catalog,item.id).id}</code></div>

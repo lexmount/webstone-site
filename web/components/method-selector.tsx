@@ -1,5 +1,6 @@
 "use client";
 
+import { MethodTags } from "./method-label";
 import { useState } from 'react';
 import type { Provider } from '../lib/results';
 
@@ -8,7 +9,7 @@ export function methodColor(index: number) {
   return index < colors.length ? colors[index] : `hsl(${(index*137.508)%360} 58% 36%)`;
 }
 export default function MethodSelector({providers,hidden,onChange,t,coverage,products,colors: colorMap}: {
-  providers: Pick<Provider,'id'|'name'>[];hidden:string[];onChange:(ids:string[])=>void;t:(text:string)=>string;
+  providers: Pick<Provider,'id'|'name'|'tags'>[];hidden:string[];onChange:(ids:string[])=>void;t:(text:string)=>string;
   products?: boolean;coverage?: Record<string,string>;colors?:Record<string,string>;
 }) {
   const [query,setQuery]=useState('');
@@ -20,7 +21,7 @@ export default function MethodSelector({providers,hidden,onChange,t,coverage,pro
     <div className="radar-legend" role="group" aria-label={t(products?'Products to compare':'Methods to compare')}>
       {matches.map(provider=><label key={provider.id} style={{color:colorMap?.[provider.id]??methodColor(providers.findIndex(item=>item.id===provider.id))}}>
         <input type="checkbox" checked={!hidden.includes(provider.id)} onChange={event=>onChange(event.currentTarget.checked?hidden.filter(id=>id!==provider.id):[...hidden,provider.id])}/>
-        <span>{displayName(provider)}{coverage?.[provider.id]&&<small> · {coverage[provider.id]}</small>}</span>
+        <span>{displayName(provider)}<MethodTags tags={provider.tags} t={t}/>{coverage?.[provider.id]&&<small> · {coverage[provider.id]}</small>}</span>
       </label>)}
       {matches.length===0&&<p role="status">{t(products?'No matching products':'No matching methods')}</p>}
     </div>

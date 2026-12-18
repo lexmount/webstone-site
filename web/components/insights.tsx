@@ -1,5 +1,6 @@
 "use client";
 
+import { MethodTags } from "./method-label";
 import { useId, useState } from "react";
 import ChartSwitch, {type ChartView} from "./chart-switch";
 import MethodSelector, { methodColor } from "./method-selector";
@@ -111,7 +112,7 @@ export default function Insights({benchmark,t,overview,chartAxes,colors}: Props)
         visible.every(row=>row.values.every(value=>value!==null));
       return <div className="quality-comparison" role="group" aria-label={t("Results comparison")} data-grouped={grouped} data-dense={visible.length>5 && axes.length>1}>
         {grouped && <div className="bar-key" aria-hidden="true">{visible.map(({provider}) =>
-          <span key={provider.id}><i style={{background:palette[provider.id]}}/>{name(provider)}</span>)}</div>}
+          <span key={provider.id}><i style={{background:palette[provider.id]}}/>{name(provider)}<MethodTags tags={provider.tags} t={t}/></span>)}</div>}
         <div className="quality-scale" aria-hidden="true"><span/><span className="quality-ticks">
           {[0,25,50,75,100].map(tick=><span key={tick}>{tick}</span>)}
         </span></div>
@@ -126,7 +127,7 @@ export default function Insights({benchmark,t,overview,chartAxes,colors}: Props)
                 const label = name(provider);
                 const value = axis.display(provider);
                 return <div className="quality-series" key={provider.id} title={label+" · "+value}>
-                  <span className={grouped ? "sr-only" : undefined}>{label}</span>
+                  <span className={grouped ? "sr-only" : undefined}><span className="series-name">{label}</span>{!grouped && <MethodTags tags={provider.tags} t={t}/>}</span>
                   <div className="quality-bar">{score!==undefined && <i style={{background:palette[provider.id],width:Math.max(0,Math.min(1,score))*100+"%"}}/>}</div>
                   <strong>{value}</strong>
                 </div>;
