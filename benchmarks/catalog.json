@@ -1592,7 +1592,8 @@
           "keyMetricIds": [
             "queryAccuracy",
             "pageAllCorrect",
-            "structuredAnswers"
+            "structuredAnswers",
+            "meanTime"
           ],
           "metrics": [
             {

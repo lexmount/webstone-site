@@ -159,6 +159,14 @@ export function validateCatalog(catalog) {
       if (!Array.isArray(definition.keyMetricIds) || definition.keyMetricIds[0] !== definition.primaryMetric
         || new Set(definition.keyMetricIds).size !== definition.keyMetricIds.length
         || definition.keyMetricIds.some(id => !definition.metrics.some(metric => metric.id === id))) throw new Error("Invalid key metric presentation");
+      const means = definition.metrics.filter(metric => ["ms", "seconds"].includes(metric.unit)
+        && /\b(mean|avg|average)\b/i.test(metric.label));
+      const costs = definition.metrics.filter(metric => metric.unit === "usd");
+      for (const group of [means, costs]) {
+        if (group.length && !group.some(metric => definition.keyMetricIds.includes(metric.id))) {
+          throw new Error(`Key metrics must include a representative mean time and cost when defined for ${benchmark.id}`);
+        }
+      }
       if (definition.leadingMetricIds && (new Set(definition.leadingMetricIds).size !== definition.leadingMetricIds.length || definition.leadingMetricIds.some(id => !definition.metrics.some(metric => metric.id === id)))) throw new Error("Unknown or duplicate leading metric");
       if (definition.categories) uniqueIds(definition.categories, "category");
       for (const metric of definition.metrics) {

@@ -675,3 +675,18 @@ test('new benchmarks distinguish version aliases, configuration variants and ind
   alias.providerUrls['fixture-engine-v2']='https://unrelated.example.org/tool';
   assert.throws(()=>validateCatalog(alias),/project|identity/i);
 });
+
+test("a new definition cannot relegate average time or cost to More metrics", () => {
+  for (const [label,unit] of [["Average duration","ms"], ["Mean elapsed time","seconds"], ["Spend per run","usd"]]) {
+    const draft=structuredClone(catalog);
+    const def=draft.benchmarks[0].definitions[0];
+    def.metrics=[def.metrics.find(m=>m.id===def.primaryMetric),
+      {id:"duration95",label:"P95",unit:"ms",direction:"asc"},
+      {id:"measurement",label,unit,direction:"asc"}];
+    def.keyMetricIds=[def.primaryMetric,"duration95"];
+    delete def.leadingMetricIds;
+    assert.throws(()=>validateCatalog(draft),/Key metrics/);
+    def.keyMetricIds=[def.primaryMetric,"measurement"];
+    assert.doesNotThrow(()=>validateCatalog(draft));
+  }
+});

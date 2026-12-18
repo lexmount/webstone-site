@@ -69,9 +69,14 @@ they do not copy table markup or ranking logic. Ranks use the declared direction
 Source-reported metrics retain the rank column.
 
 Each benchmark has one shared table. Its definition declares Key metrics in order:
-primary quality first, other essential quality measures, useful reported resources or
-cost, and at most one representative timing. More metrics adds supplemental
+primary quality first, other essential quality measures, one representative mean
+time and cost when reported. Keep quoted ranges separate from measured costs.
+Show missing time or cost in the summary and omit empty columns. More metrics adds supplemental
 measurements; it must not hide the benchmark's essential quality dimensions.
+Dataset statistics follow the selected result version. Show the population behind
+each distribution, distinguish overlapping groups and identify method-specific
+subsets. Keep reference dataset counts separate from reported task counts.
+
 Categories start expanded. Both views use the same formatting and winner rules.
 
 Table width follows its content within the available space. Numeric columns stay

@@ -1,23 +1,21 @@
 "use client";
 
 import { useState } from 'react';
-import { ArrowUpRight, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, SlidersHorizontal } from 'lucide-react';
 import { rankableMetric, bestValueLabel, canonicalVersion, formatMetric, type Catalog, type Snapshot } from '../lib/results';
 import { comparisonAxes, chartable, coverage, orderComparison, trackComparison, type Choices, type ComparisonRow } from '../lib/track-comparison';
 import { benchmarkHref } from '../lib/overview';
-import { providerColors } from '../lib/presentation';
-import LayerControl from './layer-control';
 import Insights from './insights';
 import {methodColor} from './method-selector';
 import InfoTooltip from './info-tooltip';
 import ProductDetails from './product-details';
-import MethodLabel, {methodCaption} from './method-label';
+import MethodCell, {methodCaption} from './method-label';
 import {EvaluationOrigin} from './evaluation-source';
 import ResultsTable, {type TableColumn} from './results-table';
 
-type Props = {catalog:Catalog; snapshots:Snapshot[]; trackId:string; layer:string; onLayer:(layer:string)=>void; t:(text:string)=>string;};
+type Props = {catalog:Catalog; snapshots:Snapshot[]; trackId:string; layer:string; t:(text:string)=>string;};
 
-export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}:Props) {
+export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) {
   const [choices,setChoices]=useState<Choices>({});
   const comparison = trackComparison(catalog,snapshots,trackId,layer,choices);
   const [sort,setSort] = useState<{id:string;direction:'asc'|'desc'}|null>(null);
@@ -36,9 +34,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
   const providers = comparableRows.flatMap(row=>byId.get(row.id) ?? []);
   const colors = Object.fromEntries([...rows].sort((a,b)=>a.id.localeCompare(b.id)).map((row,i)=>[row.id,methodColor(i)]));
   const product=rows.find(row=>row.id===selected);
-  const benchmarks=catalog.benchmarks.filter(item=>item.trackId===trackId);
   return <>
-    <LayerControl benchmarks={benchmarks} layer={layer} onLayer={onLayer} t={t}/>
     <ResultsTable caption={`${comparison.track.name} ${t('Overview')}`} rows={ordered} columns={columns.map((col):TableColumn<ComparisonRow>=>({
       id:`benchmark:${col.info.id}`,label:col.info.name.replace(/^LexBench /,''),direction:col.metric.direction,value:row=>row.results[col.info.id]?.provider.scores[col.metric.id],rankable:rankableMetric(col.benchmark??{}),
       highlight:rankableMetric(col.benchmark??{}),winnerLabel:t(bestValueLabel(col.benchmark??{},col.metric.direction,col.metric)),
@@ -58,16 +54,14 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
       },
     }))} sortId={`benchmark:${sortColumn.info.id}`} direction={direction} onSort={(id,direction)=>setSort({id:id.slice('benchmark:'.length),direction})} identity={`${trackId}:${layer}`} overview t={t} tie={(a,b)=>a.name.localeCompare(b.name)}
       empty={t(completeOnly?'No products have results for every benchmark.':'No published results')}
-      toolbar={<><span className="table-summary">{ordered.length} {t(ordered.length===1?'product':'products')} · {columns.length} {t(columns.length===1?'benchmark':'benchmarks')}</span>
-        {partial && <div className="column-views" role="group" aria-label={t('Result coverage')}>
+      summary={<>{ordered.length} {t(ordered.length===1?'product':'products')} · {columns.length} {t(columns.length===1?'benchmark':'benchmarks')}</>}
+      controls={partial && <>
           <button aria-pressed={!completeOnly} onClick={()=>setCompleteOnly(false)}>{t('All products')}</button>
           <button aria-pressed={completeOnly} onClick={()=>setCompleteOnly(true)}>{t('All benchmarks')}</button>
-        </div>}</>}
-      method={row=><button className="provider-name product-open method-open" aria-label={`${row.name} · ${t('Tested configurations')}`} aria-haspopup="dialog" onClick={()=>setSelected(row.id)}>
-        <span className="provider-mark" style={{'--provider-color':providerColors[row.id]??'#64748b'} as React.CSSProperties} aria-hidden="true">{row.name[0]}</span>
-        <MethodLabel name={row.name} t={t}>{columns.length>1&&<small className="method-coverage">{coverage(row,columns)}/{columns.length} {t(columns.length===1?'benchmark':'benchmarks')}</small>}</MethodLabel>
-        <ChevronRight size={14} aria-hidden="true"/>
-      </button>}
+      </>}
+      method={row=><MethodCell id={row.id} name={row.name} t={t} onOpen={()=>setSelected(row.id)}>
+        {columns.length>1&&<small className="method-coverage">{coverage(row,columns)}/{columns.length} {t('benchmarks')}</small>}
+      </MethodCell>}
     />
     {chartColumns.length>0 && (providers.length
       ? <Insights benchmark={{...profile,providers,providerCount:providers.length}} overview chartAxes={comparisonAxes(profile,chartColumns,rows)} colors={colors} t={t}/>

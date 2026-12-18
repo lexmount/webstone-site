@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpenText, ChevronUp, CircleDashed, Layers3, Menu } from "lucide-react";
 import { rankableMetric, canonicalVersion, benchmarkEntries, bestValueLabel, formatMetric, formatPricing, latestEntry, reportEntries, resolveBenchmark, selectEntry, type Catalog, type Entry, type Metric, type Provider, type ReportFile, type Snapshot } from "../lib/results";
-import { providerColors } from "../lib/presentation";
+import DatasetStats from "./dataset-stats";
 import ExampleDialog from "./example-dialog";
 import InfoTooltip from "./info-tooltip";
 import Insights from "./insights";
@@ -12,7 +12,7 @@ import {radarAxes} from "../lib/radar";
 import {chartable, comparisonColumns} from "../lib/track-comparison";
 import TrackResults from "./track-results";
 import MethodDetails from "./method-details";
-import MethodLabel, {methodCaption} from "./method-label";
+import MethodCell, {methodCaption} from "./method-label";
 import { EvaluationOrigin } from "./evaluation-source";
 import ResultsTable, {type TableColumn} from "./results-table";
 import ReleaseCheck from "./release-check";
@@ -183,6 +183,8 @@ export default function Dashboard({home}: {home?: HomeData}) {
     : [];
   const showPassed = showCategories && (benchmark?.providers.some(provider => provider.passed !== null && provider.passed !== undefined) ?? false);
   const showPricing = benchmark?.providers.some(hasPricingInformation) ?? false;
+  const hasTime = visibleMetrics.some(item => item.unit === "ms" || item.unit === "seconds");
+  const hasCost = showPricing || visibleMetrics.some(item => item.unit === "usd");
   function isDecisionColumn(item: Metric) {
     return !["seconds", "ms", "mib", "usd"].includes(item.unit);
   }
@@ -295,14 +297,18 @@ export default function Dashboard({home}: {home?: HomeData}) {
   function renderResults() {
     if (showHome && home) return <Home catalog={home.catalog} snapshots={home.reports} t={t} language={language}/>;
     if (!entries || !catalog) return null;
-    if (overviewTrack) return <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t}/>;
-    if (!selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
+    if (!overviewTrack && !selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
     const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
       decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
     return <>
           <div className="results-controls">
-            {details?.outputLayer && <LayerControl benchmarks={siblings} layer={details.outputLayer} t={t}
+            {(overviewTrack || details?.outputLayer) && <LayerControl benchmarks={overviewTrack ? track?.benchmarks ?? [] : siblings} layer={details?.outputLayer ?? overviewLayer} t={t}
               onLayer={layer=>{
+                if (overviewTrack) {
+                  window.scrollTo({top:0,left:0,behavior:"instant"});
+                  setOverviewLayer(layer);
+                  return;
+                }
                 const target=siblings.find(item=>item.outputLayer===layer);
                 if(target) chooseBenchmark(target.id);
               }}/>}
@@ -316,15 +322,19 @@ export default function Dashboard({home}: {home?: HomeData}) {
             {snapshot?.release && <span className="result-published">{t("Released")} <time dateTime={snapshot.release.date}>{snapshot.release.date}</time></span>}
           </div>
 
-          {!benchmark || !metric ? <div className="empty-state">
+          {overviewTrack ? <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots}
+            trackId={overviewTrack} layer={overviewLayer} t={t}/> : !benchmark || !metric ? <div className="empty-state">
             <h2>{t(versions.length > 0 ? "No results for this version" : "No results for this benchmark")}</h2>
             {versions.length > 0 && <button className="text-button" onClick={() => chooseVersion(versions.at(-1)!)}>{t("View latest version")}<ArrowRight size={14} /></button>}
           </div> : <>
             <ResultsTable caption={`${t(benchmark.name)} ${t(benchmark.comparisonMode === "reported" || benchmark.rankable === false ? "Published results" : "Leaderboard")}`} rows={benchmark.providers} columns={tableColumns()} sortId={`metric:${metric.id}`} direction={direction}
               identity={`${selection.benchmark}:${selection.version}`} t={t} onSort={(id,next)=>{setDirection(next);setSelection(current=>({...current,metric:id.slice('metric:'.length)}));}}
-              toolbar={<><span className="table-summary">{benchmark.providerCount} {t("methods")}{benchmark.comparisonMode === "reported" && <> · {t("Source-reported protocols")}</>}{benchmark.comparisonMode !== "reported" && benchmark.taskCount !== null && <> · {benchmark.taskCount.toLocaleString()} {t("cases")}</>}
+              summary={<>{benchmark.providerCount} {t("methods")}{benchmark.comparisonMode === "reported" && <> · {t("Source-reported protocols")}</>}{benchmark.comparisonMode !== "reported" && benchmark.taskCount !== null && <> · {benchmark.taskCount.toLocaleString()} {t("cases")}</>}
                 {evaluationScope && <InfoTooltip label={t("Evaluation scope")} description={evaluationScope} detailsLabel={t("details")} />}
-              </span><div className="column-views table-controls" role="group" aria-label={t("Table columns")}>
+                {!hasTime && <> · {t("Mean time unavailable")}</>}
+                {!hasCost && <> · {t("Cost unavailable")}</>}
+              </>}
+              controls={<>
                 {benchmark.categories.length > 0 && <button aria-pressed={showCategories} onClick={() => setShowCategories(current => !current)}>{t("Category breakdown")}</button>}
                 {hasExtraMetrics && <><button aria-pressed={!moreMetrics} onClick={() => {
                   if (!decisionMetrics(benchmark, false, benchmark.primaryMetric).some(item => item.id === selection.metric)) {
@@ -334,8 +344,12 @@ export default function Dashboard({home}: {home?: HomeData}) {
                   setMoreMetrics(false);
                 }}>{t("Key metrics")}</button>
                 <button aria-pressed={moreMetrics} onClick={() => setMoreMetrics(true)}>{t("More metrics")}</button></>}
-              </div></>}
-              method={provider=><div className="provider-cell"><a className="provider-name provider-link" href={catalog.providerUrls[provider.id]} target="_blank" rel="noopener noreferrer" aria-label={`${provider.name} ${t("project")} (${t("opens in a new tab")})`}><span className={`provider-mark ${provider.id}`} style={{ "--provider-color": providerColors[provider.id] ?? "#64748b" } as React.CSSProperties} aria-hidden="true">{provider.name[0]}</span><MethodLabel name={provider.name} t={t} caption={details?.trackId==="webfetch-api" ? methodCaption(provider,provider.name,details.trackId,t) : undefined}><EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/></MethodLabel><ArrowUpRight className="provider-external" size={12} aria-hidden="true" /></a><button className="method-open" aria-label={`${provider.name} · ${t("Method details")}`} aria-haspopup="dialog" onClick={()=>setSelectedProvider(provider)}>···</button></div>}
+              </>}
+              method={provider=><MethodCell id={provider.id} name={provider.name} project={catalog.providerUrls[provider.id]}
+                t={t} onOpen={()=>setSelectedProvider(provider)}
+                caption={details?.trackId==="webfetch-api" ? methodCaption(provider,provider.name,details.trackId,t) : undefined}>
+                <EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/>
+              </MethodCell>}
             />
             <Insights key={`${benchmark.id}-${selection.version}`} benchmark={benchmark} t={t} />
             <MethodDetails resultId={snapshot?.id} provider={selectedProvider} benchmark={benchmark} catalog={catalog} snapshots={snapshots} t={t} onClose={() => setSelectedProvider(null)} />
@@ -449,6 +463,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
             {(details || hasChart || articles.length>0) && <div className="benchmark-links">
               {details && <>
               <a href={taskSet ? `${details.datasetUrl}/tree/${taskSet}` : details.datasetUrl} target="_blank" rel="noreferrer" aria-label={taskSet ? `${t("Task set")} ${taskSet} · ${details.datasetName}` : `${resourceLabel}: ${repository ? details.name : details.datasetName}`}>{repository ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}{taskSet ? `${t("Task set")} ${taskSet}` : resourceLabel}<ArrowUpRight size={13} aria-hidden="true" /></a>
+              {benchmark && snapshot && <DatasetStats key={snapshot.id} benchmark={benchmark} edition={snapshot.id} version={selection.version} t={t} />}
               {details.example && <button type="button" className="example-open" aria-haspopup="dialog" onClick={() => setShowExample(true)}>{t("See an example")}</button>}
               </>}
               {hasChart && <a href="#charts">{t("Charts")}<ArrowDown size={13} aria-hidden="true" /></a>}

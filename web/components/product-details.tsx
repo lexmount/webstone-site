@@ -1,7 +1,6 @@
 "use client";
 
-import {useEffect, useRef} from 'react';
-import {X} from 'lucide-react';
+import ResultDialog from "./result-dialog";
 import {canonicalVersion, formatMetric, type Catalog} from '../lib/results';
 import {instanceId,methodIdentity} from '../lib/methods';
 import {benchmarkHref} from '../lib/overview';
@@ -15,21 +14,8 @@ type Props = {
 };
 
 export default function ProductDetails({row,catalog,t,onChoose,onClose}:Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const pressedBackdrop = useRef(false);
-  function isBackdrop(event: React.MouseEvent<HTMLDialogElement>) {
-    const {left,right,top,bottom}=event.currentTarget.getBoundingClientRect();
-    return event.target===event.currentTarget &&
-      (event.clientX<left || event.clientX>right || event.clientY<top || event.clientY>bottom);
-  }
-  useEffect(()=>{dialog.current?.showModal();},[]);
   const cells = Object.values(row.results);
-  return <dialog ref={dialog} className="method-dialog product-dialog" aria-labelledby="product-title" onClose={onClose}
-    onPointerDown={event=>{pressedBackdrop.current=isBackdrop(event);}}
-    onClick={event=>{if(pressedBackdrop.current && isBackdrop(event)) event.currentTarget.close();}}>
-    <div className="dialog-heading"><h2 id="product-title">{row.name}</h2>
-      <button autoFocus className="icon-button" aria-label={t('Close details')} onClick={()=>dialog.current?.close()}><X size={18}/></button>
-    </div>
+  return <ResultDialog className="method-dialog product-dialog" title={row.name} closeLabel={t("Close details")} onClose={onClose}>
     <div className="method-identity">{t('Product ID')} · <code>{row.id}</code></div>
     {cells.some(cell=>cell.variants.length>1)&&<p>{t('Choose a configuration for each benchmark. The table and charts start with the first scored configuration in the catalog.')}</p>}
     {cells.map(({column,provider,variants})=>{
@@ -55,5 +41,5 @@ export default function ProductDetails({row,catalog,t,onChoose,onClose}:Props) {
         })}</ul>
       </fieldset>;
     })}
-  </dialog>;
+  </ResultDialog>;
 }

@@ -1,3 +1,4 @@
+import { datasetProfile } from "./dataset-profile.ts";
 import test from "node:test";
 import { initialLanguage, translator } from "./i18n.ts";
 import { clearLegacyCache, LEGACY_CACHE_RESET_KEY, shouldReloadRelease } from "./release.ts";
@@ -538,6 +539,10 @@ test("key views prioritize benchmark quality and expose one representative timin
       for (const id of qualityByBenchmark[info.id]) {
         if (benchmark.metrics.some(metric => metric.id === id) && benchmark.providers.some(provider => typeof provider.scores[id] === "number")) assert.ok(ids.includes(id), `${info.id}: ${id} belongs in Key metrics`);
       }
+      const measured = benchmark.metrics.filter(m => benchmark.providers.some(p => typeof p.scores[m.id] === "number"));
+      const mean = (m: typeof visible[number]) => ["seconds", "ms"].includes(m.unit) && !/p50|p95/i.test(m.id);
+      if (measured.some(mean)) assert.ok(visible.some(mean), name + " needs mean time");
+      if (measured.some(m => m.unit === "usd")) assert.ok(visible.some(m => m.unit === "usd"), name + " needs cost");
       assert.ok(visible.filter(metric => ["seconds", "ms"].includes(metric.unit)).length <= 1, `${info.id}: only one timing belongs in the default view`);
       assert.ok(!ids.some(id => /p50|p95|meanChars|Delta|cpuDelta/.test(id)), `${info.id}: distribution tails and diagnostics belong in More metrics`);
     }
@@ -571,4 +576,25 @@ test('a non-comparable selected metric cannot acquire ranks or winners through h
   assert.equal(comparison.ranks.size,0);
   assert.ok(rows.every(row=>!comparison.winner(row,columns[0])));
   assert.deepEqual(comparison.ordered.map(row=>row.id),['a','b']);
+});
+
+test("dataset distributions use the selected edition and a valid denominator", () => {
+  for (const info of catalog.benchmarks) for (const file of resultFiles(info.id)) {
+    const snapshot=readSnapshot(info.id+"/"+file);
+    const b=snapshot.benchmarks[0];
+    const groups=datasetProfile(b,snapshot.id);
+    assert.ok(groups.length>0,file);
+    for (const group of groups) {
+      assert.equal(new Set(group.rows.map(([name])=>name)).size, group.rows.length,file);
+      assert.ok(group.rows.every(([,n])=>Number.isInteger(n)&&n>=0&&(!group.total||n<=group.total)),file);
+      if (group.total && !group.title.includes("overlap") && group.title!=="Methods reporting each metric") {
+        assert.equal(group.rows.reduce((sum,[,n])=>sum+n,0),group.total,file);
+      }
+    }
+    if (b.id==="lexbench-web-extract") {
+      const pages=groups[0];
+      assert.equal(pages.total,b.metricSamples?.pageAllCorrect.sampleCount);
+      assert.equal(pages.rows.reduce((sum,[queries,n])=>sum+Number(queries)*n,0),b.taskCount);
+    }
+  }
 });

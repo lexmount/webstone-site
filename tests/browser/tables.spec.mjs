@@ -156,6 +156,17 @@ for(const report of reports) {
       expect(new Set(tops).size).toBeLessThanOrEqual(1);
       await expect(page.locator('.benchmark-navigation [aria-current="page"]')).toBeInViewport({ratio:0.99});
     }
+    const stats=page.locator('.stats-open');
+    await expect(stats).toHaveText(language==='zh'?'数据集统计':'Dataset statistics');
+    await stats.click();
+    const panel=page.getByRole('dialog');
+    await expect(panel).toContainText(reportVersion(report.version));
+    await expect(panel.locator('[data-count]')).toHaveAttribute('data-count',String(result.taskCount??'unknown'));
+    await expect(panel.locator('.stat-row').first()).toBeVisible();
+    expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(stats).toBeFocused();
     const key=publishedColumns(info,result,false);
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
@@ -868,4 +879,30 @@ test('extraction overview distinguishes product extraction from native URL extra
   const row=page.locator('tbody tr[data-provider="scrapfly"]');
   await expect(row.locator('[data-column="benchmark:lexbench-web-extract"] .measured-configuration')).toHaveText('Native URL LLM Extraction');
   await expect(row.locator('[data-column="benchmark:lexbench-zyte-product-extraction"] .measured-configuration')).toHaveText(testInfo.project.metadata.language==='zh'?'产品':'Product');
+});
+
+test('overview and benchmark share an aligned details arrow, separate from the project link',async({page},testInfo)=>{
+  await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
+  const arrows=[];
+  for(const detail of [false,true]){
+    if(detail)await page.locator('.benchmark-navigation button').nth(1).click();
+    const row=page.locator('tbody tr').first();
+    const button=row.locator('.method-open');
+    const arrow=button.locator('svg').last();
+    await expect(arrow).toBeVisible();
+    const bounds=await arrow.boundingBox();
+    arrows.push([bounds.x,bounds.width]);
+    if(detail)await expect(row.getByRole('link').first()).toHaveAttribute('target','_blank');
+    await arrow.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await button.click();
+    await page.mouse.click(2,2);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(button).toBeFocused();
+  }
+  expect(Math.abs(arrows[0][0]-arrows[1][0])).toBeLessThan(2);
+  expect(arrows[0][1]).toBe(arrows[1][1]);
 });
