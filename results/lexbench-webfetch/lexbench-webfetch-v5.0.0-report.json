@@ -215,11 +215,11 @@
       "metricSamples": {
         "passRate": {
           "sampleCount": 532,
-          "note": "All 532 planned tasks have invoked, saved and explicitly scored results; latency uses only the final saved call, including failures."
+          "note": "All 532 planned tasks have saved results and explicit judgments."
         },
         "requestRate": {
           "sampleCount": 532,
-          "note": "All 532 planned tasks have invoked, saved and explicitly scored results; latency uses only the final saved call, including failures."
+          "note": "All 532 planned tasks have saved results and explicit judgments."
         },
         "totalMean": {
           "sampleCount": 532,
@@ -239,8 +239,13 @@
   "evidence": [
     {
       "id": "public-overview-table",
-      "section": "Overview and completion tables",
-      "text": "Method | Request success | Task success | General web / 102 | Dynamic / 100 | Access restrictions / 100 | Documents / 10 | Embedded media / 17 | Direct media / 3 | Popular / 100 | Articles / 100 | Mean / P50 / P95 final-call latency (ms)\nMoli 1.1.31 | 97.4% | 75.6% | 91 | 80 | 72 | 0 | 13 | 3 | 53 | 90 | 11385 / 9797 / 30989\nChromium 156.0.8078.108 | 97.4% | 58.6% | 89 | 71 | 15 | 0 | 10 | 1 | 57 | 69 | 5113 / 3916 / 10077\nLightpanda 1.0.6 | 95.1% | 57.9% | 83 | 57 | 24 | 0 | 9 | 3 | 55 | 77 | 15621 / 5946 / 40537\nObscura 0.2.8 | 94.9% | 56.6% | 87 | 44 | 16 | 0 | 11 | 3 | 56 | 84 | 11322 / 7844 / 36379\nKitesurf Beta · 2026.11.15 | 96.1% | 43.4% | 71 | 30 | 18 | 1 | 11 | 1 | 22 | 77 | 12829 / 10399 / 30394"
+      "section": "Overview table (original Chinese text)",
+      "text": "方法 ↕\t请求成功率 ↕\t综合任务通过率 ↕\t普通网页 ↕\t动态网页 ↕\t访问限制 ↕\t文档 ↕\t网页内嵌媒体 ↕\t直接媒体文件 ↕\t热门网站 ↕\t文章 ↕\t最终调用耗时均值 ↕\t最终调用耗时 P50 ↕\t最终调用耗时 P95 ↕\nMoli 1.1.31\t97.4%\t75.6%\t91/102\t80/100\t72/100\t0/10\t13/17\t3/3\t53/100\t90/100\t11,385 ms\t9,797 ms\t30,989 ms\nChromium 156.0.8078.108\t97.4%\t58.6%\t89/102\t71/100\t15/100\t0/10\t10/17\t1/3\t57/100\t69/100\t5,113 ms\t3,916 ms\t10,077 ms\nLightpanda 1.0.6\t95.1%\t57.9%\t83/102\t57/100\t24/100\t0/10\t9/17\t3/3\t55/100\t77/100\t15,621 ms\t5,946 ms\t40,537 ms\nObscura 0.2.8\t94.9%\t56.6%\t87/102\t44/100\t16/100\t0/10\t11/17\t3/3\t56/100\t84/100\t11,322 ms\t7,844 ms\t36,379 ms\nKitesurf 2026.11.15\t96.1%\t43.4%\t71/102\t30/100\t18/100\t1/10\t11/17\t1/3\t22/100\t77/100\t12,829 ms\t10,399 ms\t30,394 ms"
+    },
+    {
+      "id": "public-completion-table",
+      "section": "Completion table (original Chinese text)",
+      "text": "序号\t方法\t计划\t实际调用\t已保存\t正常返回\t通过\t适配器拒绝\t已调用未保存\t未调用\n1\tMoli 1.1.31\t532\t532\t532\t518\t402\t0\t0\t0\n2\tChromium 156.0.8078.108\t532\t532\t532\t518\t312\t0\t0\t0\n3\tLightpanda 1.0.6\t532\t532\t532\t506\t308\t0\t0\t0\n4\tKitesurf 2026.11.15\t532\t532\t532\t511\t231\t0\t0\t0\n5\tObscura 0.2.8\t532\t532\t532\t505\t301\t0\t0\t0"
     }
   ],
   "translations": {
@@ -253,7 +258,9 @@
       "The report labels the local Kitesurf build as 2026.11.15; the requested product label is Kitesurf Beta. It is distinct from the hosted Kitesurf configurations in historical editions.": "报告将 Kitesurf 本地构建标为 2026.11.15，按本次要求使用 Kitesurf Beta 产品名称。该配置与历史版本中的 Kitesurf 托管配置分别记录。",
       "Independent content review covers 0 of 2,660 saved results. Compute, network and actual full-workload costs were not measured. No browser calls or scoring were added when publishing these aggregates.": "独立内容复核覆盖 2,660 条保存结果中的 0 条。算力、网络和完整工作负载的实际费用未计量。发布这些汇总数据未新增浏览器调用或评分。",
       "Local browser deployment.": "浏览器本地部署。",
-      "Kitesurf Beta local deployment; source build 2026.11.15.": "Kitesurf Beta 本地部署，来源构建为 2026.11.15。"
+      "Kitesurf Beta local deployment; source build 2026.11.15.": "Kitesurf Beta 本地部署，来源构建为 2026.11.15。",
+      "All 532 planned tasks have saved results and explicit judgments.": "全部 532 道计划任务均有已保存结果和明确判定。",
+      "All 532 planned tasks have invoked, saved and explicitly scored results; latency uses only the final saved call, including failures.": "532 道计划任务均已调用、保存并有明确评分；耗时仅取已保存的末次调用，包含失败任务。"
     }
   }
 }
