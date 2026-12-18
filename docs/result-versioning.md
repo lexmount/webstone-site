@@ -40,3 +40,9 @@ To verify the pinned SHA-256, run
 using the two commits of the data-only change. The digest covers every path,
 both file modes and both Git object IDs. After the sync the old object IDs
 no longer match, so this exception cannot authorize subsequent edits.
+
+The reviewed base is `581cec3916e6c28615cedeb0ef35a02d5db9f1dc`.
+The expected digest is `04c03131114ed6cd364ece4777288fa455e9398f44cb37b677d511907b7a5d0e`.
+If another change touches a sync input before the sync lands, recheck both
+branches and review the new digest. Ordinary catalog edits can retain existing
+strings during this interval. Adding another copy of a retired label fails.
