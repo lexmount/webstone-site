@@ -96,8 +96,7 @@
     "scrapfly-json": "https://scrapfly.io/",
     "moli-fetch": "https://github.com/lexmount/moli",
     "lexmount-fetch-auto": "https://browser.lexmount.com/",
-    "lexmount-fetch-dom-stable": "https://browser.lexmount.com/",
-    "kitesurf-local": "https://kitesurf.dev/"
+    "lexmount-fetch-dom-stable": "https://browser.lexmount.com/"
   },
   "navigationGroups": [
     {
@@ -3404,6 +3403,9 @@
     ],
     "kitesurf": [
       "https://kitesurf.dev/"
+    ],
+    "kitesurf-self-hosted": [
+      "https://github.com/cloudflare/kitesurf"
     ]
   },
   "productNames": {
@@ -3471,8 +3473,7 @@
     "kimi": "Kimi",
     "lexmount-jev": "Lexmount Jev",
     "codex": "Codex",
-    "lexmount-fetch": "Lexmount API",
-    "kitesurf-local": "Kitesurf Local"
+    "lexmount-fetch": "Lexmount API"
   },
   "methods": [
     {
@@ -4237,16 +4238,6 @@
         "lexmount-fetch-dom-stable"
       ],
       "variantOf": "lexmount-fetch-auto"
-    },
-    {
-      "id": "kitesurf-local",
-      "browserProjectId": "kitesurf",
-      "productId": "kitesurf-local",
-      "name": "Kitesurf Local",
-      "tags": ["local"],
-      "providerIds": [
-        "kitesurf-local"
-      ]
     }
   ]
 }

@@ -14,8 +14,6 @@ Use the same registry across benchmarks. Check the official project, deployment,
 - **Method** — reuse the method ID for a new release with the same setup. Register participant aliases in `providerIds`. A different model, tier or execution configuration gets its own method ID under the same product. Set `variantOf` to the original method ID. Only one method per product can omit it.
 - **Test instance** — the result ID and participant ID together identify one measurement. The site displays them as `resultId/providerId`, with each part URL-encoded. Record the build and settings in the result. A new edition can reuse a participant ID. Two aliases for the same method cannot compete in one new edition.
 
-A separately deployed browser product can declare `browserProjectId` in its method registry entry, reviewed in a catalog PR. It must match the browser project established by its participant URLs. Local and hosted Kitesurf keep separate product IDs under the same Kitesurf browser project; a standard cohort still allows only one configuration of that project.
-
 For an independent new project, use the same stable, version-free ID for the product, method and first participant. For a new alias, configuration or distinct offering at an existing project URL, submit a catalog PR first. Link the official evidence and explain which IDs you reused and why. Run `npm run prepare:data` and `npm test` before submitting. Reviewers should check the resulting product rows and the configurations available for each benchmark.
 
 ## Direct PR workflow
