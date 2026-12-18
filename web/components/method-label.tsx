@@ -13,16 +13,18 @@ function splitMethod(name: string) {
 export function methodCaption(provider: Provider, product: string, track: string, t: (text:string)=>string) {
   const {name, mode} = provider;
   const {detail} = splitMethod(name);
-  const version = name.startsWith(product+' ') ? name.slice(product.length+1) : '';
+  const suffix = name.startsWith(product+' ') ? name.slice(product.length+1) : '';
   if (track === 'webfetch-api') {
-    const deployment = mode === 'Hosted API' ? 'API' : mode === 'Local' ? t('Local') : '';
+    let deployment = '';
+    if (mode === 'Hosted API') deployment = 'API';
+    if (mode === 'Local') deployment = t('Local');
     return [deployment,detail].filter(Boolean).join(' · ');
   }
   if (track === 'captcha') return '';
-  if (track === 'webextract') return t(detail.replace(/^Open source \/ /,''));
+  if (track === 'webextract') return t((detail || suffix).replace(/^Open source \/ /,''));
   if (track === 'websearch') return t(detail || name.split(' / ')[1] || '');
-  if (track === 'browser-use' && name !== product && !version) return detail || name;
-  if (/^(?:v?\d|nightly |Beta\b)/i.test(version)) return version.split(' · ').map(t).join(' · ');
+  if (track === 'browser-use' && name !== product && !suffix) return detail || name;
+  if (/^(?:v?\d|nightly |Beta\b)/i.test(suffix)) return suffix.split(' · ').map(t).join(' · ');
   return t(detail);
 }
 

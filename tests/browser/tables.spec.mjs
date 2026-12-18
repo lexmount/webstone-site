@@ -801,12 +801,20 @@ test('switching tracks only downloads each visited track once',async({page})=>{
 
 test('reports stay below results and belong to the active view through repeated navigation',async({page},testInfo)=>{
   await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
-  async function inspectReports(id) {
+  async function inspectReports(id,benchmarkId) {
+    const benches=catalog.benchmarks.filter(b=>b.trackId===id);
+    const current=benches.find(b=>b.id===benchmarkId);
+    if(benchmarkId)expect(current).toBeDefined();
+    const eligible=benches.filter(b=>!current||b===current||(current.searchGroup&&current.searchGroup===b.searchGroup));
+    const expected=Object.entries(reportMetadata.reports)
+      .filter(([,report])=>eligible.some(b=>report.benchmarkIds.includes(b.id)))
+      .map(([source])=>source).sort();
     await expect(page.locator('tbody tr').first()).toBeVisible();
     await expect(page.locator('#reports')).toHaveCount(1);
     const articles=page.locator('#reports article');
     await expect(articles.first()).toBeVisible();
-    expect(await articles.evaluateAll(nodes=>nodes.map(node=>node.dataset.track))).toEqual(Array(await articles.count()).fill(id));
+    expect(await articles.evaluateAll(nodes=>nodes.map(node=>node.dataset.track))).toEqual(Array(expected.length).fill(id));
+    expect(await articles.evaluateAll(nodes=>nodes.map(node=>node.dataset.report).sort())).toEqual(expected);
     expect(await page.locator('#reports').evaluate(section=>{
       const previous=document.querySelector('#charts')??document.querySelector('table');
       return Boolean(previous.compareDocumentPosition(section)&Node.DOCUMENT_POSITION_FOLLOWING);
@@ -828,7 +836,9 @@ test('reports stay below results and belong to the active view through repeated 
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
-      await inspectReports(track.id);
+      const benchmarkId=new URL(page.url()).searchParams.get('benchmark');
+      expect(benchmarkId).toBeTruthy();
+      await inspectReports(track.id,benchmarkId);
     }
     await tabs.first().click();
     await inspectReports(track.id);
@@ -845,9 +855,17 @@ test('Web Tools retrieval identifies execution mode on every row in both views',
     for(const provider of result.providers){
       const product=catalog.methods.find(m=>m.providerIds.includes(provider.id)).productId;
       const row=page.locator('tbody tr[data-provider="'+(detail?provider.id:product)+'"]');
-      const mode=provider.mode==='Local'?(language==='zh'?'本地':'Local'):'API';
+      const local=language==='zh'?'本地':'Local';
+      const mode=provider.mode==='Local'?local:'API';
       const model=provider.name.split(' · ')[1];
       await expect(row.locator(detail?'.provider-label small':'.measured-configuration')).toHaveText(model?mode+' · '+model:mode);
     }
   }
+});
+
+test('extraction overview distinguishes product extraction from native URL extraction',async({page},testInfo)=>{
+  await open(page,'/?track=webextract',testInfo.project.metadata.language);
+  const row=page.locator('tbody tr[data-provider="scrapfly"]');
+  await expect(row.locator('[data-column="benchmark:lexbench-web-extract"] .measured-configuration')).toHaveText('Native URL LLM Extraction');
+  await expect(row.locator('[data-column="benchmark:lexbench-zyte-product-extraction"] .measured-configuration')).toHaveText(testInfo.project.metadata.language==='zh'?'产品':'Product');
 });
