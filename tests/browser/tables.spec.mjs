@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Public-release regression runs must not become visitors in the owner's dashboard.
@@ -8,8 +8,8 @@ test.beforeEach(async({page})=>{
 });
 
 // Use published inputs as the oracle; do not import the renderer's sort or winner helpers.
-const catalog=JSON.parse(readFileSync('benchmarks/catalog.json','utf8'));
-const reports=readdirSync('results',{recursive:true}).filter(file=>file.endsWith('-report.json')).sort().map(file=>JSON.parse(readFileSync(`results/${file}`,'utf8')));
+const catalog=JSON.parse(readFileSync('web/public/benchmarks/catalog.json','utf8'));
+const reports=JSON.parse(readFileSync('web/public/results/reports.json','utf8')).map(item=>item.report);
 const reportMetadata=JSON.parse(readFileSync('reports/metadata.json','utf8'));
 const sortedBackground='rgb(234, 244, 238)';
 const winnerBackground='rgb(238, 248, 241)';
