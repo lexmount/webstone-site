@@ -526,6 +526,11 @@ test('Hosted and local Firecrawl have independent scores, details and chart sele
   await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
   const {columns:[column]}=overview({id:'webfetch-api'},'L1');
   const entries=[['firecrawl','firecrawl-fetch','Firecrawl'],['firecrawl-local','firecrawl-local','Firecrawl Local']];
+  // The default top three change with each edition. Select the two deployments under test.
+  await page.locator('.method-selection-actions button').last().click();
+  const choices=page.locator('.radar-legend label').filter({hasText:'Firecrawl'}).locator('input');
+  await expect(choices).toHaveCount(2);
+  for(const choice of await choices.all())await choice.check();
   for(const [id,method,name] of entries){
     const measured=publishedVariant(column,method);
     const row=page.locator('tr[data-provider="'+id+'"]');
@@ -873,11 +878,21 @@ test('Web Tools retrieval identifies execution mode on every row in both views',
       const row=page.locator('tbody tr[data-provider="'+(detail?provider.id:product)+'"]');
       const local=language==='zh'?'本地':'Local';
       const mode=provider.mode==='Local'?local:'API';
-      const model=provider.name.split(' · ')[1];
+      const model=provider.name.split(' · ').slice(1).join(' · ');
+      const variants=result.providers.filter(p=>catalog.methods.find(m=>m.providerIds.includes(p.id)).productId===product);
+      if(!detail&&variants.length>1){
+        const button=row.locator('.config-choice');
+        await button.click();
+        await page.getByRole('radio',{name:provider.name}).check();
+        await page.keyboard.press('Escape');
+        await expect(button).toHaveText((model||provider.name)+' ('+variants.length+')');
+        await expect(row.locator('.numeric a')).toHaveAttribute('title',provider.name);
+      }else{
+        const caption=row.locator(detail?'.provider-label small':'.measured-configuration');
+        if(model) await expect(caption).toHaveText(model);
+        else await expect(caption).toHaveCount(0);
+      }
       await expect(row.locator('.provider-label .method-tag')).toHaveText(mode);
-      const caption=row.locator(detail?'.provider-label small':'.measured-configuration');
-      if(model) await expect(caption).toHaveText(model);
-      else await expect(caption).toHaveCount(0);
     }
   }
 });

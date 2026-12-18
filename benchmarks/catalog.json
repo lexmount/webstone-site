@@ -92,7 +92,10 @@
     "kimi-fetch": "https://platform.kimi.ai/docs/api/tools-fetch",
     "lexmount-jev-json": "https://lexmount.com/",
     "codex-subagent-json": "https://openai.com/codex/",
-    "scrapfly-json": "https://scrapfly.io/"
+    "scrapfly-json": "https://scrapfly.io/",
+    "moli-fetch": "https://github.com/lexmount/moli",
+    "lexmount-fetch-auto": "https://browser.lexmount.com/",
+    "lexmount-fetch-dom-stable": "https://browser.lexmount.com/"
   },
   "navigationGroups": [
     {
@@ -2545,7 +2548,7 @@
       "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/nVEOrN2XAk30",
       "trackId": "webfetch-api",
-      "description": "Compare content retrieval APIs and a local baseline on live pages, documents and media.",
+      "description": "Compare retrieval APIs and local tools on live pages, documents and media.",
       "providerLabel": "Method",
       "definitions": [
         {
@@ -3017,7 +3020,6 @@
       "Create a fresh provider session with its declared solver and proxy settings.": "按声明的解题器和代理设置，新建服务商浏览器会话。",
       "CAPTCHA benchmarks: coverage and four-browser results": "验证码评测：题库覆盖与四种浏览器配置实测",
       "Eight statistical charts and 120 calls across four configurations, with benchmark selection decisions and separate acceptance, risk, access and text results.": "八张统计图、四种配置的 120 次调用，说明题库取舍，分别展示服务端验收、风险分、页面访问和文字题结果。",
-      "Compare content retrieval APIs and a local baseline on live pages, documents and media.": "比较内容获取 API 与本地基线在真实网页、文档和媒体任务中的表现。",
       "Articles": "文章",
       "Mean latency (passed tasks)": "通过任务平均耗时",
       "P50 latency (passed tasks)": "通过任务 P50 耗时",
@@ -3057,7 +3059,12 @@
       "Compare query accuracy, pages with all answers correct, response times and estimated prices.": "比较查询准确率、全对网页率、响应时间和参考价格。",
       "https://books.toscrape.com/catalogue/category/books/mystery_3/index.html\nOn this Mystery category listing page, what exact text is shown stating the total number of results and the range currently displayed? Return the full sentence as a single string.": "https://books.toscrape.com/catalogue/category/books/mystery_3/index.html\n推理小说分类页如何显示结果总数和当前范围？请返回原文完整句子。",
       "No HTTP response": "无 HTTP 回应",
-      "Requests with no HTTP response. This does not apply to native agent runs.": "未收到 HTTP 响应的请求数。原生智能体任务不适用。"
+      "Requests with no HTTP response. This does not apply to native agent runs.": "未收到 HTTP 响应的请求数。原生智能体任务不适用。",
+      "Web Fetch across 530 tasks with 16 methods": "Web Fetch 评测：16 种方法完成 530 个任务",
+      "Compare 14 APIs and two local tools across eight categories. Empty responses count as failed requests.": "比较 14 种 API 和两种本地工具在 8 类任务中的表现。空返回计为请求失败。",
+      "Lexmount API (DOM Stable · JSON)": "Lexmount API（DOM 稳定 · JSON）",
+      "Lexmount API (Auto · Markdown)": "Lexmount API（Auto · Markdown）",
+      "Compare retrieval APIs and local tools on live pages, documents and media.": "比较内容获取 API 和本地工具在真实网页、文档和媒体任务中的表现。"
     },
     "en": {
       "全程关闭": "Layout off throughout",
@@ -3297,7 +3304,8 @@
     "exa": "Exa",
     "kimi": "Kimi",
     "lexmount-jev": "Lexmount Jev",
-    "codex": "Codex"
+    "codex": "Codex",
+    "lexmount-fetch": "Lexmount API"
   },
   "methods": [
     {
@@ -4027,6 +4035,32 @@
       "providerIds": [
         "scrapfly-json"
       ]
+    },
+    {
+      "id": "moli-fetch",
+      "productId": "moli",
+      "name": "Moli Web Fetch",
+      "providerIds": [
+        "moli-fetch"
+      ],
+      "variantOf": "moli"
+    },
+    {
+      "id": "lexmount-fetch-auto",
+      "productId": "lexmount-fetch",
+      "name": "Lexmount API (Auto · Markdown)",
+      "providerIds": [
+        "lexmount-fetch-auto"
+      ]
+    },
+    {
+      "id": "lexmount-fetch-dom-stable",
+      "productId": "lexmount-fetch",
+      "name": "Lexmount API (DOM Stable · JSON)",
+      "providerIds": [
+        "lexmount-fetch-dom-stable"
+      ],
+      "variantOf": "lexmount-fetch-auto"
     }
   ]
 }
