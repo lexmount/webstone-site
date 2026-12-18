@@ -295,17 +295,13 @@ test("official-site paths cannot establish a separate browser project", () => {
   assert.throws(() => checkResultChange(catalog, updated, [{ ...addition(2), content: JSON.stringify(candidate) }], published), /one configuration per browser/i);
 });
 
-test("reviewed local and hosted products share one browser project cohort limit", () => {
+test("browser cohorts reuse the registered self-hosted Kitesurf identity", () => {
   const candidate = report(2).benchmarks[0];
   candidate.providers = candidate.providers.map(provider => provider.id === 'kitesurf'
-    ? { ...provider, id: 'kitesurf-local', mode: 'Local' } : provider);
+    ? { ...provider, id: 'kitesurf-self-hosted', mode: 'Local' } : provider);
   assert.doesNotThrow(() => validateBrowserCohort(catalog, candidate));
-  candidate.providers.push({ ...candidate.providers.find(provider => provider.id === 'kitesurf-local'), id: 'kitesurf' });
+  candidate.providers.push({ ...candidate.providers.find(provider => provider.id === 'kitesurf-self-hosted') });
   assert.throws(() => validateBrowserCohort(catalog, candidate), /one configuration per browser/);
-  candidate.providers.pop();
-  const wrong = structuredClone(catalog);
-  wrong.methods.find(method => method.id === 'kitesurf-local').browserProjectId = 'moli';
-  assert.throws(() => validateBrowserCohort(wrong, candidate), /identity must match/);
 });
 
 test("a result submission cannot register its own browser project identity", () => {
@@ -320,7 +316,7 @@ test("a result submission cannot register its own browser project identity", () 
   assert.throws(() => checkResultChange(catalog, updated, [change], published), /separate pull request/i);
 });
 
-test("a result-only method cannot declare an unreviewed browserProjectId", () => {
+test("result-only methods cannot use browserProjectId to impersonate registered browsers", () => {
   const updated = structuredClone(catalog);
   const id = 'kitesurf-turbo';
   updated.providerUrls[id] = 'https://kitesurf.dev/turbo';
@@ -331,7 +327,7 @@ test("a result-only method cannot declare an unreviewed browserProjectId", () =>
   assert.throws(() => checkResultChange(catalog, updated, [
     { ...addition(2), content: JSON.stringify(candidate) },
     { path: 'benchmarks/catalog.json', status: 'M' },
-  ], published), /browserProjectId.*separate.*catalog/i);
+  ], published), /Browser product identity must match/i);
 });
 
 

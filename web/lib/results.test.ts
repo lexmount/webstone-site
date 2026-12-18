@@ -117,7 +117,7 @@ test("Web Fetch v5 preserves the five local source rows and final-call timings",
     ["chromium",58.6,97.4,312,5113,3916,10077,[89,71,15,0,10,1,57,69]],
     ["lightpanda",57.9,95.1,308,15621,5946,40537,[83,57,24,0,9,3,55,77]],
     ["obscura",56.6,94.9,301,11322,7844,36379,[87,44,16,0,11,3,56,84]],
-    ["kitesurf-local",43.4,96.1,231,12829,10399,30394,[71,30,18,1,11,1,22,77]],
+    ["kitesurf-self-hosted",43.4,96.1,231,12829,10399,30394,[71,30,18,1,11,1,22,77]],
   ];
   assert.deepEqual(result.providers.map(provider => [provider.id,provider.scores.passRate,provider.scores.requestRate,provider.passed,
     provider.scores.totalMean,provider.scores.totalP50,provider.scores.totalP95,

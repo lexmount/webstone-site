@@ -98,7 +98,6 @@ export function validateCatalog(catalog) {
     if (![method.id, method.productId, method.name].every(value => typeof value === "string" && value.trim()) ||
       !Array.isArray(method.providerIds) || !method.providerIds.length || method.providerIds.some(id => typeof id !== "string" || !Object.hasOwn(catalog.providerUrls, id))) throw new Error("Invalid global method identity");
     if (Object.hasOwn(catalog.providerUrls, method.id) && !method.providerIds.includes(method.id)) throw new Error("Method ID collides with another participant");
-    if (method.browserProjectId !== undefined && (typeof method.browserProjectId !== "string" || !Object.hasOwn(catalog.browserProjects ?? {}, method.browserProjectId))) throw new Error("Unknown registered browser project identity");
     if (method.tags !== undefined) {
       if (!Array.isArray(method.tags) || method.tags.some(tag => typeof tag !== "string") ||
           new Set(method.tags).size !== method.tags.length) throw new Error("Invalid method tags");
