@@ -80,7 +80,8 @@ test("published bench views draw meaningful profiles and retain methods with mis
         assert.equal(sections.length, expectedAxes.length, file);
         assert.deepEqual(sections.map(section=>section.querySelector('h3').textContent),expectedAxes.map(axis=>axis.label),file);
         for (const section of sections) {
-          const methods = [...section.querySelectorAll('.quality-series > span')].map(node=>node.textContent).sort();
+          const methods = [...section.querySelectorAll('.quality-series .series-name')].map(node=>node.textContent).sort();
+          assert.equal(section.querySelectorAll('.quality-series .method-tag').length, benchmark.providers.length, file);
           assert.equal(methods.length, benchmark.providers.length, file);
           assert.deepEqual(methods, benchmark.providers.map(provider=>provider.name).sort(), file);
         }
@@ -1190,7 +1191,7 @@ test('single-dimension results still draw an honest comparison with zero and mis
   try {
     win.document.body.innerHTML=html;
     const rows=[...win.document.querySelectorAll('.quality-series')];
-    const valueFor=name=>rows.find(row=>row.querySelector('span').textContent===name)?.querySelector('strong').textContent;
+    const valueFor=name=>rows.find(row=>row.querySelector('.series-name').textContent===name)?.querySelector('strong').textContent;
     assert.equal(valueFor(benchmark.providers[0].name),'0.00%');
     assert.equal(valueFor(benchmark.providers[1].name),'—');
   } finally { await win.happyDOM.close(); }

@@ -65,7 +65,9 @@ async function inspect(page,rows,columns,sort,direction,alphabetical,language) {
   });
   const state=await page.locator('.wide-table').evaluate(table=>({
     headers:[...table.querySelectorAll('thead [data-column]')].map(cell=>({id:cell.dataset.column,sort:cell.getAttribute('aria-sort'),bg:getComputedStyle(cell).backgroundColor,font:getComputedStyle(cell.querySelector('.sort-button')??cell).fontWeight,color:getComputedStyle(cell.querySelector('.sort-button')??cell).color,position:getComputedStyle(cell).position})),
-    rows:[...table.querySelectorAll('tbody tr')].map(row=>({id:row.dataset.provider,rank:row.querySelector('.rank-cell')?.innerText,cells:[...row.querySelectorAll('td[data-column]')].map(cell=>({id:cell.dataset.column,text:cell.innerText,title:cell.getAttribute('title'),bg:getComputedStyle(cell).backgroundColor,color:getComputedStyle(cell.querySelector('a')??cell).color,font:getComputedStyle(cell.querySelector('a')??cell).fontWeight,position:getComputedStyle(cell).position,label:cell.querySelector('.sr-only')?.textContent.trim()??''}))})),
+    rows:[...table.querySelectorAll('tbody tr')].map(row=>({id:row.dataset.provider,
+      tags:[...row.querySelectorAll('.provider-label .method-tag')].map(tag=>tag.textContent),
+      rank:row.querySelector('.rank-cell')?.innerText,cells:[...row.querySelectorAll('td[data-column]')].map(cell=>({id:cell.dataset.column,text:cell.innerText,title:cell.getAttribute('title'),bg:getComputedStyle(cell).backgroundColor,color:getComputedStyle(cell.querySelector('a')??cell).color,font:getComputedStyle(cell.querySelector('a')??cell).fontWeight,position:getComputedStyle(cell).position,label:cell.querySelector('.sr-only')?.textContent.trim()??''}))})),
   }));
   const toolbar=await page.locator('.table-toolbar').boundingBox(),scroll=await page.locator('.table-scroll').boundingBox();
   assert(Math.abs(toolbar.x-scroll.x)<2,'toolbar and table left edges differ');
@@ -73,6 +75,8 @@ async function inspect(page,rows,columns,sort,direction,alphabetical,language) {
   // Bulk assertions avoid recording hundreds of thousands of duplicate trace steps.
   assert.deepEqual(state.rows.map(row=>row.id),expectedOrder(rows,sort,direction,alphabetical));
   for (const actual of state.rows) {
+    assert.ok(actual.tags.length && actual.tags.every(Boolean),actual.id+' needs tags beside its name');
+    assert.equal(actual.tags.length,new Set(actual.tags).size);
     const value=sort.value(rows.find(row=>row.id===actual.id));
     const rank=!numeric(value)||sort.rankable===false?'—':String(1+rows.filter(row=>{const other=sort.value(row);return numeric(other)&&(sort.direction==='asc'?other<value:other>value);}).length);
     assert.equal(actual.rank,sort.rankable===false?undefined:rank,`${actual.id}: rank follows the selected metric, shares ties and survives reverse sorting`);
@@ -726,7 +730,7 @@ test('two selected participants share one legend, a scale and aligned bars on bo
     await page.locator('.method-selection-actions button').last().click();
     for(const name of ['Firecrawl','Tavily'])await page.locator('.radar-legend label').filter({hasText:name}).first().locator('input').check();
     const plot=page.locator('.quality-comparison');
-    await expect(plot.locator('.bar-key span')).toHaveCount(2);
+    await expect(plot.locator('.bar-key > span')).toHaveCount(2);
     await expect(plot.locator('.quality-scale')).toHaveCount(1);
     const positions=await plot.locator('.quality-bar').evaluateAll(bars=>bars.map(el=>{
       const r=el.getBoundingClientRect();
@@ -863,13 +867,17 @@ test('Web Tools retrieval identifies execution mode on every row in both views',
   for(const detail of [false,true]){
     if(detail)await page.locator('.benchmark-navigation button').nth(1).click();
     await expect(page.locator('.method-coverage')).toHaveCount(0);
+    if(!detail)expect(await page.locator('.table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     for(const provider of result.providers){
       const product=catalog.methods.find(m=>m.providerIds.includes(provider.id)).productId;
       const row=page.locator('tbody tr[data-provider="'+(detail?provider.id:product)+'"]');
       const local=language==='zh'?'本地':'Local';
       const mode=provider.mode==='Local'?local:'API';
       const model=provider.name.split(' · ')[1];
-      await expect(row.locator(detail?'.provider-label small':'.measured-configuration')).toHaveText(model?mode+' · '+model:mode);
+      await expect(row.locator('.provider-label .method-tag')).toHaveText(mode);
+      const caption=row.locator(detail?'.provider-label small':'.measured-configuration');
+      if(model) await expect(caption).toHaveText(model);
+      else await expect(caption).toHaveCount(0);
     }
   }
 });
@@ -905,4 +913,26 @@ test('overview and benchmark share an aligned details arrow, separate from the p
   }
   expect(Math.abs(arrows[0][0]-arrows[1][0])).toBeLessThan(2);
   expect(arrows[0][1]).toBe(arrows[1][1]);
+});
+
+
+test('method tags accompany configuration choices, history and chart selectors',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  await open(page,'/?track=webfetch-api',language);
+  for(const detail of [false,true]){
+    if(detail)await page.locator('.benchmark-navigation button').nth(1).click();
+    const local=language==='zh'?'本地':'Local';
+    const row=page.locator('tbody tr').filter({hasText:'Firecrawl Local'});
+    await expect(row.locator('.method-tag')).toHaveText(local);
+    await expect(page.locator('.radar-legend label').filter({hasText:'Firecrawl Local'}).locator('.method-tag')).toHaveText(local);
+    await row.locator('.method-open').click();
+    await expect(page.getByRole('dialog').locator('li .method-tag').first()).toHaveText(local);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('a stale track response during a release recovers without mixing editions',async({page},testInfo)=>{
+  await page.route('**/results/tracks/webextract.json*',route=>route.fulfill({json:{release:'stale'}}),{times:1});
+  await open(page,'/?track=webextract',testInfo.project.metadata.language);
+  await expect(page.locator('tbody tr').first()).toBeVisible();
 });

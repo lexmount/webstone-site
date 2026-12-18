@@ -59,6 +59,7 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
   const metrics = columns.filter(({benchmark}) => rankableMetric(benchmark??{})).map(({info,metric,benchmark}) => ({...metric,comparisonMode:benchmark?.comparisonMode ?? metric.comparisonMode,id:`${info.id}:${metric.id}`,label:info.name.replace(/^LexBench /,'')}));
   const providers: Provider[] = rows.map(row => ({
     id:row.id,name:row.name,description:'',mode:'',passed:null,
+    tags:[...new Set(Object.values(row.results).flatMap(cell=>cell.provider.tags ?? []))],
     scores:Object.fromEntries(columns.map(column => [`${column.info.id}:${column.metric.id}`,row.results[column.info.id]?.provider.scores[column.metric.id] ?? null])),
   }));
   const first = columns.find(column => column.benchmark)?.benchmark;

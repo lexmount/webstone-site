@@ -1,3 +1,4 @@
+import { methodTags, tagsForMethod } from "../web/lib/method-tags.mjs";
 import { readFile, readdir, mkdir, writeFile, lstat, copyFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -97,6 +98,11 @@ export function validateCatalog(catalog) {
     if (![method.id, method.productId, method.name].every(value => typeof value === "string" && value.trim()) ||
       !Array.isArray(method.providerIds) || !method.providerIds.length || method.providerIds.some(id => typeof id !== "string" || !Object.hasOwn(catalog.providerUrls, id))) throw new Error("Invalid global method identity");
     if (Object.hasOwn(catalog.providerUrls, method.id) && !method.providerIds.includes(method.id)) throw new Error("Method ID collides with another participant");
+    if (method.tags !== undefined) {
+      if (!Array.isArray(method.tags) || method.tags.some(tag => typeof tag !== "string") ||
+          new Set(method.tags).size !== method.tags.length) throw new Error("Invalid method tags");
+      tagsForMethod("", method.tags);
+    }
     methodMembers.push(...method.providerIds);
   }
   if (new Set(methodMembers).size !== methodMembers.length) throw new Error("Ambiguous global method identity");
@@ -315,24 +321,12 @@ export function validateInstances(benchmark,catalog) {
 
 // Mode also records settings such as layout and solver choice. Only a declared
 // deployment is evidence of a conflict. Other settings never establish identity.
-function deploymentMode(mode) {
-  const parts = mode.normalize("NFKC").toLowerCase().split(/[/·|]/)
-    .map(part=>part.trim().replace(/[\s_-]+/g," "));
-  const hosted = parts.some(label=>["hosted api","hosted","search api","remote","远程"].includes(label));
-  const local = parts.some(label=>["local","本地"].includes(label));
-  if (hosted && local) throw new Error("Contradictory deployment labels: "+mode);
-  if (hosted) return "hosted";
-  if (local) return "local";
-  // Older editions use Open source alone for the self-run implementation.
-  return parts.some(label=>["open source","oss"].includes(label)) ? "local" : null;
-}
-
 export function validateDeployments(reports,catalog) {
-  const products = new Map(catalog.methods.flatMap(method=>method.providerIds.map(id=>[id,method.productId])));
+  const methods = new Map(catalog.methods.flatMap(method=>method.providerIds.map(id=>[id,method])));
   const modes = new Map();
   for (const report of reports) for (const provider of report.benchmarks[0].providers) {
-    const id = products.get(provider.id);
-    const mode = deploymentMode(provider.mode);
+    const {productId:id, tags} = methods.get(provider.id);
+    const mode = tagsForMethod(provider.mode, tags).find(tag => methodTags[tag].group === "deployment");
     if (!mode) continue;
     if (modes.has(id) && modes.get(id)!==mode) throw new Error("Conflicting deployments for product: "+id);
     modes.set(id,mode);

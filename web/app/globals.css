@@ -673,7 +673,7 @@ html:not([data-results]) [data-home-preview] > .loading-panel { display: none; }
   font-variant-numeric: tabular-nums;
 }
 .bar-key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 12px; }
-.bar-key span { display: inline-flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.bar-key > span { display: inline-flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
 .bar-key i { width: 11px; height: 11px; flex: none; border-radius: 3px; }
 .quality-comparison section { border-top: 1px solid #e2ebe6; padding: 12px 0; }
 .quality-comparison h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; color: #214737; overflow-wrap: anywhere; }
@@ -739,7 +739,7 @@ html:not([data-results]) [data-home-preview] > .loading-panel { display: none; }
 .chart-switch span { font-size: 12px; color: #50675a; }
 .results-controls:empty { display: none; }
 @media (max-width: 760px) {
-  .overview-leaderboard .table-scroll { --data-column-width: 164px; }
+  .overview-leaderboard .table-scroll { --data-column-width: clamp(120px, calc(100vw - var(--provider-width) - var(--rank-width) - 40px), 164px); }
 }
 
 /* Reserve sidebar space for navigation; auxiliary links open above the footer. */
@@ -820,3 +820,13 @@ html:not([data-results]) [data-home-preview] > .loading-panel { display: none; }
 .stat-track { width:32%; height:7px; border-radius:4px; background:#edf3ef; }
 .stat-track i { display:block; height:100%; border-radius:inherit; background:#168164; }
 .dataset-stats section a { margin-top:10px; text-decoration:underline; text-underline-offset:3px; }
+
+.method-title { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; }
+.method-tag {
+  display: inline-block; padding: 1px 5px; border-radius: 4px;
+  color: #436052; background: #edf1ef; font-size: 10px; line-height: 1.4;
+  font-weight: 550; vertical-align: middle; white-space: nowrap;
+}
+.method-tag[data-tag="api"] { color: #116447; background: #e5f5ee; }
+.method-tag[data-tag="local"] { color: #365890; background: #eaf0fc; }
+:not(.method-title) > .method-tag { margin-inline-start: 5px; }
