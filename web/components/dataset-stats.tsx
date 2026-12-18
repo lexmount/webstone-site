@@ -10,6 +10,7 @@ export default function DatasetStats({benchmark, edition, version, t}: Props) {
   const [open,setOpen] = useState(false);
   const reported = benchmark.comparisonMode === "reported";
   const pages = benchmark.metricSamples?.pageAllCorrect?.sampleCount;
+  const hasPages = pages !== null && pages !== undefined;
   const label = reported ? "Tasks in the report" : "Samples";
   return <>
     <button type="button" className="stats-open" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
@@ -19,8 +20,8 @@ export default function DatasetStats({benchmark, edition, version, t}: Props) {
       closeLabel={t("Close statistics")} onClose={()=>setOpen(false)}>
       <p>{benchmark.name} · {version}</p>
         <dl>
-          <div><dt>{t(pages ? "Queries" : label)}</dt><dd data-count={benchmark.taskCount ?? "unknown"}>{benchmark.taskCount?.toLocaleString() ?? t("Not disclosed in the source")}</dd></div>
-          {pages != null && <div><dt>{t("Pages")}</dt><dd>{pages}</dd></div>}
+          <div><dt>{t(hasPages ? "Queries" : label)}</dt><dd data-count={benchmark.taskCount ?? "unknown"}>{benchmark.taskCount?.toLocaleString() ?? t("Not disclosed in the source")}</dd></div>
+          {hasPages && <div><dt>{t("Pages")}</dt><dd>{pages}</dd></div>}
           <div><dt>{t("Methods")}</dt><dd>{benchmark.providerCount}</dd></div>
         </dl>
         {reported && <p>{t("Task sets and scoring rules vary by source.")}</p>}

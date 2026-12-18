@@ -1,0 +1,474 @@
+{
+  "bu-bench-v1-v2.0.0": {
+    "benchmark": "bu-bench-v1",
+    "taskCount": 100,
+    "groups": [
+      {
+        "title": "Lexmount Browser Agent v1.5 · tasks",
+        "rows": [
+          ["Evaluable", 92],
+          ["Not evaluable", 8]
+        ],
+        "total": 100,
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    ]
+  },
+  "bu-bench-v2-1-v1.0.0": {
+    "benchmark": "bu-bench-v2-1",
+    "taskCount": 200,
+    "groups": [
+      {
+        "title": "Lexmount Browser Agent v1.5 · rubric points",
+        "rows": [
+          ["Evaluable", 16551],
+          ["Not evaluable", 3449]
+        ],
+        "total": 20000,
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    ]
+  },
+  "lexbench-headless-372-v1": {
+    "benchmark": "lexbench-headless-372",
+    "taskCount": 372,
+    "groups": [
+      {
+        "title": "Baseline coverage",
+        "rows": [
+          ["Directly tested", 1],
+          ["Inherited failures", 371]
+        ],
+        "total": 372,
+        "source": "https://yours.lexmount.cn/artifact-site/s/gdwtSGOel0va"
+      }
+    ]
+  },
+  "lexbench-headless-372-v2.0.0": {
+    "benchmark": "lexbench-headless-372",
+    "taskCount": 372,
+    "groups": [
+      {
+        "title": "Separate resource experiment",
+        "rows": [
+          ["Tasks", 557],
+          ["Common passes", 209],
+          ["Measured calls", 1045]
+        ],
+        "source": "https://yours.lexmount.cn/artifact-site/s/gdwtSGOel0va"
+      }
+    ]
+  },
+  "lexbench-swde-v1": {
+    "benchmark": "lexbench-swde",
+    "taskCount": 800,
+    "groups": [
+      {
+        "title": "Pages by domain",
+        "rows": [
+          ["Automobiles", 100],
+          ["Books", 100],
+          ["Cameras", 100],
+          ["Jobs", 100],
+          ["Movies", 100],
+          ["NBA players", 100],
+          ["Restaurants", 100],
+          ["Universities", 100]
+        ],
+        "total": 800,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-SWDE"
+      },
+      {
+        "title": "Full-page scoring",
+        "rows": [
+          ["Eligible pages", 740],
+          ["Incomplete references", 60]
+        ],
+        "total": 800,
+        "source": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX"
+      }
+    ]
+  },
+  "lexbench-swde-v1.0.1": {
+    "benchmark": "lexbench-swde",
+    "taskCount": 800,
+    "groups": [
+      {
+        "title": "Pages by domain",
+        "rows": [
+          ["Automobiles", 100],
+          ["Books", 100],
+          ["Cameras", 100],
+          ["Jobs", 100],
+          ["Movies", 100],
+          ["NBA players", 100],
+          ["Restaurants", 100],
+          ["Universities", 100]
+        ],
+        "total": 800,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-SWDE"
+      },
+      {
+        "title": "Full-page scoring",
+        "rows": [
+          ["Eligible pages", 740],
+          ["Incomplete references", 60]
+        ],
+        "total": 800,
+        "source": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX"
+      }
+    ]
+  },
+  "lexbench-web-extract-v1.0.0": {
+    "benchmark": "lexbench-web-extract",
+    "taskCount": 811,
+    "groups": [
+      {
+        "title": "Queries per page",
+        "rows": [
+          ["1", 123],
+          ["2", 263],
+          ["3", 35],
+          ["4", 9],
+          ["5", 3],
+          ["6", 1]
+        ],
+        "total": 434,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract/blob/fef78a3900ad96eda8f25f8c482c41fed08dee79/data/live-reassessment-stable.jsonl"
+      }
+    ]
+  },
+  "lexbench-websearch-v1": {
+    "benchmark": "lexbench-websearch",
+    "taskCount": 149,
+    "groups": [
+      {
+        "title": "Reference set · query language",
+        "rows": [
+          ["English", 99],
+          ["Chinese", 42],
+          ["Other languages", 8]
+        ],
+        "total": 149,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Search/blob/404ba7204c4a39f7fb588550a9dacdd6f607b3d7/data/scenarios-v2.jsonl"
+      }
+    ]
+  },
+  "lexbench-websearch-v2": {
+    "benchmark": "lexbench-websearch",
+    "taskCount": 149,
+    "groups": [
+      {
+        "title": "Reference set · query language",
+        "rows": [
+          ["English", 99],
+          ["Chinese", 42],
+          ["Other languages", 8]
+        ],
+        "total": 149,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Search/blob/404ba7204c4a39f7fb588550a9dacdd6f607b3d7/data/scenarios-v2.jsonl"
+      }
+    ]
+  },
+  "lexbench-websearch-answers-v1": {
+    "benchmark": "lexbench-websearch-answers",
+    "taskCount": 149,
+    "groups": [
+      {
+        "title": "Reference set · query language",
+        "rows": [
+          ["English", 99],
+          ["Chinese", 42],
+          ["Other languages", 8]
+        ],
+        "total": 149,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Search/blob/404ba7204c4a39f7fb588550a9dacdd6f607b3d7/data/scenarios-v2.jsonl"
+      }
+    ]
+  },
+  "lexbench-websearch-excerpts-v1": {
+    "benchmark": "lexbench-websearch-excerpts",
+    "taskCount": 149,
+    "groups": [
+      {
+        "title": "Reference set · query language",
+        "rows": [
+          ["English", 99],
+          ["Chinese", 42],
+          ["Other languages", 8]
+        ],
+        "total": 149,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Search/blob/404ba7204c4a39f7fb588550a9dacdd6f607b3d7/data/scenarios-v2.jsonl"
+      }
+    ]
+  },
+  "lexbench-zyte-product-extraction-v1": {
+    "benchmark": "lexbench-zyte-product-extraction",
+    "taskCount": 140,
+    "groups": [
+      {
+        "title": "Original stock labels",
+        "rows": [
+          ["In stock", 131],
+          ["Out of stock", 9]
+        ],
+        "total": 140,
+        "source": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX"
+      },
+      {
+        "title": "Original fields present · groups overlap",
+        "rows": [
+          ["Price", 134],
+          ["SKU", 135]
+        ],
+        "total": 140,
+        "source": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX",
+        "overlap": true
+      }
+    ]
+  },
+  "lexbench-zyte-product-extraction-v1.0.1": {
+    "benchmark": "lexbench-zyte-product-extraction",
+    "taskCount": 140,
+    "groups": [
+      {
+        "title": "Original stock labels",
+        "rows": [
+          ["In stock", 131],
+          ["Out of stock", 9]
+        ],
+        "total": 140,
+        "source": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX"
+      },
+      {
+        "title": "Original fields present · groups overlap",
+        "rows": [
+          ["Price", 134],
+          ["SKU", 135]
+        ],
+        "total": 140,
+        "source": "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX",
+        "overlap": true
+      }
+    ]
+  },
+  "odysseys-v1-v1.0.0": {
+    "benchmark": "odysseys-v1",
+    "taskCount": 200,
+    "groups": [
+      {
+        "title": "Lexmount Browser Agent v1.5 · rubrics",
+        "rows": [
+          ["Evaluable", 1122],
+          ["Not evaluable", 103]
+        ],
+        "total": 1225,
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    ]
+  },
+  "online-mind2web-v1.1.0": {
+    "benchmark": "online-mind2web",
+    "taskCount": 300,
+    "groups": [
+      {
+        "title": "Lexmount Browser Agent v1.5 · tasks",
+        "rows": [
+          ["Evaluable", 283],
+          ["Not evaluable", 17]
+        ],
+        "total": 300,
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    ]
+  },
+  "osworld-v1.1.0": {
+    "benchmark": "osworld",
+    "taskCount": 75,
+    "groups": [
+      {
+        "title": "Lexmount Browser Agent v1.5 · tasks",
+        "rows": [
+          ["Evaluable", 69],
+          ["Not evaluable", 6]
+        ],
+        "total": 75,
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    ]
+  },
+  "simpleqa-verified-v2": {
+    "benchmark": "simpleqa-verified",
+    "taskCount": 773,
+    "groups": [
+      {
+        "title": "Collected questions",
+        "rows": [
+          ["Scored", 773],
+          ["Excluded from scoring", 58]
+        ],
+        "total": 831,
+        "source": "https://yours.lexmount.cn/artifact-site/s/XEDGrWHPjAbu"
+      }
+    ]
+  },
+  "simpleqa-verified-v3.0.0": {
+    "benchmark": "simpleqa-verified",
+    "taskCount": 831,
+    "groups": [
+      {
+        "title": "Reference set · answer type",
+        "rows": [
+          ["Date", 171],
+          ["Person", 162],
+          ["Number", 155],
+          ["Place", 128],
+          ["Other", 215]
+        ],
+        "total": 831,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-SimpleQA-Verified/blob/4d8b35c94de4aba6d918b80130269c5bd00eb19e/data/factual-v1.jsonl"
+      }
+    ]
+  },
+  "simpleqa-verified-answers-v1": {
+    "benchmark": "simpleqa-verified-answers",
+    "taskCount": 773,
+    "groups": [
+      {
+        "title": "Collected questions",
+        "rows": [
+          ["Scored", 773],
+          ["Excluded from scoring", 58]
+        ],
+        "total": 831,
+        "source": "https://yours.lexmount.cn/artifact-site/s/XEDGrWHPjAbu"
+      }
+    ]
+  },
+  "simpleqa-verified-answers-v2.0.0": {
+    "benchmark": "simpleqa-verified-answers",
+    "taskCount": 831,
+    "groups": [
+      {
+        "title": "Reference set · answer type",
+        "rows": [
+          ["Date", 171],
+          ["Person", 162],
+          ["Number", 155],
+          ["Place", 128],
+          ["Other", 215]
+        ],
+        "total": 831,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-SimpleQA-Verified/blob/4d8b35c94de4aba6d918b80130269c5bd00eb19e/data/factual-v1.jsonl"
+      }
+    ]
+  },
+  "simpleqa-verified-excerpts-v1": {
+    "benchmark": "simpleqa-verified-excerpts",
+    "taskCount": 773,
+    "groups": [
+      {
+        "title": "Collected questions",
+        "rows": [
+          ["Scored", 773],
+          ["Excluded from scoring", 58]
+        ],
+        "total": 831,
+        "source": "https://yours.lexmount.cn/artifact-site/s/XEDGrWHPjAbu"
+      }
+    ]
+  },
+  "simpleqa-verified-excerpts-v2.0.0": {
+    "benchmark": "simpleqa-verified-excerpts",
+    "taskCount": 831,
+    "groups": [
+      {
+        "title": "Reference set · answer type",
+        "rows": [
+          ["Date", 171],
+          ["Person", 162],
+          ["Number", 155],
+          ["Place", 128],
+          ["Other", 215]
+        ],
+        "total": 831,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-SimpleQA-Verified/blob/4d8b35c94de4aba6d918b80130269c5bd00eb19e/data/factual-v1.jsonl"
+      }
+    ]
+  },
+  "webarena-verified-v1": {
+    "benchmark": "webarena-verified",
+    "taskCount": 812,
+    "groups": [
+      {
+        "title": "Reference set · tasks by site",
+        "rows": [
+          ["Shopping", 187],
+          ["Shop administration", 182],
+          ["GitLab", 180],
+          ["Maps", 109],
+          ["Reddit", 106],
+          ["Multiple sites", 48]
+        ],
+        "total": 812,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-WebArena-Replay/blob/faf5829a38b16f7e59d454e3226d594f878923f6/data/full-812-v1.jsonl"
+      }
+    ]
+  },
+  "webarena-verified-v1.1.0": {
+    "benchmark": "webarena-verified",
+    "taskCount": 812,
+    "groups": [
+      {
+        "title": "Reference set · tasks by site",
+        "rows": [
+          ["Shopping", 187],
+          ["Shop administration", 182],
+          ["GitLab", 180],
+          ["Maps", 109],
+          ["Reddit", 106],
+          ["Multiple sites", 48]
+        ],
+        "total": 812,
+        "source": "https://huggingface.co/datasets/Lexmount/LexBench-WebArena-Replay/blob/faf5829a38b16f7e59d454e3226d594f878923f6/data/full-812-v1.jsonl"
+      }
+    ]
+  },
+  "webvoyager-v1.0.0": {
+    "benchmark": "webvoyager",
+    "taskCount": 512,
+    "groups": [
+      {
+        "title": "Report scope",
+        "rows": [
+          ["Websites", 13],
+          ["Tasks", 512]
+        ],
+        "source": "https://yours.lexmount.cn/artifact-site/s/m7XSPPvew0gv"
+      }
+    ]
+  },
+  "webvoyager-v1.1.0": {
+    "benchmark": "webvoyager",
+    "taskCount": 512,
+    "groups": [
+      {
+        "title": "Report scope",
+        "rows": [
+          ["Websites", 13],
+          ["Tasks", 512]
+        ],
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      },
+      {
+        "title": "Lexmount Browser Agent v1.5 · tasks",
+        "rows": [
+          ["Evaluable", 494],
+          ["Not evaluable", 18]
+        ],
+        "total": 512,
+        "source": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    ]
+  }
+}

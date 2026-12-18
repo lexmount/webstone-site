@@ -298,8 +298,6 @@ export default function Dashboard({home}: {home?: HomeData}) {
     if (showHome && home) return <Home catalog={home.catalog} snapshots={home.reports} t={t} language={language}/>;
     if (!entries || !catalog) return null;
     if (!overviewTrack && !selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
-    const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
-      decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
     return <>
           <div className="results-controls">
             {(overviewTrack || details?.outputLayer) && <LayerControl benchmarks={overviewTrack ? track?.benchmarks ?? [] : siblings} layer={details?.outputLayer ?? overviewLayer} t={t}
@@ -322,11 +320,21 @@ export default function Dashboard({home}: {home?: HomeData}) {
             {snapshot?.release && <span className="result-published">{t("Released")} <time dateTime={snapshot.release.date}>{snapshot.release.date}</time></span>}
           </div>
 
-          {overviewTrack ? <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots}
-            trackId={overviewTrack} layer={overviewLayer} t={t}/> : !benchmark || !metric ? <div className="empty-state">
+          {renderTable()}
+        </>;
+  }
+
+  function renderTable() {
+    if (!catalog) return null;
+    if (overviewTrack) return <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots}
+            trackId={overviewTrack} layer={overviewLayer} t={t}/>;
+    if (!benchmark || !metric) return <div className="empty-state">
             <h2>{t(versions.length > 0 ? "No results for this version" : "No results for this benchmark")}</h2>
             {versions.length > 0 && <button className="text-button" onClick={() => chooseVersion(versions.at(-1)!)}>{t("View latest version")}<ArrowRight size={14} /></button>}
-          </div> : <>
+          </div>;
+    const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
+      decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
+    return <>
             <ResultsTable caption={`${t(benchmark.name)} ${t(benchmark.comparisonMode === "reported" || benchmark.rankable === false ? "Published results" : "Leaderboard")}`} rows={benchmark.providers} columns={tableColumns()} sortId={`metric:${metric.id}`} direction={direction}
               identity={`${selection.benchmark}:${selection.version}`} t={t} onSort={(id,next)=>{setDirection(next);setSelection(current=>({...current,metric:id.slice('metric:'.length)}));}}
               summary={<>{benchmark.providerCount} {t("methods")}{benchmark.comparisonMode === "reported" && <> · {t("Source-reported protocols")}</>}{benchmark.comparisonMode !== "reported" && benchmark.taskCount !== null && <> · {benchmark.taskCount.toLocaleString()} {t("cases")}</>}
@@ -353,8 +361,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
             />
             <Insights key={`${benchmark.id}-${selection.version}`} benchmark={benchmark} t={t} />
             <MethodDetails resultId={snapshot?.id} provider={selectedProvider} benchmark={benchmark} catalog={catalog} snapshots={snapshots} t={t} onClose={() => setSelectedProvider(null)} />
-          </>}
-        </>;
+    </>;
   }
 
   const groupLabel = track && tracks.some(other=>other.id!==track.id && other.name===track.name)

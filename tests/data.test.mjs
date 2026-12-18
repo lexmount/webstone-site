@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseFingerprint, prepareData, discoverResults, parseReportFile, validateSnapshot, validateCatalog, validateEvaluationSources } from "../scripts/prepare-data.mjs";
+import { validateDatasetProfiles, releaseFingerprint, prepareData, discoverResults, parseReportFile, validateSnapshot, validateCatalog, validateEvaluationSources } from "../scripts/prepare-data.mjs";
 
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url), "utf8"));
 const files = await discoverResults(fileURLToPath(new URL("../results/", import.meta.url)), catalog);
@@ -430,7 +430,7 @@ test("navigation groups reject orphaned or duplicate placements and premature pu
 test("static brand changes update the release while generated delivery files do not", async () => {
   const folder = await mkdtemp(path.join(tmpdir(), "webstone-assets-"));
   try {
-    for (const file of ["web/app/page.tsx", "web/components/card.tsx", "web/lib/labels.ts", "web/public/brand/webstone.png", "benchmarks/catalog.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) {
+    for (const file of ["web/app/page.tsx", "web/components/card.tsx", "web/lib/labels.ts", "web/public/brand/webstone.png", "benchmarks/catalog.json", "benchmarks/dataset-profiles.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) {
       await mkdir(path.dirname(path.join(folder, file)), { recursive: true });
       await writeFile(path.join(folder, file), "initial content");
     }
@@ -689,4 +689,16 @@ test("a new definition cannot relegate average time or cost to More metrics", ()
     def.keyMetricIds=[def.primaryMetric,"measurement"];
     assert.doesNotThrow(()=>validateCatalog(draft));
   }
+});
+
+test("dataset statistics reject mismatched editions, unsafe sources and inconsistent counts", () => {
+  const profiles = JSON.parse(readFileSync(new URL("../benchmarks/dataset-profiles.json", import.meta.url)));
+  const [edition,profile] = Object.entries(profiles)[0];
+  const group = profile.groups[0];
+  const check = changes => validateDatasetProfiles({[edition]: {...profile,...changes}}, files);
+  assert.throws(() => check({benchmark:"unrelated"}), /edition/);
+  assert.throws(() => check({taskCount:profile.taskCount+1}), /edition/);
+  assert.throws(() => check({groups:[{...group, source:"javascript:void(0)"}]}), /group/);
+  assert.throws(() => check({groups:[{...group, total:group.total+1}]}), /total/);
+  assert.throws(() => check({groups:[{...group, rows:[["A",-1]]}]}), /count/);
 });
