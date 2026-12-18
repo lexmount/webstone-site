@@ -295,6 +295,19 @@ test("official-site paths cannot establish a separate browser project", () => {
   assert.throws(() => checkResultChange(catalog, updated, [{ ...addition(2), content: JSON.stringify(candidate) }], published), /one configuration per browser/i);
 });
 
+test("reviewed local and hosted products share one browser project cohort limit", () => {
+  const candidate = report(2).benchmarks[0];
+  candidate.providers = candidate.providers.map(provider => provider.id === 'kitesurf'
+    ? { ...provider, id: 'kitesurf-local', mode: 'Local' } : provider);
+  assert.doesNotThrow(() => validateBrowserCohort(catalog, candidate));
+  candidate.providers.push({ ...candidate.providers.find(provider => provider.id === 'kitesurf-local'), id: 'kitesurf' });
+  assert.throws(() => validateBrowserCohort(catalog, candidate), /one configuration per browser/);
+  candidate.providers.pop();
+  const wrong = structuredClone(catalog);
+  wrong.methods.find(method => method.id === 'kitesurf-local').browserProjectId = 'moli';
+  assert.throws(() => validateBrowserCohort(wrong, candidate), /identity must match/);
+});
+
 test("a result submission cannot register its own browser project identity", () => {
   const updated = structuredClone(catalog);
   updated.providerUrls['unreviewed-browser'] = 'https://example.com/browser';

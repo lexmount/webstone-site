@@ -130,7 +130,7 @@ export function validateBrowserCohort(catalog, benchmark) {
   for (const provider of benchmark.providers) {
     const project=identities.get(browserProjectKey(catalog.providerUrls[provider.id]));
     const method=catalog.methods.find(item=>item.providerIds.includes(provider.id));
-    if (method?.productId!==project) throw new Error("Browser product identity must match the registered project.");
+    if ((method?.browserProjectId ?? method?.productId)!==project) throw new Error("Browser product identity must match the registered project.");
   }
 }
 
