@@ -19,6 +19,30 @@ const report = version => {
 const addition = version => ({ path: `results/lexbench-webfetch/lexbench-webfetch-${versionName(version)}-report.json`, status: "A", mode: "100644", content: JSON.stringify(report(version)) });
 const checkResultChange = (before, after, changes, paths, prior = new Map([[published[0], original]])) => checkResultChangeRaw(before, after, changes, paths, prior);
 
+test("only a previously reviewed exact protocol transition can skip result majors", () => {
+  const before = structuredClone(catalog);
+  const info = before.benchmarks.find(item => item.id === "lexbench-webfetch");
+  info.releaseTransitions = [{ previous: "v1.0.0", version: "v5.0.0", kind: "protocol", reason: "Match the requested dataset edition." }];
+  const candidate = report("v5.0.0");
+  candidate.release.kind = "protocol";
+  const change = { ...addition("v5.0.0"), content: JSON.stringify(candidate) };
+  assert.deepEqual(checkResultChange(before, before, [change], published), { reports: 1 });
+  const unapproved = structuredClone(before);
+  delete unapproved.benchmarks.find(item => item.id === info.id).releaseTransitions;
+  assert.throws(() => checkResultChange(unapproved, unapproved, [change], published), /Expected.*v2.0.0/);
+  assert.throws(() => checkResultChange(unapproved, before, [change], published), /separate pull request/);
+  for (const kind of ["results", "metadata"]) {
+    const invalid = structuredClone(candidate);
+    invalid.release.kind = kind;
+    assert.throws(() => checkResultChange(before, before, [{ ...change, content: JSON.stringify(invalid) }], published), /Expected/);
+  }
+  for (const previous of ["v2.0.0", "v1.1.0"]) {
+    const invalid = structuredClone(before);
+    invalid.benchmarks.find(item => item.id === info.id).releaseTransitions[0].previous = previous;
+    assert.throws(() => checkResultChange(invalid, invalid, [change], published), /Expected/);
+  }
+});
+
 test("result submissions add the next version without changing definitions or history", () => {
   assert.deepEqual(checkResultChange(catalog, catalog, [addition(2)], published), { reports: 1 });
   assert.deepEqual(checkResultChange(catalog, catalog, [{ path: "README.md", status: "M" }], published), { reports: 0 });
