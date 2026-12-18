@@ -408,5 +408,165 @@
         "publisher": "xlangai (Hugging Face)"
       }
     }
+  },
+  "publicDisplay": {
+    "identities": {
+      "lexmount-extract": {
+        "providerSha256": "5ee26322d94802cee6299712e3503abd250efbf459adaeb8c41d9814bb951090",
+        "name": "Lexmount Web Extract"
+      }
+    },
+    "editions": {
+      "bu-bench-v1-v2.0.0": {
+        "lexmount-browser-agent": {
+          "descriptionSha256": "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52",
+          "en": "Browser agent evaluated on the published task set.",
+          "zh": "浏览器智能体在所列任务集上的评测结果。"
+        }
+      },
+      "bu-bench-v2-1-v1.0.0": {
+        "lexmount-browser-agent": {
+          "descriptionSha256": "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52",
+          "en": "Browser agent evaluated on the published task set.",
+          "zh": "浏览器智能体在所列任务集上的评测结果。"
+        }
+      },
+      "lexbench-captcha-access-v1.0.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-access-v1.1.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-risk-v1.0.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-risk-v1.1.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-services-v1.0.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-services-v1.1.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-text-v1.0.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-captcha-text-v1.1.0": {
+        "lexmount-light": {
+          "descriptionSha256": "2ddf70499b5bb19b974812bb0ef6cd3988c4e12b8f157cd08ed925551dcef112",
+          "en": "Lexmount Light with a fresh session for each attempt.",
+          "zh": "Lexmount Light 每次尝试均使用新会话。"
+        },
+        "lexmount-normal": {
+          "descriptionSha256": "8a8c5e03e76acc9f2f6704ed01626740f9c9a7eb56f58b4596a2706096cc3265",
+          "en": "Lexmount Normal with a fresh session for each attempt.",
+          "zh": "Lexmount Normal 每次尝试均使用新会话。"
+        }
+      },
+      "lexbench-web-extract-v1.0.0": {
+        "lexmount-extract": {
+          "descriptionSha256": "0886af2d65d832c4b54e6439b245b6c2607a64335a38dc4763450dc0dddb8bc1",
+          "en": "Hosted JSON extraction. Concurrency 4.",
+          "zh": "托管 JSON 提取，并发 4。",
+          "note": {
+            "sha256": "eed3bce275b25d5977890cf40e7a78e5389c40ee568fb70a19d9997bafaffe00",
+            "en": "Lexmount uses the complete 2026-12-15 run. Codex retains 762 earlier attempts and 49 replacements from 2026-12-10. Five answers failed the prior source check despite matching the expected content. No additional independent review was performed.",
+            "zh": "Lexmount 使用 2026 年 12 月 15 日的完整结果。Codex 沿用 762 条早期记录和 12 月 10 日的 49 条补测记录。此前有 5 条回答内容正确，但来源核验未通过。本次未新增独立复核。"
+          }
+        }
+      },
+      "odysseys-v1-v1.0.0": {
+        "lexmount-browser-agent": {
+          "descriptionSha256": "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52",
+          "en": "Browser agent evaluated on the published task set.",
+          "zh": "浏览器智能体在所列任务集上的评测结果。"
+        }
+      },
+      "online-mind2web-v1.1.0": {
+        "lexmount-browser-agent": {
+          "descriptionSha256": "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52",
+          "en": "Browser agent evaluated on the published task set.",
+          "zh": "浏览器智能体在所列任务集上的评测结果。"
+        }
+      },
+      "osworld-v1.1.0": {
+        "lexmount-browser-agent": {
+          "descriptionSha256": "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52",
+          "en": "Browser agent evaluated on the published task set.",
+          "zh": "浏览器智能体在所列任务集上的评测结果。"
+        }
+      },
+      "webvoyager-v1.1.0": {
+        "lexmount-browser-agent": {
+          "descriptionSha256": "29dc52af878196ff64fc199f2dac26cb049373f7fe657727628d91e8154f3e52",
+          "en": "Browser agent evaluated on the published task set.",
+          "zh": "浏览器智能体在所列任务集上的评测结果。"
+        }
+      }
+    }
   }
 }

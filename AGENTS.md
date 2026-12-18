@@ -96,6 +96,7 @@ Serve a build with `python3 -m http.server 5173 --directory web/out`; never `nex
 
 ## Security
 
+- Treat every tracked file, including uploader notes, as public. Use approved product and feature names and stable public IDs throughout. Lexmount may be named. Keep internal aliases, deployment details, private routes, traces, personal data and credentials out of labels, IDs, examples, links and downloads. Preserve meaningful configuration differences. Hold submissions without a safe and accurate public description. Follow the [public disclosure review](docs/references/review-guidelines.md#public-disclosure-review).
 - No tokens, keys or credentials in code, data, documentation or commits. `.env*` files stay local. Navigation distinguishes the evaluation repository (`lexmount/webstone`), result submissions (`lexmount/webstone-site`) and Datasets. Star links point to `lexmount/webstone` and visibly identify GitHub.
 
 ## Result submissions

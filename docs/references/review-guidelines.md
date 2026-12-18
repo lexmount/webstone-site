@@ -72,3 +72,25 @@ required by CI after performing that review.
 Do not substitute a screenshot, HTTP 200, upload receipt or successful build for
 checking the affected behavior. Merging and publishing follow the authorization
 rules in AGENTS; review readiness alone grants neither permission.
+
+## Public disclosure review
+
+1. Compare new names, aliases, IDs, configuration and provenance with approved
+   public documentation. Check the entire proposed Git diff, including paths,
+   notes and fixtures. Use a private inventory for internal names. Keep actual
+   matches and the inventory outside the repository and CI logs.
+2. Inspect the static export in both languages and check what an anonymous
+   reader can download. Include HTML attributes, scripts, maps, images, the
+   catalog, individual versions, aggregate results and **every** track bundle.
+   Shared registries can carry one product into unrelated tracks. Check linked
+   reports and nested archives for private settings, raw errors, identifiers,
+   signed URLs and credentials. A successful link check proves only access.
+3. Check a public product name passes. A synthetic private alias present only in
+   a participant ID, a download or an unrelated track must stop publication.
+   Record the release fingerprint, inspected surfaces and unresolved count.
+   Give safe locations privately. Never test suspected credentials.
+4. If historical evidence is affected, notify the owner privately and coordinate
+   containment and a reviewed correction with the source publisher. Preserve the
+   original evidence under appropriate access controls. Do not silently rewrite
+   immutable results, merge participants or rely on changing a visible label.
+   Verify the deployed files and old links after an authorized correction.

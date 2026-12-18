@@ -7,6 +7,8 @@ description: Submit measured benchmark results to the Webstone leaderboard throu
 
 Use GitHub PRs in **lexmount/webstone-site**. Git, GitHub CLI and Node.js 22.13+ are sufficient. Do not require Python or Webstone. Never fabricate measurements or silently convert billing ranges into point costs.
 
+Before a public commit or upload, apply the [public disclosure review](../../../docs/references/review-guidelines.md#public-disclosure-review) in the site checkout to the proposed data, generated files and linked evidence. Stop on unresolved exposure. Never paste matched values into a PR.
+
 1. Inspect the supplied evidence, benchmark, dataset/scorer identities, actual populations, participant versions/configurations, latency and cost definitions. Missing measurements stay null. If no real evidence is provided, stop before creating a result; ask for it.
 2. Reuse a clean site checkout or clone `https://github.com/lexmount/webstone-site.git` into an isolated directory. Preserve existing user modifications. Verify `gh api user --jq .login`, fetch upstream main, and branch from that exact revision. An authentication error is different from a network/DNS error.
 3. Read the checkout's `AGENTS.md`, `docs/submitting-results.md`, `docs/result-versioning.md` and `benchmarks/catalog.json`. For a separately installed skill, these files belong to the site checkout, not the skill's installation directory. Inspect current result JSON for the selected benchmark as a schema example, never as invented measurements. Reusable definitions belong to the catalog; result data and provenance belong to the report.
