@@ -30,7 +30,7 @@ export type BenchmarkInfo = {
   searchGroup?: "scenarios" | "facts"; outputLayer?: "L1" | "L2" | "L3";
   definitions: Definition[];
 };
-export type MethodIdentity = { tags?: MethodTag[]; variantOf?: string; id: string; productId: string; name: string; providerIds: string[] };
+export type MethodIdentity = { tags?: MethodTag[]; variantOf?: string; browserProjectId?: string; id: string; productId: string; name: string; providerIds: string[] };
 export type Catalog = {
   productNames: Record<string,string>;
   methods: MethodIdentity[];

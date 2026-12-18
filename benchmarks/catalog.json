@@ -4189,6 +4189,7 @@
     },
     {
       "id": "kitesurf-local",
+      "browserProjectId": "kitesurf",
       "productId": "kitesurf-local",
       "name": "Kitesurf Local",
       "tags": ["local"],
