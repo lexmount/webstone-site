@@ -409,16 +409,20 @@ export function validateDatasetProfiles(profiles, files) {
   if (!record(profiles)) throw new Error("Invalid dataset profiles");
   for (const [edition, profile] of Object.entries(profiles)) {
     const b = results.get(edition);
-    if (!b || b.id !== profile.benchmark || b.taskCount !== profile.taskCount ||
+    if (!b || !record(profile) || b.id !== profile.benchmark || b.taskCount !== profile.taskCount ||
         !Array.isArray(profile.groups) || !profile.groups.length) throw new Error("Invalid dataset edition " + edition);
     const titles = new Set();
-    for (const {title, source, rows, total, overlap = false} of profile.groups) {
+    for (const group of profile.groups) {
+      if (!record(group)) throw new Error("Invalid dataset group " + edition);
+      const {title, source, rows, total, overlap = false} = group;
       if (!publicEvidenceUrl(source) || typeof title !== "string" || !title.trim() || titles.has(title) ||
           !Array.isArray(rows) || !rows.length || typeof overlap !== "boolean") throw new Error("Invalid dataset group " + edition);
       titles.add(title);
       const labels = new Set();
       let sum = 0;
-      for (const [label, n] of rows) {
+      for (const row of rows) {
+        if (!Array.isArray(row) || row.length !== 2) throw new Error("Invalid dataset count " + edition);
+        const [label, n] = row;
         if (typeof label !== "string" || !label.trim() || labels.has(label) || !Number.isSafeInteger(n) ||
             n < 0 || n > total) throw new Error("Invalid dataset count " + edition);
         labels.add(label);

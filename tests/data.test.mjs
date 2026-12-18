@@ -696,6 +696,11 @@ test("dataset statistics reject mismatched editions, unsafe sources and inconsis
   const [edition,profile] = Object.entries(profiles)[0];
   const group = profile.groups[0];
   const check = changes => validateDatasetProfiles({[edition]: {...profile,...changes}}, files);
+  assert.throws(() => validateDatasetProfiles({[edition]:null}, files), /edition/);
+  assert.throws(() => check({groups:[null]}), /group/);
+  for (const row of [null, {}, "A1", ["A"], ["A",group.total,1]]) {
+    assert.throws(() => check({groups:[{...group, rows:[row]}]}), /count/);
+  }
   assert.throws(() => check({benchmark:"unrelated"}), /edition/);
   assert.throws(() => check({taskCount:profile.taskCount+1}), /edition/);
   assert.throws(() => check({groups:[{...group, source:"javascript:void(0)"}]}), /group/);
