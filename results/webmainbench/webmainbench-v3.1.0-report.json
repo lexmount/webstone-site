@@ -4,7 +4,7 @@
   "datasetDifference": "The 545 frozen pages, references and scorer are unchanged from v3.0.0. The results correct how browsers received pages that redirect when the address changes.",
   "source": {
     "kind": "benchmark-results",
-    "url": "https://huggingface.co/datasets/Lexmount/LexBench-WebMainBench/tree/180b3cc6177df75ac9107ea8c76e3506ee96c5c9",
+    "url": "https://github.com/lexmount/webstone-site/pull/104",
     "title": "WebMainBench · Five local browsers on 545 frozen pages",
     "method": "Webstone f271861009660e8b1a293405f7d7cea4f51ccec2. All 2,725 results scored with the same evaluator. Kitesurf used offline CDP Fetch.fulfillRequest at the original URL and three isolated workers, one page per worker at a time, a 45-second deadline and one retry on failure. Final latency includes recovery after timeouts.",
     "scope": "545 new Kitesurf measurements and 2,180 saved measurements. No billing data collected.",
@@ -65,7 +65,7 @@
         "Kitesurf loaded all 545 pages offline at their original addresses. It returned Markdown for 531 pages and empty output for 14. One page in each of the other four runs uses a previously recorded correction for an unintended redirect. No independent content review was conducted.",
         "Timing includes conversion and failures. Each page contributes its final attempt, excluding earlier retries. The browsers ran in different batches, so timing reflects each setup."
       ],
-      "reportUrl": null,
+      "reportUrl": "https://github.com/lexmount/webstone-site/pull/104",
       "providers": [
         {
           "id": "moli-content-fixed",
