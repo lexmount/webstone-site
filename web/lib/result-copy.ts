@@ -29,6 +29,7 @@ const zyte: Copy = ["140 product pages, with six empty reference fields across s
 
 // Attempt counts and missing denominators apply only to the reported edition.
 const editionScopes: Record<string, Copy> = {
+  "lexbench-headless-372-v3.1.0": ["372 tasks, three attempts each, 2 CPU cores and 4 GiB per browser. Only three passes count. The retests cover launch settings, driver compatibility and timeouts.", "共 372 题，每款浏览器限用 2 核 CPU 和 4 GiB 内存。每题三次全过才算通过。复测覆盖启动设置、驱动兼容性和超时问题。"],
   "lexbench-headless-372-v3.0.0": ["372 tasks, three attempts per task. Each browser ran with 2 CPU cores and 4 GiB of memory.", "共 372 题，每题运行三次。每款浏览器限用 2 核 CPU 和 4 GiB 内存。"],
   "bu-bench-v1-v1.0.0": ["Published BU Bench v1 results use different attempt policies. Cook's 94% uses each task's best graded run, with up to nine runs; its first-run rate is 84%. Costs retain each source's billing basis.", "BU Bench v1 的公开结果采用不同尝试策略。Cook 的 94% 按每题最佳结果计算，最多运行九次；首次运行通过率为 84%。成本保留各来源的统计口径。"],
   "online-mind2web-v1.0.0": ["The linked report describes 300 Online-Mind2Web tasks. Participants use different judges; the 98.96% result has no disclosed numerator or scored denominator. Costs retain each source's billing basis.", "关联报告描述了 300 道 Online-Mind2Web 任务。各方案采用的裁判不同；98.96% 这一结果未披露通过数和评分分母。成本保留各来源的统计口径。"],
@@ -62,6 +63,7 @@ const scopes: Record<string, Copy> = {
   "lexbench-headless-372-v2.0.0": ["372 functional tasks. Resource statistics cover 1,045 calls across 209 common-pass tasks.", "功能评测包含 372 道任务，资源统计覆盖 209 道共同通过任务的 1,045 次调用。"],
   "webarena-verified-v1": replay,
   "webarena-verified-v1.1.0": replay,
+  "webarena-verified-v1.2.0": replay,
   "lexbench-web-extract-v1.0.0": ["811 queries on 434 live pages. A page passes when all its queries pass.", "434 个在线网页，共 811 道题。每页所有题均通过才算该页全对。"],
   "lexbench-swde-v1": swde,
   "lexbench-swde-v1.0.1": swde,

@@ -480,9 +480,9 @@ export function publicResults(catalog, files, { identities, editions }) {
     for (const [id, entry] of Object.entries(changes)) {
       const row = bench.providers.find(item => item.id === id);
       if (row && aliases.size === 0) {
-        const translated = copy => copy.en?.trim() && copy.zh?.trim() && report.translations.zh[copy.en] === copy.zh;
-        if (row.description !== entry.en || !translated(entry) ||
-            (entry.note && (!bench.notes.includes(entry.note.en) || !translated(entry.note))))
+        // Once sources use public identities, later reviewed wording is authoritative.
+        if (fingerprint(row.description) === entry.descriptionSha256 ||
+            (entry.note && bench.notes.some(note => fingerprint(note) === entry.note.sha256)))
           throw new Error("Public display source mismatch: " + resultId + "/" + id);
         continue;
       }

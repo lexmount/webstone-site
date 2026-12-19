@@ -749,6 +749,13 @@ test("public exports preserve every measured row and isolate deployment details"
   const serialized = JSON.stringify([registry, projected]);
   publicResults(registry, projected, displayRules);
   assert.equal(JSON.stringify([registry, projected]), serialized);
+  const edited = structuredClone(projected);
+  const report = edited.find(item => item.report.id === "lexbench-web-extract-v1.0.0").report;
+  const row = report.benchmarks[0].providers.find(item => item.id === "lexmount-extract");
+  row.description = "Hosted structured extraction.";
+  report.translations.zh[row.description] = "托管结构化提取。";
+  publicResults(registry, edited, displayRules);
+  assert.equal(row.description, "Hosted structured extraction.");
   for (const [index, {report}] of files.entries()) {
     const before = report.benchmarks[0];
     const after = projected[index].report.benchmarks[0];
@@ -795,7 +802,9 @@ test("display rules are edition-specific, preserve method tags and reject stale 
   assert.deepEqual(next.report.benchmarks[0].notes, ["This edition changed concurrency."]);
   assert.deepEqual(method.tags, ["api"]);
   assert.equal(method.id, "lexmount-extract");
-  for (const field of ["edition", "provider", "description", "note"]) {
+  const fields = ["edition", "provider"];
+  if (!catalog.productNames["lexmount-extract"]) fields.push("description", "note");
+  for (const field of fields) {
     const rules = structuredClone(displayRules);
     const changes = rules.editions["lexbench-web-extract-v1.0.0"];
     if (field === "edition") rules.editions.missing = changes;
