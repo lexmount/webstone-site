@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateDeployments, validateInstances, projectKey, validateCatalog, validateSnapshot, parseReportFile, publicEvidenceUrl } from "./prepare-data.mjs";
+import { publicResults, validateDeployments, validateInstances, projectKey, validateCatalog, validateSnapshot, parseReportFile, publicEvidenceUrl } from "./prepare-data.mjs";
 
 import { canonicalVersion, compareVersions, isSemanticVersion, nextVersion } from "../web/lib/result-version.mjs";
 
@@ -25,21 +25,13 @@ const retiredTokens = new Set([
 ]);
 const sha256 = text => createHash("sha256").update(text).digest("hex");
 
-function parsePublicJSON(raw, checkDisclosure = false, previousCatalog = "") {
-  // Until the sync lands, allow only the existing occurrences of exact catalog strings.
+function parsePublicJSON(raw, checkDisclosure = false) {
   const strings = /"(?:[^"\\]|\\.)*"/g;
-  const inherited = new Map();
-  for (const [token] of previousCatalog.matchAll(strings))
-    inherited.set(token, (inherited.get(token) ?? 0) + 1);
   // Inspect every string token, including values hidden by duplicate JSON keys.
   for (const [token] of raw.matchAll(strings)) {
     let value;
     try { value = JSON.parse(token); } catch { throw new Error("Invalid JSON string"); }
     rejectCredentials(value);
-    if (inherited.get(token)) {
-      inherited.set(token, inherited.get(token) - 1);
-      continue;
-    }
     if (checkDisclosure) {
       const tokens = value.normalize("NFKC").toLowerCase().match(/[a-z0-9]+/g) ?? [];
       if (tokens.some(word => retiredTokens.has(sha256(word))) ||
@@ -53,7 +45,8 @@ function parsePublicJSON(raw, checkDisclosure = false, previousCatalog = "") {
 
 function submissionChanges(changes) {
   const reports = changes.filter(change => change.path.startsWith("results/"));
-  if (reports.some(change => change.status !== "A")) throw new Error("Published reports are immutable. Add a new version; do not edit, delete or rename an existing report.");
+  if (reports.some(change => !["A", "M"].includes(change.status)))
+    throw new Error("Do not delete, rename or replace published report files.");
   if (reports.length > 20) throw new Error("Split submissions into at most 20 report files per pull request.");
   if (reports.length && changes.some(change => change.path !== "benchmarks/catalog.json" && !reportPattern.test(change.path))) throw new Error("Submit results separately from code, definitions and website changes; invalid result report paths are not allowed.");
   return reports;
@@ -83,21 +76,37 @@ export function checkResultChange(baseCatalog, catalog, changes, publishedPaths,
     const { version } = parseReportFile(match[1], match[2]);
     if (!latest.has(match[1]) || compareVersions(version, latest.get(match[1]).version) > 0) latest.set(match[1], { version, path: published });
   }
+  const corrections = [];
   const reports = resultChanges.map(change => {
     const match = reportPattern.exec(change.path);
     if (!match || change.mode !== "100644") throw new Error("Reports must be regular JSON files in a benchmark directory.");
     if (Buffer.byteLength(change.content, "utf8") > maximumBytes) throw new Error("A report exceeds 1 MiB. Keep raw logs and large evidence outside Git.");
     const entry = parseReportFile(match[1], match[2]);
-    if (!isSemanticVersion(entry.version)) throw new Error("New result submissions must use semantic versions vX.Y.Z.");
+    const editing = change.status === "M";
+    const original = publishedReports.get(change.path);
+    if (!editing && !isSemanticVersion(entry.version)) throw new Error("New result submissions must use semantic versions vX.Y.Z.");
+    if (editing !== Boolean(original)) throw new Error("Report status must match published history.");
     const report = parsePublicJSON(change.content, true);
     rejectCredentials(report);
-    if (!publicEvidenceUrl(report.source?.url)) throw new Error("New submissions require a public HTTPS source URL with a DNS hostname and no credentials.");
+    if ((!editing || report.source?.url || original.source?.url) && !publicEvidenceUrl(report.source?.url)) throw new Error("Submissions require a public HTTPS source URL with a DNS hostname and no credentials.");
     validateSnapshot(report, entry, catalog);
-    if (report.release.kind !== "metadata") validateBrowserCohort(catalog, report.benchmarks[0]);
+    if (editing) {
+      const before = original.benchmarks[0], after = report.benchmarks[0];
+      if (!isDeepStrictEqual(original.release, report.release) ||
+          !isDeepStrictEqual(population(before), population(after)) ||
+          !isDeepStrictEqual(before.providers.map(p => p.id), after.providers.map(p => p.id)))
+        throw new Error("Use a new edition for release, population or participant changes.");
+      corrections.push({
+        path: change.path,
+        changedMeasurements: !isDeepStrictEqual(measurements(before), measurements(after)),
+        changedScores: after.providers.filter((p, i) => !isDeepStrictEqual(p.scores, before.providers[i].scores)).map(p => p.id),
+      });
+      reportsByPath.set(change.path, report);
+    } else if (report.release.kind !== "metadata") validateBrowserCohort(catalog, report.benchmarks[0]);
     validateInstances(report.benchmarks[0],catalog);
-    return { entry, report };
+    return { entry, report, editing };
   }).sort((a, b) => a.entry.benchmarkId.localeCompare(b.entry.benchmarkId) || compareVersions(a.entry.version, b.entry.version));
-  validateDeployments([...publishedReports.values(),...reports.map(item=>item.report)],catalog);
+  validateDeployments([...reportsByPath.values(),...reports.filter(item => !item.editing).map(item=>item.report)],catalog);
   const participants = new Set(reports.flatMap(({ report }) => report.benchmarks[0].providers.map(provider => provider.id)));
   for (const id of Object.keys(providerUrls)) {
     if (!Object.hasOwn(originalUrls, id) && !participants.has(id)) throw new Error("Only add project URLs used by this submission.");
@@ -112,7 +121,8 @@ export function checkResultChange(baseCatalog, catalog, changes, publishedPaths,
     knownProjects.add(project);
     knownProducts.add(method.productId);
   }
-  for (const { entry, report } of reports) {
+  for (const { entry, report, editing } of reports) {
+    if (editing) continue;
     const previous = latest.get(entry.benchmarkId);
     const next = nextVersion(previous?.version, report.release.kind);
     const approvedTransition = previous && baseCatalog.benchmarks.find(item => item.id === entry.benchmarkId)?.releaseTransitions?.some(item =>
@@ -128,7 +138,7 @@ export function checkResultChange(baseCatalog, catalog, changes, publishedPaths,
     latest.set(entry.benchmarkId, { version: entry.version, path: `${entry.benchmarkId}/${entry.version}` });
     reportsByPath.set(`${entry.benchmarkId}/${entry.version}`, report);
   }
-  return { reports: reports.length };
+  return corrections.length ? { reports: reports.length, corrections } : { reports: reports.length };
 }
 
 // Standard browser comparisons publish one configuration per verified project.
@@ -197,15 +207,6 @@ export function checkGitChange(base, head) {
     const [status, file] = fields.slice(index, index + 2);
     changes.push({ status, path: file });
   }
-  // One reviewed transition to the existing public downloads. Bind both blob IDs,
-  // paths and modes for the entire diff. Even a single extra byte invalidates it.
-  if (changes.length === 16 && changes.every(change => change.status === "M")) {
-    const raw = git("diff", "--raw", "--no-abbrev", "--no-renames", "-z", base, head, "--");
-    if (sha256(raw) === "04c03131114ed6cd364ece4777288fa455e9398f44cb37b677d511907b7a5d0e") {
-      for (const change of changes) parsePublicJSON(read(head, change.path), true);
-      return { reports: 0, publicCorrections: 15 };
-    }
-  }
   submissionChanges(changes);
   for (const record of changes) {
     const { status, path: file } = record;
@@ -214,8 +215,8 @@ export function checkGitChange(base, head) {
       if (info[0] !== "100644" || info[1] !== "blob") throw new Error("The catalog must remain a regular non-executable JSON file.");
     }
     if (status !== "D" && /^(benchmarks|reports)\/.*\.json$/.test(file))
-      parsePublicJSON(read(head, file), true, file === "benchmarks/catalog.json" ? read(base, file) : "");
-    if (file?.startsWith("results/") && status === "A") {
+      parsePublicJSON(read(head, file), true);
+    if (file?.startsWith("results/")) {
       if (!reportPattern.test(file)) throw new Error("Invalid result report path.");
       const info = git("ls-tree", head, "--", file).split(/\s+/);
       if (info[0] !== "100644" || info[1] !== "blob") throw new Error("Result submissions cannot contain symbolic links or executable files.");
@@ -227,7 +228,25 @@ export function checkGitChange(base, head) {
   const publishedPaths = git("ls-tree", "-r", "--name-only", "-z", base, "--", "results/").split("\0").filter(Boolean);
   const prior = new Map(publishedPaths.filter(file=>reportPattern.test(file))
     .map(file=>[file, JSON.parse(read(base, file))]));
-  return checkResultChange(JSON.parse(read(base, "benchmarks/catalog.json")), parsePublicJSON(read(head, "benchmarks/catalog.json")), changes, publishedPaths, prior);
+  const baseCatalog = JSON.parse(read(base, "benchmarks/catalog.json"));
+  const catalog = parsePublicJSON(read(head, "benchmarks/catalog.json"));
+  // Compare identity corrections with the public registry already approved on the base.
+  if (changes.some(c => c.status === "M" && c.path.startsWith("results/")) &&
+      !isDeepStrictEqual(baseCatalog, catalog)) {
+    const display = JSON.parse(read(base, "reports/metadata.json")).publicDisplay;
+    if (display) {
+      const files = [...prior].map(([file, report]) => ({ file: file.slice("results/".length), report: structuredClone(report) }));
+      publicResults(baseCatalog, files, display);
+      if (!isDeepStrictEqual(baseCatalog, catalog)) throw new Error("Review other catalog changes separately.");
+      for (const { file, report } of files) {
+        const key = "results/" + file;
+        if (changes.some(c => c.path === key)) prior.set(key, report);
+        else if (!isDeepStrictEqual(report, prior.get(key)))
+          throw new Error("Include all affected reports when adopting public identities.");
+      }
+    }
+  }
+  return checkResultChange(baseCatalog, catalog, changes, publishedPaths, prior);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
