@@ -18,7 +18,7 @@ const Insights = require("../web/components/insights.tsx").default;
 const { translator } = require("../web/lib/i18n.ts");
 const { radarAxes } = require("../web/lib/radar.ts");
 const { evaluationReports, trackOverview } = require("../web/lib/overview.ts");
-const { resolveBenchmark } = require("../web/lib/results.ts");
+const { resolveBenchmark, formatMetric } = require("../web/lib/results.ts");
 const { evaluationScopeCopy } = require("../web/lib/result-copy.ts");
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url)));
 const expectedCatalogCounts = { trackEntries: 20, views: 24, uniqueHomeNames: 19 };
@@ -1288,7 +1288,11 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       if(trackId==='webfetch'){
         const moliLinks=[...container.querySelectorAll('.track-results tr[data-provider="moli"] td.numeric a')];
         assert.deepEqual(moliLinks.map(anchor=>anchor.title),[currentMoliFetchName,mainMoli.name]);
-        assert.ok(moliLinks[1].textContent.startsWith(String(mainMoli.scores.overall)));
+        for (const [index, provider] of [fetchMoli, mainMoli].entries()) {
+          const benchmark = resolveBenchmark(catalog, browserResults[index].benchmarks[0]);
+          const metric = benchmark.metrics.find(item => item.id === benchmark.primaryMetric);
+          assert.equal(moliLinks[index].textContent, formatMetric(provider.scores[metric.id], metric.unit, metric.decimals));
+        }
       }
       const overview=[...container.querySelectorAll('.benchmark-navigation button')].find(b=>b.textContent===(language==='en'?'Overview':'总览'));
       assert.equal(overview.getAttribute('aria-current'),'page');
