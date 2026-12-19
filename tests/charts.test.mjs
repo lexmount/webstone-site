@@ -1184,6 +1184,8 @@ test('browser overview uses catalog order and skips missing scores in either rep
         assert.ok(row);
         const titles = [...row.querySelectorAll('td.numeric a')].map(a => a.title);
         assert.deepEqual(titles, selected ? [selected === 'moli' ? local.name : api.name] : []);
+        const caption = selected === 'moli' ? local.name.replace(/^Moli /, '') : api.name;
+        assert.equal(row.querySelector('.config-choice')?.textContent.trim(), selected ? caption + ' (2)' : undefined);
       } finally { await win.happyDOM.close(); }
     }
   }
@@ -1461,7 +1463,21 @@ test('overview defaults expose coverage, tested configurations and an actual sco
       const rows=[...win.document.querySelectorAll('.track-results tbody tr')];
       const values=rows.map(row=>row.querySelector('td.numeric a')?.textContent.replace(/Best in this column/g,'').trim()).filter(Boolean);
       assert.ok(rows.every(row=>row.querySelector('.method-coverage')),'coverage is visible for each method');
-      if (trackId === 'webfetch') assert.deepEqual(rows.map(row => row.dataset.provider).sort(), browserProducts);
+      if (trackId === 'webfetch') {
+        const versionPattern = /\bv?\d+(?:\.\d+)+\b/;
+        for (const row of rows) {
+          const product = row.dataset.provider;
+          const cells = row.querySelectorAll('td.numeric');
+          for (const [index, column] of browserColumns.entries()) {
+            const selected = column.scores.get(product);
+            const version = selected?.name.match(versionPattern)?.[0];
+            if (!version) continue;
+            const count = column.groups.get(product).length;
+            const caption = cells[index].querySelector(count > 1 ? '.config-choice' : '.measured-configuration');
+            assert.equal(caption?.textContent.match(versionPattern)?.[0], version, selected.name);
+          }
+        }
+      }
       if(trackId==='browser-use'){
         const populated=comparison.columns.filter(col=>col.snapshot);
         assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-axis').length,populated.length);
