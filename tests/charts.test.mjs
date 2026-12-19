@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { existsSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { Window } from "happy-dom";
 
@@ -22,10 +22,21 @@ const { resolveBenchmark } = require("../web/lib/results.ts");
 const { evaluationScopeCopy } = require("../web/lib/result-copy.ts");
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url)));
 const expectedCatalogCounts = { trackEntries: 20, views: 24, uniqueHomeNames: 19 };
-// The definition prerequisite is reviewed before the separate immutable result.
-const hasWebFetchV5 = existsSync(new URL('../results/lexbench-webfetch/lexbench-webfetch-v5.0.0-report.json', import.meta.url));
-const currentWebFetchVersion = hasWebFetchV5 ? 'v5.0.0' : 'v2.1.0';
-const currentMoliFetchName = hasWebFetchV5 ? 'Moli 1.1.31' : 'Moli 1.1.17';
+function latestResult(id) {
+  const directory = new URL('../results/' + id + '/', import.meta.url);
+  const { compareVersions } = require('../web/lib/result-version.mjs');
+  return readdirSync(directory).filter(file => file.endsWith('-report.json'))
+    .map(file => JSON.parse(readFileSync(new URL(file, directory))))
+    .sort((a, b) => compareVersions(a.version, b.version)).at(-1);
+}
+
+const browserResults = ['lexbench-webfetch', 'webmainbench'].map(latestResult);
+const [currentWebFetchVersion, currentWebMainVersion] = browserResults.map(report => report.version);
+const browserProviders = browserResults.map(report => report.benchmarks[0].providers);
+const productFor = provider => catalog.methods.find(method => method.providerIds.includes(provider.id)).productId;
+const [fetchMoli, mainMoli] = browserProviders.map(rows => rows.find(provider => productFor(provider) === 'moli'));
+const currentMoliFetchName = fetchMoli.name;
+const browserScoreCount = browserProviders.reduce((count, rows) => count + new Set(rows.map(productFor)).size, 0);
 
 function load(id, version = "v1") {
   const snapshot = JSON.parse(readFileSync(new URL(`../results/${id}/${id}-${version}-report.json`, import.meta.url)));
@@ -1156,13 +1167,20 @@ test('track overviews join published methods across the latest benchmark edition
   assert.equal((render(agents.profile).match(/class="radar-series"/g)??[]).length,3);
   const fetch = trackComparison(catalog,snapshots,'webfetch');
   assert.equal(fetch.columns.length, 2);
-  assert.deepEqual(fetch.columns.map(col=>col.snapshot.version),[currentWebFetchVersion,'v2.1.0']);
-  assert.equal(fetch.rows.length,hasWebFetchV5?6:5);
+  assert.deepEqual(fetch.columns.map(col=>col.snapshot.version),[currentWebFetchVersion,currentWebMainVersion]);
+  assert.deepEqual(fetch.rows.map(row => row.id).sort(), [...new Set(browserProviders.flat().map(productFor))].sort());
+  for (const [i, providers] of browserProviders.entries()) {
+    const id = browserResults[i].benchmarks[0].id;
+    for (const provider of providers) {
+      const row = fetch.rows.find(item => item.id === productFor(provider));
+      assert.ok(row.results[id].variants.some(variant => variant.id === provider.id), id + "/" + provider.id);
+    }
+  }
   const moli=fetch.rows.find(row=>row.id==='moli');
-  assert.equal(moli.results['lexbench-webfetch'].provider.scores.passRate,hasWebFetchV5?75.6:89.3);
-  assert.equal(moli.results.webmainbench.provider.scores.overall,39.27);
+  assert.equal(moli.results['lexbench-webfetch'].provider.scores.passRate,fetchMoli.scores.passRate);
+  assert.equal(moli.results.webmainbench.provider.scores.overall,mainMoli.scores.overall);
   assert.equal(moli.results['lexbench-webfetch'].provider.name,currentMoliFetchName);
-  assert.equal(moli.results.webmainbench.provider.name,'Moli 1.1.11');
+  assert.equal(moli.results.webmainbench.provider.name,mainMoli.name);
   assert.equal(radarAxes(fetch.profile).length,2);
   const search=trackComparison(catalog,snapshots,'websearch','L1');
   assert.equal(search.columns.length,2);
@@ -1222,7 +1240,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
   const buPopulated=buBenches.filter(b=>latestFor(b.id));
   const expectedColumns={
     'browser-use':buColumns,
-    webfetch:{'lexbench-webfetch':[currentWebFetchVersion,'passRate'],webmainbench:['v2.1.0','overall']},
+    webfetch:{'lexbench-webfetch':[currentWebFetchVersion,'passRate'],webmainbench:[currentWebMainVersion,'overall']},
     L1:{'lexbench-websearch':['v2.0.0','ndcg5'],'simpleqa-verified':['v3.0.0','mrr5']},
     L2:{'lexbench-websearch-excerpts':['v1.0.0','ndcg5'],'simpleqa-verified-excerpts':['v2.0.0','excerptMatch5']},
     L3:{'lexbench-websearch-answers':['v1.0.0','usefulness'],'simpleqa-verified-answers':['v2.0.0','answerAccuracy']},
@@ -1253,7 +1271,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       assert.deepEqual([...container.querySelectorAll('.track-results thead a')].map(anchor=>new URL(anchor.href).searchParams.get('benchmark')),Object.keys(columns));
       const scoreLinks=[...container.querySelectorAll('.track-results tbody td.numeric a')];
       const buScoreCount=buPopulated.reduce((sum,b)=>sum+new Set(latestFor(b.id).benchmarks[0].providers.map(p=>catalog.methods.find(m=>m.providerIds.includes(p.id)).productId)).size,0);
-      const expectedScoreCounts={'browser-use':buScoreCount,webfetch:10,L1:16,L2:8,L3:2};
+      const expectedScoreCounts={'browser-use':buScoreCount,webfetch:browserScoreCount,L1:16,L2:8,L3:2};
       assert.equal(scoreLinks.length,expectedScoreCounts[columnKey]);
       for(const anchor of scoreLinks){
         const target=new URL(anchor.href).searchParams;
@@ -1269,8 +1287,8 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       }
       if(trackId==='webfetch'){
         const moliLinks=[...container.querySelectorAll('.track-results tr[data-provider="moli"] td.numeric a')];
-        assert.deepEqual(moliLinks.map(anchor=>anchor.title),[currentMoliFetchName,'Moli 1.1.11']);
-        assert.ok(moliLinks[1].textContent.startsWith('39.27'));
+        assert.deepEqual(moliLinks.map(anchor=>anchor.title),[currentMoliFetchName,mainMoli.name]);
+        assert.ok(moliLinks[1].textContent.startsWith(String(mainMoli.scores.overall)));
       }
       const overview=[...container.querySelectorAll('.benchmark-navigation button')].find(b=>b.textContent===(language==='en'?'Overview':'总览'));
       assert.equal(overview.getAttribute('aria-current'),'page');
@@ -1483,7 +1501,7 @@ test('overview includes an empty constituent and preserves missing results and s
   assert.equal(empty.columns.length,6);assert.equal(empty.rows.length,0);
   const ambiguous=structuredClone(reports);
   const bench=ambiguous.find(snapshot=>snapshot.benchmarks[0].id==='lexbench-webfetch'&&snapshot.version===currentWebFetchVersion).benchmarks[0];
-  bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id===(hasWebFetchV5?'moli':'moli-1-1-17'))),id:'moli-content-fixed'});
+  bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id===fetchMoli.id)),id:'moli-content-fixed'});
   assert.throws(()=>trackComparison(catalog,ambiguous,'webfetch'),/Ambiguous overview method/);
 });
 
