@@ -340,6 +340,20 @@ for(const info of catalog.benchmarks.filter(info=>!reports.some(report=>report.b
   });
 }
 
+test('the replay report shows both perfect scores and opens the selected language',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  await open(page,'/?benchmark=webarena-verified',language);
+  const card=page.locator('#reports article').filter({hasText:'WebArena-Verified'});
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('h3')).toContainText(language==='zh'?'五款浏览器':'Five browsers');
+  await expect(card.locator('p')).toContainText(language==='zh'
+    ?'Chromium 153 和 Moli 1.1.33 预览版均通过全部 812 题'
+    :'Chromium 153 and Moli 1.1.33 preview passed all 812 tasks');
+  await expect(card.locator('h3 a')).toHaveAttribute('href',language==='zh'
+    ?'https://yours.lexmount.cn/artifact-site/s/EFLrNgujgsVc'
+    :'https://yours.lexmount.cn/artifact-site/s/zoetcudfYXXy');
+});
+
 test('reports fill two grid rows before paging, retain every report and clamp after resizing',async({page},testInfo)=>{
   const language=testInfo.project.metadata.language;
   await page.addInitScript(language=>localStorage.setItem('webstone-language',language),language);
@@ -835,8 +849,26 @@ test('reports stay below results and belong to the active view through repeated 
     await expect(page.locator('#reports')).toHaveCount(1);
     const articles=page.locator('#reports article');
     await expect(articles.first()).toBeVisible();
-    expect(await articles.evaluateAll(nodes=>nodes.map(node=>node.dataset.track))).toEqual(Array(expected.length).fill(id));
-    expect(await articles.evaluateAll(nodes=>nodes.map(node=>node.dataset.report).sort())).toEqual(expected);
+    const grid=page.locator('#reports .article-grid');
+    const size=await grid.evaluate(node=>2*getComputedStyle(node).gridTemplateColumns.split(' ').length);
+    await expect(grid).toHaveAttribute('data-page-size',String(size));
+    const seen=[];
+    for(let offset=0;offset<expected.length;offset+=size){
+      if(offset)await page.locator('#reports .report-pagination button').last().click();
+      await expect(articles).toHaveCount(Math.min(size,expected.length-offset));
+      for(const article of await articles.all()){
+        await expect(article).toHaveAttribute('data-track',id);
+        const source=await article.getAttribute('data-report');
+        seen.push(source);
+        const language=testInfo.project.metadata.language;
+        const url=reportMetadata.reports[source].urls?.[language];
+        if(url){
+          await expect(article.locator('h3 a')).toHaveAttribute('href',url);
+          await expect(article.locator('h3 a')).toHaveAttribute('hreflang',language);
+        }
+      }
+    }
+    expect(seen.sort()).toEqual(expected);
     expect(await page.locator('#reports').evaluate(section=>{
       const previous=document.querySelector('#charts')??document.querySelector('table');
       return Boolean(previous.compareDocumentPosition(section)&Node.DOCUMENT_POSITION_FOLLOWING);
