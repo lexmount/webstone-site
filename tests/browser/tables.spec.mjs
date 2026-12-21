@@ -683,6 +683,12 @@ test('Every local overview compares the same product and benchmark matrix in bot
     const choices=charts.locator('.radar-legend input');
     const total=await choices.count();
     expect(await choices.evaluateAll(items=>items.map(el=>el.checked))).toEqual(Array.from({length:total},(_,i)=>i<3));
+    const legendColors=()=>charts.locator('.radar-legend label:has(input:checked)').evaluateAll(labels=>
+      Object.fromEntries(labels.map(label=>[label.textContent,getComputedStyle(label).color])));
+    const radarColors=await legendColors();
+    await buttons.last().click();
+    expect(await legendColors()).toMatchObject(radarColors);
+    await buttons.first().click();
     await charts.locator('.method-selection-actions button').first().click();
     if(scores.length<3){
       await expect(charts.locator('.radar-series')).toHaveCount(rows.length);
@@ -697,7 +703,9 @@ test('Every local overview compares the same product and benchmark matrix in bot
     if(rows.length>3){
       const product=charts.locator('.radar-legend input').first();
       await product.uncheck();
+      const barColors=await legendColors();
       await buttons.first().click();
+      expect(barColors).toMatchObject(await legendColors());
       await buttons.last().click();
       await expect(product).not.toBeChecked();
     }
