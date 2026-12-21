@@ -1802,13 +1802,23 @@ test("the standalone catalog, track bundles and individual downloads use the sam
   }
 });
 
-test("default comparisons keep the three visible series distinct even in a long product list", () => {
+test("incomplete products ahead of the radar selection do not consume contrasting colors", () => {
   const { benchmark } = load("lexbench-webfetch");
-  const providers = Array.from({length: 30}, (_, i) => ({...benchmark.providers[0], id: 'p'+i, name: 'Product '+i}));
+  const providers = Array.from({length: 8}, (_, i) => ({...benchmark.providers[0], id: 'p'+i, name: 'Product '+i}));
+  const chartAxes = benchmark.metrics.slice(0,3).map(({id},i)=>({
+    id, label:id, defaultSelected:true, display:()=> '50%',
+    value:provider=>i===2 && !provider.complete ? null : [.5,.5],
+  }));
+  const complete = providers.slice(5).map(p=>({...p,complete:true}));
   const win = new Window();
   try {
-    win.document.body.innerHTML = renderToStaticMarkup(React.createElement(Insights,
-      {benchmark: {...benchmark, providers}, overview:true, t:s=>s}));
+    function renderOverview(rows) {
+      win.document.body.innerHTML = renderToStaticMarkup(React.createElement(Insights,
+        {benchmark: {...benchmark, providers:rows}, overview:true, chartAxes, t:s=>s}));
+      return [...win.document.querySelectorAll('.radar-series')].map(line=>line.style.color);
+    }
+    const expected = renderOverview(complete);
+    assert.deepEqual(renderOverview([...providers.slice(0,5),...complete]), expected);
     const series = [...win.document.querySelectorAll('.radar-series')];
     assert.equal(series.length, 3);
     const labels = [...win.document.querySelectorAll('.radar-legend label')];
