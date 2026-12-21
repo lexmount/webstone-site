@@ -112,9 +112,12 @@ test("Web Fetch browser and API tables use the dataset family order and labels",
     ["Direct media", "直链媒体"],
   ];
   const translate = translator("zh", catalog);
-  for (const file of ["lexbench-webfetch/lexbench-webfetch-v5.0.0-report.json", "lexbench-webfetch-api/lexbench-webfetch-api-v1.1.0-report.json"]) {
-    const { categories } = readSnapshot(file).benchmarks[0];
-    assert.deepEqual(categories.map(({ name }) => [name, translate(name)]), families);
+  for (const id of ["lexbench-webfetch", "lexbench-webfetch-api"]) {
+    for (const file of resultFiles(id)) {
+      const { categories, taskCount } = readSnapshot(`${id}/${file}`).benchmarks[0];
+      const expected = taskCount === 430 ? families.filter(([name]) => name !== "Articles") : families;
+      assert.deepEqual(categories.map(({ name }) => [name, translate(name)]), expected, file);
+    }
   }
 });
 

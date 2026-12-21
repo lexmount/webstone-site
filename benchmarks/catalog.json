@@ -250,7 +250,7 @@
             },
             {
               "id": "antibot",
-              "name": "Anti-bot",
+              "name": "Access-restricted",
               "criterion": "The target page is returned instead of a challenge page."
             },
             {
@@ -315,7 +315,7 @@
             },
             {
               "id": "antibot",
-              "name": "Anti-bot",
+              "name": "Access-restricted",
               "criterion": "The target page is returned instead of a challenge page."
             },
             {
@@ -400,7 +400,7 @@
             },
             {
               "id": "antibot",
-              "name": "Anti-bot",
+              "name": "Access-restricted",
               "criterion": "The target page is returned instead of a challenge page."
             },
             {
@@ -2947,7 +2947,6 @@
       "The target JavaScript-rendered content is present.": "包含 JavaScript 渲染的目标内容",
       "Popular": "热门",
       "Main content, item counts and link counts meet the thresholds.": "正文、条目数和链接数达到阈值",
-      "Anti-bot": "反爬网站",
       "The target page is returned instead of a challenge page.": "返回目标网页而非验证挑战页",
       "Documents": "文档",
       "PDF and DOCX titles and body text are recovered.": "恢复 PDF 或 DOCX 的标题和正文",
