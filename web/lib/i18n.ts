@@ -164,6 +164,8 @@ const chinese: Record<string, string> = {
   "Web Search: result lists, source excerpts and generated answers": "Web Search：搜索列表、补充原文与生成答案",
   "Moli leads Web Fetch with an 89.8% pass rate": "Moli 以 89.8% 通过率拿下 Web Fetch 第一",
   "Lexmount Web Search: retrieval quality, speed and cost": "Lexmount Web Search 发布：兼顾检索质量、速度与成本",
+  "Onsight Web: six-benchmark evaluation across 1,387 tasks": "Onsight Web：六大基准 1,387 题评测报告",
+  "Six benchmark comparisons, per-task cost and external blocker records across 1,387 live web and desktop tasks.": "六大基准横向对比、单题成本统计，以及 1,387 道真实网页与桌面任务的外部阻断记录。",
   "LexBench headless browsers after targeted retests": "LexBench 五款无头浏览器复测结果",
   "Chromium and Moli passed all 372 tasks. Lightpanda passed 329, Kitesurf 250 and Obscura 240.": "Chromium 和 Moli 均通过全部 372 题。Lightpanda 通过 329 题，Kitesurf 通过 250 题，Obscura 通过 240 题。",
   "Five headless browsers on 372 LexBench tasks": "五款无头浏览器的 LexBench 372 题实测",
