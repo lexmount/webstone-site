@@ -65,8 +65,9 @@ async function inspect(page,rows,columns,sort,direction,alphabetical,language) {
     await Promise.all(table.getAnimations({subtree:true}).map(animation=>animation.finished.catch(()=>{})));
     function bounds(selector) {
       const matches=document.querySelectorAll(selector);
-      if(matches.length!==1 || !matches[0].checkVisibility()) throw new Error('Expected one visible '+selector);
-      const {x,width}=matches[0].getBoundingClientRect();
+      if(matches.length!==1 || !matches[0].checkVisibility({visibilityProperty:true})) throw new Error('Expected one visible '+selector);
+      const {x,width,height}=matches[0].getBoundingClientRect();
+      if(width<=0 || height<=0) throw new Error("Empty bounds for "+selector);
       return {x,width};
     }
     return {
