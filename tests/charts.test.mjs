@@ -1599,13 +1599,13 @@ test('method search matches displayed Chinese names and bulk actions preserve ot
     await React.act(async()=>{const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;setter.call(search,'开源');search.dispatchEvent(new win.Event('input',{bubbles:true}));});
     assert.equal(container.querySelectorAll('.radar-legend label').length,1);
     assert.ok(container.querySelector('.radar-legend label').textContent.includes('Stagehand'));
-    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear').click());
-    assert.deepEqual([...hidden].sort(),['cloud','outside','stagehand']);
+    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear matches').click());
+    assert.deepEqual([...hidden].sort(),['outside','stagehand']);
     await React.act(async()=>root.render(React.createElement(MethodSelector,{providers:[providers[0]],hidden,onChange:change,t})));
-    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear').click());
-    assert.deepEqual([...hidden].sort(),['cloud','outside','stagehand'],'clearing a subset cannot restore hidden methods outside it');
-    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Select all').click());
-    assert.deepEqual([...hidden].sort(),['cloud','outside'],'selecting a subset changes only its methods');
+    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear matches').click());
+    assert.deepEqual([...hidden].sort(),['outside','stagehand'],'clearing a subset cannot restore hidden methods outside it');
+    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Select matches').click());
+    assert.deepEqual([...hidden].sort(),['outside'],'selecting a subset changes only its methods');
   }finally{await React.act(async()=>root.unmount());await win.happyDOM.close();[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
 });
 
@@ -1847,4 +1847,13 @@ test("incomplete products ahead of the radar selection do not consume contrastin
     }
     assert.equal(new Set(series.map(s=>s.querySelector('.radar-dot').tagName)).size,3);
   } finally { win.close(); }
+});
+
+test('attempt counts remain available without crowding out the Headless Browser breakdown',()=>{
+  const {benchmark}=load('lexbench-headless-372','v4.0.0');
+  const {decisionMetrics}=require('../web/lib/comparisons.ts');
+  for(const id of ['passedSome','passedNone']){
+    assert.ok(!decisionMetrics(benchmark,false,benchmark.primaryMetric).some(m=>m.id===id));
+    assert.ok(decisionMetrics(benchmark,true,benchmark.primaryMetric).some(m=>m.id===id));
+  }
 });
