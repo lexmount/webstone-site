@@ -45,6 +45,8 @@ CI checks added and edited reports against the trusted base validator. Limit eac
 
 Run `node scripts/check-result-change.mjs origin/main HEAD` after committing, with a freshly fetched `origin/main`. CI remains authoritative. Follow checks with `gh pr checks NUMBER --repo lexmount/webstone-site`; respond to evidence and configuration review. Passing CI checks consistency, not scientific truth. Maintainers decide when to merge. If another PR consumes your version, merge current upstream main into your contributor branch, allocate the next version again, preserve measurements, rerun checks and request review; never force-push.
 
+Run `gh pr checks NUMBER --repo lexmount/webstone-site --required` to see what blocks the merge. When the branch requires `Lex Maintainer`, a red LexReview report with only low-severity findings needs independent review. A maintainer checks each finding against the submitted commit. Fix any confirmed P0 or P1 before merging. If the report is incomplete, ask for a fresh review.
+
 After merge, verify the public site deployed the actual merge commit, then check the selected result version, report links and downloaded JSON on the live site. A merged PR does not prove deployment success. Corrections and rollbacks add a new explained edition; they do not modify history.
 
 ## Optional CLI / SDK
