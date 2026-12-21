@@ -102,14 +102,14 @@ const search = { ...searchSnapshot, benchmarks: [...searchSnapshot.benchmarks, .
 
 test("Web Fetch browser and API tables use the dataset family order and labels", () => {
   const families = [
-    ["Static webpages", "静态网页"],
-    ["Dynamic webpages", "动态网页"],
-    ["Popular websites", "热门网站"],
-    ["Access-restricted websites", "访问受限网站"],
+    ["Static", "静态"],
+    ["Dynamic", "动态"],
+    ["Popular", "热门"],
+    ["Access-restricted", "访问受限"],
     ["Articles", "文章"],
     ["Documents", "文档"],
-    ["Embedded webpage media", "网页内嵌媒体"],
-    ["Direct media files", "直链媒体文件"],
+    ["Embedded media", "嵌入媒体"],
+    ["Direct media", "直链媒体"],
   ];
   const translate = translator("zh", catalog);
   for (const file of ["lexbench-webfetch/lexbench-webfetch-v5.0.0-report.json", "lexbench-webfetch-api/lexbench-webfetch-api-v1.1.0-report.json"]) {
