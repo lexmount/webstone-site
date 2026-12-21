@@ -265,6 +265,15 @@ for(const {track,layer} of overviewViews) {
     const {columns,rows}=overview(track,layer);
     const names=await page.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.provider,row.querySelector('.provider-label strong').textContent])));
     for(const row of rows)expect(names[row.id]).toBe(row.name);
+    if(['webfetch','trajectory-replay'].includes(track.id)){
+      for(const column of columns)for(const provider of column.result.providers){
+        const version=provider.name.match(/\b\d+(?:\.\d+)+(?: preview)?\b/)?.[0];
+        if(!version)continue;
+        const product=catalog.methods.find(m=>m.providerIds.includes(provider.id)).productId;
+        const cell=page.locator('tr[data-provider="'+product+'"] '+columnSelector(column.id));
+        await expect(cell.locator('.measured-configuration')).toContainText(version);
+      }
+    }
     expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     await inspect(page,rows,columns,columns[0],columns[0].direction,true,language);
     const final=await sortEach(page,rows,columns,columns[0],true,language);
