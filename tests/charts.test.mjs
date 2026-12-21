@@ -1801,3 +1801,26 @@ test("the standalone catalog, track bundles and individual downloads use the sam
       Object.hasOwn(bundle.definitions, report.benchmarks[0].id)));
   }
 });
+
+test("default comparisons keep the three visible series distinct even in a long product list", () => {
+  const { benchmark } = load("lexbench-webfetch");
+  const providers = Array.from({length: 30}, (_, i) => ({...benchmark.providers[0], id: 'p'+i, name: 'Product '+i}));
+  const win = new Window();
+  try {
+    win.document.body.innerHTML = renderToStaticMarkup(React.createElement(Insights,
+      {benchmark: {...benchmark, providers}, overview:true, t:s=>s}));
+    const series = [...win.document.querySelectorAll('.radar-series')];
+    assert.equal(series.length, 3);
+    const labels = [...win.document.querySelectorAll('.radar-legend label')];
+    const hues = series.map((line,i) => {
+      assert.equal(line.style.color, labels[i].style.color);
+      const [r,g,b] = line.style.color.match(/^[#]/) ? line.style.color.slice(1).match(/../g).map(x=>parseInt(x,16)) : line.style.color.match(/\d+/g).map(Number);
+      return Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b)*180/Math.PI;
+    });
+    for (const [i,h] of hues.entries()) for (const other of hues.slice(i+1)) {
+      const delta = Math.abs(h-other);
+      assert.ok(Math.min(delta,360-delta) >= 70, 'separate hues for the default three series');
+    }
+    assert.equal(new Set(series.map(s=>s.querySelector('.radar-dot').tagName)).size,3);
+  } finally { win.close(); }
+});
