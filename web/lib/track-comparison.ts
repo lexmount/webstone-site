@@ -74,7 +74,8 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
 
 // Preserve each source's units, eligibility and scale. A row supplies its selected
 // configuration, even when the same provider has results in several benchmarks.
-export function comparisonAxes(profile:Benchmark, columns:ComparisonColumn[], rows:ComparisonRow[]):(Axis & {detail?:{benchmarkId:string; label:string}})[] {
+type ComparisonAxis = Axis & {detail?:{benchmarkId:string; label:string}};
+export function comparisonAxes(profile:Benchmark, columns:ComparisonColumn[], rows:ComparisonRow[]):ComparisonAxis[] {
   const primary = radarAxes(profile);
   if (primary.length>=3) return primary;
   const byId = new Map(rows.map(row=>[row.id,row]));
@@ -95,7 +96,7 @@ export function comparisonAxes(profile:Benchmark, columns:ComparisonColumn[], ro
     const multiColumnDefaults = [...(resources.length ? resources : regular.slice(0,1)),
       ...preferred.filter(axis=>axis.reportedTimeNote)];
     const defaults = columns.length===1 ? preferred : multiColumnDefaults;
-    return [...main, ...candidates.map(axis=>({
+    return [...main, ...candidates.map((axis):ComparisonAxis=>({
       detail:{benchmarkId:info.id,label:axis.label},
       ...axis, id:info.id+":"+axis.id, defaultSelected:defaults.includes(axis),
       label:prefix+axis.label,
