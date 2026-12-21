@@ -188,6 +188,11 @@ for(const report of reports) {
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
     await expect(page.locator('.insights-section')).toHaveCount(1);
+    if(result.id==='lexbench-headless-372' && result.categoryTotals){
+      await expect(page.locator('#charts .radar-series').first()).toBeVisible();
+      await expect(page.locator('#charts .radar-axis')).toHaveCount(1+Object.keys(result.categoryTotals).length);
+      await expect(page.locator('.table-summary')).not.toContainText(/Mean time unavailable|未披露平均耗时/);
+    }
     if(def.comparisonMode==='reported') {
       await expect(page.locator('.table-summary')).toContainText(language==='zh'?'各来源评测口径':'Source-reported protocols');
       await expect(page.locator('.table-summary')).not.toContainText(language==='zh'?'条样本':'cases');
