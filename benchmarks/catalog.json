@@ -477,18 +477,28 @@
           "categories": [
             {
               "id": "web",
-              "name": "General web",
+              "name": "Static webpages",
               "criterion": "Main content meets the recorded task-specific requirements for ordinary webpages."
             },
             {
               "id": "dynamic",
-              "name": "Dynamic",
+              "name": "Dynamic webpages",
               "criterion": "The required JavaScript-rendered main content meets the recorded task-specific checks."
             },
             {
+              "id": "popular",
+              "name": "Popular websites",
+              "criterion": "Main content from popular websites meets the recorded task-specific checks."
+            },
+            {
               "id": "accessRestrictions",
-              "name": "Access restrictions",
+              "name": "Access-restricted websites",
               "criterion": "The required main content is retrieved from pages with access restrictions under the recorded task rules."
+            },
+            {
+              "id": "articles",
+              "name": "Articles",
+              "criterion": "Article main content meets the recorded task-specific reference checks."
             },
             {
               "id": "document",
@@ -497,23 +507,13 @@
             },
             {
               "id": "embeddedMedia",
-              "name": "Embedded media",
+              "name": "Embedded webpage media",
               "criterion": "Required media embedded in a webpage meets the recorded task-specific checks."
             },
             {
               "id": "directMedia",
-              "name": "Direct media",
+              "name": "Direct media files",
               "criterion": "Direct media content meets the recorded task-specific checks."
-            },
-            {
-              "id": "popular",
-              "name": "Popular",
-              "criterion": "Main content from popular websites meets the recorded task-specific checks."
-            },
-            {
-              "id": "articles",
-              "name": "Articles",
-              "criterion": "Article main content meets the recorded task-specific reference checks."
             }
           ],
           "keyMetricIds": [
@@ -2858,22 +2858,22 @@
           "categories": [
             {
               "id": "static",
-              "name": "Static",
+              "name": "Static webpages",
               "criterion": "The recorded static-page acceptance checks pass."
             },
             {
               "id": "dynamic",
-              "name": "Dynamic",
+              "name": "Dynamic webpages",
               "criterion": "The recorded JavaScript-rendered content checks pass."
             },
             {
               "id": "popular",
-              "name": "Popular",
+              "name": "Popular websites",
               "criterion": "The recorded content, record and field requirements pass."
             },
             {
               "id": "antibot",
-              "name": "Anti-bot",
+              "name": "Access-restricted websites",
               "criterion": "The returned target content passes the recorded checks."
             },
             {
@@ -2888,12 +2888,12 @@
             },
             {
               "id": "embeddedMedia",
-              "name": "Embedded media",
+              "name": "Embedded webpage media",
               "criterion": "The required media resources embedded in the page are returned."
             },
             {
               "id": "directMedia",
-              "name": "Direct media",
+              "name": "Direct media files",
               "criterion": "The required media file bytes pass validation."
             }
           ]
@@ -3298,8 +3298,12 @@
       "Compare retrieval APIs and local tools on live pages, documents and media.": "比较内容获取 API 和本地工具在真实网页、文档和媒体任务中的表现。",
       "Share of evaluated tasks with an explicit passing judgment under the recorded Main content scoring rules. Higher is better.": "按记录的 Main content 评分规则，明确判定为通过的任务占比。越高越好。",
       "Share of planned requests that returned normally. Returning a response does not establish task success. Higher is better.": "正常返回的请求占计划请求总数的比例。正常返回不等于任务通过。越高越好。",
-      "General web": "普通网页",
-      "Access restrictions": "访问限制",
+      "Static webpages": "静态网页",
+      "Dynamic webpages": "动态网页",
+      "Popular websites": "热门网站",
+      "Access-restricted websites": "访问受限网站",
+      "Embedded webpage media": "网页内嵌媒体",
+      "Direct media files": "直链媒体文件",
       "Mean final-call latency": "末次调用平均耗时",
       "P50 final-call latency": "末次调用 P50 耗时",
       "P95 final-call latency": "末次调用 P95 耗时",
