@@ -4,7 +4,7 @@
   "datasetDifference": "The 545 frozen pages, references and scoring rules are unchanged from v3.1.0.",
   "source": {
     "kind": "benchmark-results",
-    "url": "https://huggingface.co/datasets/Lexmount/LexBench-WebMainBench/tree/7b1c20438cf9c2fb9d17dc81fbaa86fb9c4fec25",
+    "url": "https://github.com/lexmount/webstone-site/pull/105",
     "title": "WebMainBench · Five local browsers on 545 frozen pages",
     "method": "Webstone f271861009660e8b1a293405f7d7cea4f51ccec2. Each browser processed frozen HTML offline at the original URL with a 45-second limit and one retry on failure. Moli, Lightpanda and Obscura returned native Markdown. Chromium used Playwright and node-html-markdown 2.0.0. Kitesurf used CDP and the same converter.",
     "scope": "2,180 new results and 545 Kitesurf results from v3.1.0. No billing data collected.",
@@ -66,7 +66,7 @@
         "Timing includes conversion and failures. Each page contributes its final attempt, excluding earlier retries. The browsers ran in different batches, so timing reflects each setup.",
         "Chromium timed out on six pages and could not open three HTTPS tunnels. Obscura exited on one page and returned empty output on another. Kitesurf returned empty output on 14 pages."
       ],
-      "reportUrl": "https://huggingface.co/datasets/Lexmount/LexBench-WebMainBench/tree/7b1c20438cf9c2fb9d17dc81fbaa86fb9c4fec25",
+      "reportUrl": "https://github.com/lexmount/webstone-site/pull/105",
       "providers": [
         {
           "id": "moli-content-fixed",
