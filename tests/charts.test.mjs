@@ -1541,6 +1541,11 @@ test('comparable overview controls sort scores, filter measured coverage, inspec
       const search=container.querySelector('input[type="search"]');
       await React.act(async()=>{const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;setter.call(search,'Ouroboros');search.dispatchEvent(new win.Event('input',{bubbles:true}));});
       assert.equal(container.querySelectorAll('.method-selector .radar-legend label').length,1);
+      await React.act(async()=>{
+        const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;
+        setter.call(search,'');
+        search.dispatchEvent(new win.Event('input',{bubbles:true}));
+      });
       const clear=[...container.querySelectorAll('.method-selection-actions button')].find(button=>button.textContent===t('Clear'));
       await React.act(async()=>clear.click());assert.equal(container.querySelectorAll('.quality-series').length,0);
       assert.ok(container.querySelector('.radar-figure').textContent.includes(t('Select a product to show its results.')));
