@@ -284,12 +284,16 @@ for(const {track,layer} of overviewViews) {
     expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     const toggle=page.locator('.table-summary button[aria-expanded]');
     if(await toggle.count()){
+      if(columns.length===1){
+        await expect(toggle).toHaveAttribute('aria-expanded','false');
+        await toggle.click();
+      }
       const measures=await page.locator('th[data-column^="measure:"]').count();
       const configs=page.locator('tbody .measured-configuration, tbody .config-choice');
       const count=await configs.count();
       expect(measures+count).toBeGreaterThan(0);
       await toggle.click();
-      await expect(configs).toHaveCount(0);
+      await expect(configs).toHaveCount(columns.length===1?count:0);
       await expect(page.locator('th[data-column^="measure:"]')).toHaveCount(0);
       await toggle.click();
       await expect(page.locator('th[data-column^="measure:"]')).toHaveCount(measures);
@@ -570,7 +574,7 @@ test('all overviews retain every published chart and keep wide-screen selectors 
     const chartColumns=expected.columns.filter(column=>column.rankable!==false&&column.result?.providers.some(row=>numeric(row.scores[column.metric.id])));
     await page.locator('.chart-switch button').last().click();
     const headings=await page.locator('.quality-comparison h3').allTextContents();
-    if(chartColumns.length===1) expect(headings[0]).toBe(await page.locator('thead th[data-column^="benchmark:"] .sort-button').first().innerText().then(text=>text.trim()));
+    if(chartColumns.length===1) expect(headings[0]).toBe(await page.locator('thead .overview-benchmark-link').first().innerText().then(text=>text.trim()));
     else expect([...new Set(headings.map(label=>label.split(' · ')[0]))]).toEqual(chartColumns.map(column=>column.info.name.replace(/^LexBench /,'')));
     const charts=await page.locator('.radar-figure').boundingBox(),selector=await page.locator('.radar-layout > .method-selector').boundingBox();
     const panel=await page.locator('#charts').boundingBox();
@@ -729,7 +733,7 @@ test('Every local overview compares the same product and benchmark matrix in bot
     await expect(page.locator('#reports article').first()).toBeVisible();
     const heights=await buttons.evaluateAll(nodes=>nodes.map(el=>el.offsetHeight));
     expect(heights[0]).toBe(heights[1]);
-    const names=scores.length===1 ? [(await page.locator('thead th[data-column^="benchmark:"] .sort-button').first().innerText()).trim()] : scores.map(c=>c.info.name.replace(/^LexBench /,''));
+    const names=scores.length===1 ? [(await page.locator('thead .overview-benchmark-link').first().innerText()).trim()] : scores.map(c=>c.info.name.replace(/^LexBench /,''));
     await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
     const labels=await charts.locator('.radar-axis + title').allTextContents();
     expect(labels.length).toBeGreaterThanOrEqual(3);

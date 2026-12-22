@@ -129,6 +129,7 @@ const chinese: Record<string, string> = {
   "No matching methods": "没有匹配的方案",
   "Find a method": "搜索方案",
   "Select all": "全选",
+  "Hide extra columns": "收起附加列",
   "Scores only": "只看主分数",
   "Show details": "显示详情",
   "Multiple sources": "多个来源",

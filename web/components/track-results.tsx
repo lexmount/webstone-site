@@ -20,7 +20,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) 
   const comparison = trackComparison(catalog,snapshots,trackId,layer,choices);
   const [sort,setSort] = useState<{id:string;direction:'asc'|'desc'}|null>(null);
   const [metricIds,setMetricIds] = useState<string[]|null>(null);
-  const [compact,setCompact]=useState(false);
+  const [compact,setCompact]=useState(comparison?.columns.length===1);
   const [completeOnly,setCompleteOnly] = useState(false);
   const [selected,setSelected] = useState<string|null>(null);
   if (!comparison) return <p>{t('No results for this benchmark')}</p>;
@@ -33,7 +33,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) 
   const details=axes.filter(axis=>(metricIds?.includes(axis.id) ?? axis.defaultSelected) &&
     axis.detail);
   const byId = new Map(profile.providers.map(provider=>[provider.id,provider]));
-  const canCompact=details.length>0 || rows.some(row=>Object.values(row.results).some(
+  const canCompact=details.length>0 || columns.length>1 && rows.some(row=>Object.values(row.results).some(
     cell=>cell.variants.length>1 || methodCaption(cell.provider,row.name,trackId,t)));
   const grouped=!compact && details.length>0;
   const groups=columns.map(col=>{
@@ -51,7 +51,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) 
         const config=methodCaption(cell.provider,row.name,trackId,t);
         return <>
           <a href={`${benchmarkHref(col.info.id)}&version=${canonicalVersion(col.snapshot!.version)}&metric=${col.metric.id}`} title={name} aria-label={`${name} · ${formatMetric(value,col.metric.unit,col.metric.decimals)}`}>{formatMetric(value,col.metric.unit,col.metric.decimals)}</a>
-          {!compact && (cell.variants.length>1?<button className="config-choice" aria-haspopup="dialog" onClick={()=>setSelected(row.id)} aria-label={`${row.name} · ${col.info.name} · ${t('Configuration')} · ${name}`}><SlidersHorizontal size={12}/>{config || (name===row.name?t('Default'):name)} ({cell.variants.length})</button>
+          {(!compact || columns.length===1) && (cell.variants.length>1?<button className="config-choice" aria-haspopup="dialog" onClick={()=>setSelected(row.id)} aria-label={`${row.name} · ${col.info.name} · ${t('Configuration')} · ${name}`}><SlidersHorizontal size={12}/>{config || (name===row.name?t('Default'):name)} ({cell.variants.length})</button>
             :config&&<small className="measured-configuration">{config}</small>)}
         </>;
       },
@@ -88,7 +88,7 @@ export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) 
         {canCompact && <button className="toggle-measures" aria-expanded={!compact} onClick={()=>{
           if(sort?.id.startsWith('measure:'))setSort(null);
           setCompact(!compact);
-        }}>{t(compact?'Show details':'Scores only')}</button>}
+        }}>{t(compact?'Show details':columns.length===1?'Hide extra columns':'Scores only')}</button>}
       </>}
       controls={partial && <>
           <button aria-pressed={!completeOnly} onClick={()=>setCompleteOnly(false)}>{t('All products')}</button>
