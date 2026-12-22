@@ -1177,3 +1177,13 @@ test('Web Fetch overview pairs task success with mean time and keeps request suc
   await page.locator('.metric-selector label').filter({hasText:request}).locator('input').check();
   await expect(header).toContainText(request);
 });
+
+test('both Web Fetch benchmark pages link to the paper',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  for(const id of ['lexbench-webfetch','lexbench-webfetch-api']){
+    await open(page,'/?benchmark='+id,language);
+    const paper=page.locator('.benchmark-links').getByRole('link',{name:language==='zh'?'论文':'Paper',exact:true});
+    await expect(paper).toBeVisible();
+    await expect(paper).toHaveAttribute('href','https://arxiv.org/abs/2612.28703');
+  }
+});
