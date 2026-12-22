@@ -69,7 +69,7 @@ Serve a build with `python3 -m http.server 5173 --directory web/out`; never `nex
 - A value the source does not publish is `null` and renders as `—`. A genuine zero stays `0`.
 - Derived pass counts are allowed when every category count is known; record the arithmetic in `passedDerivation` so the tooltip explains where the number came from.
 - Result `categoryTotals` keys must match the referenced definition's categories and sum to `taskCount`; each `provider.categoryPassed` must be within that category total. Known category pass counts must sum to the published passed count. `prepare:data` throws otherwise and the build fails.
-- When a new result changes published numbers, update the assertions that pin those numbers in `web/lib/results.test.ts` in the same change.
+- If a result changes scores pinned by tests, land the assertion update in a separate PR first. Verify the current and proposed reports against their own expected scores and check that mismatched evidence fails. Link both PRs, then sync the data PR with main and rerun the submission checks. Keep code and tests out of the data PR.
 - Optional `reports/source-notes.json` is repository-only uploader reference information. Do not bundle it, display its restricted links, treat it as public evidence, or check its link accessibility.
 - Standard browser comparisons publish one measured configuration per browser product, with its actual version in the name. Keep superseded builds and temporary PR variants out of new public cohorts. The Headless Browser benchmark may retain build/layout variants because comparing them is its stated purpose. Distinct commercial products and service tiers are not duplicate browser versions. New-result validation enforces the browser rule using verified project identities, including GitHub URL aliases. Metadata-only corrections retain historical configurations unchanged.
 
@@ -100,6 +100,8 @@ Serve a build with `python3 -m http.server 5173 --directory web/out`; never `nex
 - No tokens, keys or credentials in code, data, documentation or commits. `.env*` files stay local. Navigation distinguishes the evaluation repository (`lexmount/webstone`), result submissions (`lexmount/webstone-site`) and Datasets. Star links point to `lexmount/webstone` and visibly identify GitHub.
 
 ## Result submissions
+
+- Apply the [first listing review](docs/submitting-results.md#first-listing) to new methods, including catalog-only PRs. Check the integration and maintainer measurements before approval.
 
 - Internal and external result contributors use the same personal-fork PR flow. A Webstone installation is optional. The homepage offers a copyable submission prompt. Submission links open the agent instructions in the webstone-site README, and legacy `/submit` links redirect there.
 - Use a reviewed data PR for corrections to an existing edition. Document the reason, evidence and score or rank effects. Follow [result versioning](docs/result-versioning.md#correcting-a-published-report). Keep new measurements in separate editions.
