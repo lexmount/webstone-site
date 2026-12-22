@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { ArrowUpRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, FileText, SlidersHorizontal } from 'lucide-react';
 import { rankableMetric, bestValueLabel, canonicalVersion, formatMetric, type Catalog, type Snapshot } from '../lib/results';
 import { comparisonAxes, chartable, coverage, trackComparison, type Choices, type ComparisonRow } from '../lib/track-comparison';
 import { benchmarkHref } from '../lib/overview';
@@ -48,8 +48,12 @@ export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) 
         const cell=row.results[col.info.id],value=cell?.provider.scores[col.metric.id];
         if(typeof value!=='number')return '—';
         const name=cell.provider.name;
+        const source=evaluationSource(col.snapshot?.id,cell.provider.id);
         const config=methodCaption(cell.provider,row.name,trackId,t);
         return <>
+          {source && <InfoTooltip icon={FileText} label={row.name+' · '+col.info.name} detailsLabel={t('Evaluation source')}
+            description={source.publisher+' · '+t(evaluationOrigin(source))} sourcesLabel={t('Evaluation source')}
+            sources={source.links.map(link=>({label:t(link.label),url:link.url}))}/>}
           <a href={`${benchmarkHref(col.info.id)}&version=${canonicalVersion(col.snapshot!.version)}&metric=${col.metric.id}`} title={name} aria-label={`${name} · ${formatMetric(value,col.metric.unit,col.metric.decimals)}`}>{formatMetric(value,col.metric.unit,col.metric.decimals)}</a>
           {(!compact || columns.length===1) && (cell.variants.length>1?<button className="config-choice" aria-haspopup="dialog" onClick={()=>setSelected(row.id)} aria-label={`${row.name} · ${col.info.name} · ${t('Configuration')} · ${name}`}><SlidersHorizontal size={12}/>{config || (name===row.name?t('Default'):name)} ({cell.variants.length})</button>
             :config&&<small className="measured-configuration">{config}</small>)}
@@ -94,19 +98,9 @@ export default function TrackResults({catalog,snapshots,trackId,layer,t}:Props) 
           <button aria-pressed={!completeOnly} onClick={()=>setCompleteOnly(false)}>{t('All products')}</button>
           <button aria-pressed={completeOnly} onClick={()=>setCompleteOnly(true)}>{t('All benchmarks')}</button>
       </>}
-      method={row=>{
-        const origins=new Set(Object.values(row.results).flatMap(({column,provider})=>{
-          const source=evaluationSource(column.snapshot?.id,provider.id);
-          return source ? [t(evaluationOrigin(source))] : [];
-        }));
-        return <MethodCell id={row.id} name={row.name} tags={byId.get(row.id)?.tags} t={t} onOpen={()=>setSelected(row.id)}>
-          {(columns.length>1 || origins.size>0) && <small className="method-coverage">
-            {columns.length>1 && <>{coverage(row,columns)}/{columns.length} {t('benchmarks')}</>}
-            {columns.length>1 && origins.size>0 && ' · '}
-            {origins.size>1 ? t('Multiple sources') : [...origins][0]}
-          </small>}
-        </MethodCell>;
-      }}
+      method={row=><MethodCell id={row.id} name={row.name} tags={byId.get(row.id)?.tags} t={t} onOpen={()=>setSelected(row.id)}>
+        {columns.length>1&&<small className="method-coverage">{coverage(row,columns)}/{columns.length} {t('benchmarks')}</small>}
+      </MethodCell>}
     />
     {chartColumns.length>0 && (providers.length
       ? <Insights benchmark={{...profile,providers,providerCount:providers.length}} overview chartAxes={axes} onMetricsChange={ids=>{

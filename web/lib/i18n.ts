@@ -132,7 +132,6 @@ const chinese: Record<string, string> = {
   "Hide extra columns": "收起附加列",
   "Scores only": "只看主分数",
   "Show details": "显示详情",
-  "Multiple sources": "多个来源",
   "Clear": "清空",
   "Select matches": "全选搜索结果",
   "Clear matches": "取消选中搜索结果",

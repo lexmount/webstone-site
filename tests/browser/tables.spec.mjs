@@ -1125,7 +1125,21 @@ test('source information stays available without stacking text in score cells',a
   await open(page,'/?track=browser-use',testInfo.project.metadata.language);
   const row=page.locator('.track-results tbody tr').filter({hasText:'Lexmount Browser Agent'}).first();
   await expect(row.locator('.numeric .evaluation-source-label')).toHaveCount(0);
-  await expect(row.locator('.method-cell')).toContainText(/Report author’s evaluation|报告作者实测/);
+  await expect(row.locator('.method-coverage')).toHaveText(/^6\/6 (benchmarks|个评测基准)$/);
+  const {columns}=overview({id:'browser-use'},'L1');
+  for(const column of columns){
+    const source=reportMetadata.evaluations[column.report.id]['lexmount-browser-agent'];
+    const button=row.locator(columnSelector(column.id)).getByRole('button',{name:/Evaluation source|评测来源/});
+    await button.scrollIntoViewIfNeeded();
+    await button.click();
+    const panel=page.locator('.info-tooltip[role=dialog]');
+    await expect(panel).toContainText(column.info.name);
+    await expect(panel).toContainText(source.publisher);
+    await expect(panel.locator('a')).toHaveCount(source.links.length);
+    for(const [index,link] of source.links.entries())await expect(panel.locator('a').nth(index)).toHaveAttribute('href',link.url);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+  }
   if(page.viewportSize().width>760)expect((await row.boundingBox()).height).toBeLessThan(70);
   await row.locator('.method-open').click();
   await expect(page.locator('.product-dialog .evaluation-source a').first()).toBeVisible();
