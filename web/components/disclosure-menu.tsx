@@ -24,6 +24,6 @@ export default function DisclosureMenu({ className, children }: { className: str
       event.currentTarget.querySelector("summary")?.focus();
     }
   }} onClick={event => {
-    if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.open = false;
+    if ((event.target as Element).closest?.("a")) event.currentTarget.open = false;
   }}>{children}</details>;
 }
