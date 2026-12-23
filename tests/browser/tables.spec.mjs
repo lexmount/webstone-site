@@ -941,7 +941,7 @@ test('reports stay below results and belong to the active view through repeated 
     if(benchmarkId)expect(current).toBeDefined();
     const eligible=benches.filter(b=>!current||b===current||(current.searchGroup&&current.searchGroup===b.searchGroup));
     const expected=Object.entries(reportMetadata.reports)
-      .filter(([,report])=>eligible.some(b=>report.benchmarkIds.includes(b.id)))
+      .filter(([source,report])=>reports.some(item=>item.id===source)&&eligible.some(b=>report.benchmarkIds.includes(b.id)))
       .map(([source])=>source).sort();
     await expect(page.locator('tbody tr').first()).toBeVisible();
     await expect(page.locator('#reports')).toHaveCount(1);
