@@ -38,14 +38,14 @@
         "Diting returned 519 responses and passed 365 of the 532 tasks. It passed all 10 document tasks, 14 of 17 embedded media tasks and none of the three direct media tasks.",
         "Independent review covered every task. Of 34 disputed verdicts, 15 changed to a pass, 14 changed to a failure and five stayed the same.",
         "The mean and percentiles use the last call for every task, including failures. Earlier calls and waits are excluded.",
-        "This edition contains one configuration. Its score cannot be ranked against the Main content results in v5.0.0."
+        "This diagnostic report covers one local configuration and carries no benchmark certification. Its score cannot be ranked against the Main content results in v5.0.0."
       ],
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/fHj-T5GeDnRR",
       "providers": [
         {
           "id": "diting",
           "name": "Diting 0.18.2",
-          "description": "Local browser engine with native Markdown output over MCP.",
+          "description": "Local web retrieval engine that returns native Markdown over MCP.",
           "mode": "Local",
           "passed": 365,
           "categoryPassed": {
@@ -119,11 +119,11 @@
       "All 532 planned tasks have invoked, saved and explicitly scored results; latency uses only the final saved call, including failures.": "532 道计划任务均已调用、保存并有明确评分；耗时仅取已保存的末次调用，包含失败任务。",
       "Start the Full content series with Diting 0.18.2 on 532 tasks.": "Full content 首期收录 Diting 0.18.2 的 532 项评测结果。",
       "Full content covers text, resources and files across 532 tasks. Select v5.0.0 for the earlier Main content comparison.": "Full content 覆盖 532 项任务，评测正文、资源和文件。查看此前的 Main content 对比请切换至 v5.0.0。",
-      "Local browser engine with native Markdown output over MCP.": "本地浏览器引擎，通过 MCP 返回原生 Markdown。",
+      "Local web retrieval engine that returns native Markdown over MCP.": "本地网页抓取引擎，通过 MCP 返回原生 Markdown。",
       "Diting returned 519 responses and passed 365 of the 532 tasks. It passed all 10 document tasks, 14 of 17 embedded media tasks and none of the three direct media tasks.": "Diting 在 532 项任务中正常返回 519 项，通过 365 项。文档 10 项全部通过，网页内嵌媒体通过 14/17，直接媒体文件通过 0/3。",
       "Independent review covered every task. Of 34 disputed verdicts, 15 changed to a pass, 14 changed to a failure and five stayed the same.": "全部任务均经独立审查。34 项争议中，15 项改判通过，14 项改判失败，5 项维持原判。",
       "The mean and percentiles use the last call for every task, including failures. Earlier calls and waits are excluded.": "均值和分位数按每项任务的最后一次调用计算，包含失败请求，不计此前的调用和等待时间。",
-      "This edition contains one configuration. Its score cannot be ranked against the Main content results in v5.0.0.": "本版仅收录一种配置，与 v5.0.0 的 Main content 成绩分开排名。"
+      "This diagnostic report covers one local configuration and carries no benchmark certification. Its score cannot be ranked against the Main content results in v5.0.0.": "这份诊断报告仅覆盖一种本地配置，未经基准认证。成绩与 v5.0.0 的 Main content 分开排名。"
     }
   }
 }
