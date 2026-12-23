@@ -46,8 +46,11 @@ export function taskSetLink(info: BenchmarkInfo, snapshot: Snapshot) {
   if (snapshot.id === "lexbench-web-extract-v1.0.0")
     return {label: "v1.2.0", href: url + "/tree/fef78a3900ad96eda8f25f8c482c41fed08dee79"};
   const revision = snapshot.source?.revision;
-  if (revision && /^[0-9a-f]{40}$/.test(revision) && /^https:\/\/huggingface\.co\/datasets\/[^/]+\/[^/?#]+$/.test(url))
-    return {label: revision.slice(0, 8), href: url + "/tree/" + revision};
+  const dataset = snapshot.source?.dataset;
+  const tree = url + "/tree/" + revision;
+  if (revision && /^[0-9a-f]{40}$/.test(revision) && /^https:\/\/huggingface\.co\/datasets\/[^/]+\/[^/?#]+$/.test(url) &&
+      (dataset === tree || dataset?.startsWith(tree + "/")))
+    return {label: revision.slice(0, 8), href: tree};
   if (revision && /^[0-9a-f]{40}$/.test(revision) && url.includes("/tree/main/"))
     return {label: revision.slice(0, 8), href: url.replace("/tree/main/", "/tree/" + revision + "/")};
   if (info.id === "webmainbench") return {label: "v1.0.0", href: url + "/tree/v1.0.0"};
