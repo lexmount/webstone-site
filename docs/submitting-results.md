@@ -2,9 +2,29 @@
 
 Results are pull requests in [lexmount/webstone-site](https://github.com/lexmount/webstone-site). Internal and external contributors use the same reviewed JSON contract. A GitHub account, Git and Node.js 22.13+ are sufficient; installing Webstone or Python is optional. There is no website account or upload database.
 
+## First listing
+
+Check published results across benchmarks, including earlier editions and participant aliases. A catalog entry alone does not count as a published result. A new release with the same setup can use the direct PR workflow below. A new configuration with its own method ID needs a first evaluation.
+
+**Contributors** should [integrate the method in Webstone](https://github.com/lexmount/webstone/blob/main/CONTRIBUTING.md#add-a-method) first. Include the version, setup and a runnable smoke test. If the setup already works, link it in a Webstone issue requesting evaluation. Self-reported measurements are welcome there. Leave registration and the first result PR to the maintainers.
+
+**Maintainers** run the comparison under the same protocol as the other participants. Link the Webstone integration and public evidence from that run in the first listing PRs. If the browser project or domain is missing from `browserProjects`, review that catalog change separately before submitting the result. Otherwise include permitted new identities with the result.
+
+**Reviewers** should hold any new listing without both links, including catalog-only proposals. Point the contributor to Webstone and resume review once the maintainer run is available.
+
 ## Ask your agent
 
 Use the [copyable instruction in the README](../README.md#for-agents). If your agent has no skill installer, copy the complete [SKILL.md](../.agents/skills/submit-webstone-result/SKILL.md) into its `submit-webstone-result/` skills directory and ask it to follow the file. Inspect an existing installation before replacing it.
+
+## Identify the product, method and test instance
+
+Use the same registry across benchmarks. Check the official project, deployment, service and configuration before assigning an ID. A shared vendor, website or name alone cannot establish that two products are the same.
+
+- **Product** — `productId` identifies the service or implementation users choose. Keep it across releases. Give separately operated services and local implementations separate IDs, even if they share a repository.
+- **Method** — reuse the method ID for a new release with the same setup. Register participant aliases in `providerIds`. A different model, tier or execution configuration gets its own method ID under the same product. Set `variantOf` to the original method ID. Only one method per product can omit it.
+- **Test instance** — the result ID and participant ID together identify one measurement. The site displays them as `resultId/providerId`, with each part URL-encoded. Record the build and settings in the result. A new edition can reuse a participant ID. Two aliases for the same method cannot compete in one new edition.
+
+For an independent new project, use the same stable, version-free ID for the product, method and first participant. For a new alias, configuration or distinct offering at an existing project URL, review the catalog change separately before the result PR. For a new method, complete the [first evaluation](#first-listing) before opening either PR. Link the official evidence and explain which IDs you reused and why. Run `npm run prepare:data` and `npm test` before submitting. Reviewers should check the resulting product rows and the configurations available for each benchmark.
 
 ## Direct PR workflow
 
@@ -12,7 +32,7 @@ Use the [copyable instruction in the README](../README.md#for-agents). If your a
 gh auth status
 git switch -c results/my-method
 # Add a new JSON file under results/<benchmark>/ using the catalog and version guide.
-# For a new method, add its official HTTPS URL to catalog.providerUrls
+# For a first listing after the maintainer run, add its official HTTPS URL to catalog.providerUrls
 # and a catalog.methods entry: id, productId, name and providerIds: [id].
 npm ci --ignore-scripts
 npm test
@@ -31,9 +51,11 @@ Every new submission needs a public HTTPS `source.url`. Each file contains exact
 
 ## Review and publication
 
-CI uses the trusted base-branch validator to check immutable history, filenames, progression, references, bounds and denominators, then builds the website. Result PRs may add at most 20 regular JSON reports, each at most 1 MiB, and only required new participant URLs and matching new method identities. Existing identity mappings and aliases require a separate reviewed catalog PR. Never overwrite/delete/rename published reports, change existing participant URLs or mix application/definition changes into a result PR.
+CI checks added and edited reports against the trusted base validator. Limit each result PR to 20 regular JSON reports of at most 1 MiB each. Explain [corrections](result-versioning.md#correcting-a-published-report) and their impact on scores and ranks. Keep paths and edition IDs stable. New results may add required participant URLs and matching identities. Review other catalog changes separately. Keep application code and definition changes out of result PRs.
 
 Run `node scripts/check-result-change.mjs origin/main HEAD` after committing, with a freshly fetched `origin/main`. CI remains authoritative. Follow checks with `gh pr checks NUMBER --repo lexmount/webstone-site`; respond to evidence and configuration review. Passing CI checks consistency, not scientific truth. Maintainers decide when to merge. If another PR consumes your version, merge current upstream main into your contributor branch, allocate the next version again, preserve measurements, rerun checks and request review; never force-push.
+
+Run `gh pr checks NUMBER --repo lexmount/webstone-site --required` to see what blocks the merge. When the branch requires `Lex Maintainer`, a red LexReview report with only low-severity findings needs independent review. A maintainer checks each finding against the submitted commit. Fix any confirmed P0 or P1 before merging. If LexReview skipped the scan or the report is incomplete, ask for a full review before merging.
 
 After merge, verify the public site deployed the actual merge commit, then check the selected result version, report links and downloaded JSON on the live site. A merged PR does not prove deployment success. Corrections and rollbacks add a new explained edition; they do not modify history.
 
@@ -45,4 +67,4 @@ After merge, verify the public site deployed the actual merge commit, then check
 
 Pending PRs are public too. Keep credentials, private raw logs, customer data and large evidence artifacts outside Git. Supply public evidence links instead. Reports must open without signing in; run `npm run check:reports` to check the page and any embedded preview. Use your contributor identity, never Rainbond's read-only deployment credential.
 
-Keep PRs, required `Result submission contract`, `Website build`, `Anonymous report access` and `ocr-review` checks, conversation resolution and protection against direct/force pushes and deletion. Human approval counts are a maintainer setting; this repository currently does not require a separate human approval. A workflow or this document alone does not configure branch protection. PyPI software publication has its own protected environment and is independent of result submissions.
+Keep pull requests, required checks, conversation resolution and protection against direct pushes, force pushes and deletion. Branch protection determines which checks are required. Check anonymous report access for every public submission, even when GitHub lists it as optional. Human approval counts are a maintainer setting; this repository currently does not require a separate human approval. A workflow or this document alone does not configure branch protection. PyPI software publication has its own protected environment and is independent of result submissions.

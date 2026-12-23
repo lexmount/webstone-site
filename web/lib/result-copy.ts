@@ -1,15 +1,59 @@
 import type { Language } from "./i18n.ts";
 import { canonicalVersion } from "./result-version.mjs";
+import type { BenchmarkInfo, Snapshot } from "./results.ts";
 
-// Task populations from LexBench-Web-Fetch/VERSIONING.md. A result release
-// can change methods or scoring while retaining the same set of URLs.
-export const taskSetVersions: Readonly<Partial<Record<string, string>>> = {
+// Dataset tags identify the task population. A result release can change
+// methods or scoring independently of this version.
+const taskSetVersions: Readonly<Partial<Record<string, string>>> = {
   "lexbench-webfetch-v1": "v1.0.0",
   "lexbench-webfetch-v1.1.0": "v1.0.0",
   "lexbench-webfetch-v2.0.0": "v1.0.0",
   "lexbench-webfetch-v2.1.0": "v1.0.0",
+  "lexbench-webfetch-v5.0.0": "v5.0.0",
   "lexbench-webfetch-api-v1.0.0": "v3.0.0",
+  "lexbench-webfetch-api-v1.2.0": "v3.0.0",
+  "lexbench-webfetch-api-v1.1.0": "v3.0.0",
+  "lexbench-webfetch-api-v1.3.0": "v3.0.0",
+  "lexbench-swde-v1": "v1.0.0",
+  "lexbench-swde-v1.0.1": "v1.0.0",
+  "lexbench-zyte-product-extraction-v1": "v1.0.0",
+  "lexbench-zyte-product-extraction-v1.0.1": "v1.1.0",
+  "simpleqa-verified-v1": "v1.0.0",
+  "simpleqa-verified-v2": "v1.0.0",
+  "simpleqa-verified-v3.0.0": "v2.0.0",
+  "simpleqa-verified-excerpts-v1": "v1.0.0",
+  "simpleqa-verified-excerpts-v2.0.0": "v2.0.0",
+  "simpleqa-verified-answers-v1": "v1.0.0",
+  "simpleqa-verified-answers-v2.0.0": "v2.0.0",
 };
+
+// A named subset or upstream edition can exist without a release tag.
+// Keep it distinct from a pinned commit and the site's own result number.
+const populations: Partial<Record<string, string>> = {
+  "bu-bench-v1": "v1",
+  "bu-bench-v2-1": "v2.1",
+  "odysseys-v1": "v1",
+  "online-mind2web": "Online-Mind2Web · 300",
+  "webvoyager": "WebVoyager · 512",
+  "osworld": "OSWorld · 75",
+  "lexbench-headless-372": "Headless · 372",
+};
+
+export function taskSetLink(info: BenchmarkInfo, snapshot: Snapshot) {
+  const url = info.datasetUrl;
+  const version = taskSetVersions[snapshot.id];
+  if (version) return {label: version, href: url + "/tree/" + version};
+  if (snapshot.id === "lexbench-web-extract-v1.0.0")
+    return {label: "v1.2.0", href: url + "/tree/fef78a3900ad96eda8f25f8c482c41fed08dee79"};
+  const revision = snapshot.source?.revision;
+  if (revision && /^[0-9a-f]{40}$/.test(revision) && url.includes("/tree/main/"))
+    return {label: revision.slice(0, 8), href: url.replace("/tree/main/", "/tree/" + revision + "/")};
+  if (info.id === "webmainbench") return {label: "v1.0.0", href: url + "/tree/v1.0.0"};
+  if (info.id === "webarena-verified") return {label: "full-812-v1", href: url + "/viewer/full-812-v1"};
+  if (info.searchGroup === "scenarios") return {label: "scenarios-v2", href: url + "/viewer/scenarios-v2"};
+  const label = populations[info.id];
+  return label ? {label, href: url} : null;
+}
 
 type Copy = [english: string, chinese: string];
 
@@ -25,12 +69,25 @@ const replay: Copy = ["812 WebArena-Verified tasks executed as fixed action sequ
 const swde: Copy = ["800 archived pages. Full-page exact match uses 740 pages; null handling uses 25 empty reference fields across 24 pages.", "800 份归档网页；整页全对率按 740 页计算，空值处理使用 24 页中的 25 个空参考字段。"];
 const zyte: Copy = ["140 product pages, with six empty reference fields across six pages for null handling.", "140 个商品页，空值处理使用 6 页中的 6 个空参考字段。"];
 
+// Attempt counts and missing denominators apply only to the reported edition.
+const editionScopes: Record<string, Copy> = {
+  "lexbench-headless-372-v4.0.0": ["372 tasks in four driver groups. All three attempts must pass. Times cover all 1,116 attempts per browser, including failures and timeouts. CPU models varied across hosts.", "372 道题按驱动类型分成四组，每题三次都成功才算通过。每款浏览器的耗时统计包含全部 1,116 次尝试，包括失败和超时。各主机的 CPU 型号不同。"],
+  "lexbench-headless-372-v3.1.0": ["372 tasks, three attempts each, 2 CPU cores and 4 GiB per browser. Only three passes count. The retests cover launch settings, driver compatibility and timeouts.", "共 372 题，每款浏览器限用 2 核 CPU 和 4 GiB 内存。每题三次全过才算通过。复测覆盖启动设置、驱动兼容性和超时问题。"],
+  "lexbench-headless-372-v3.0.0": ["372 tasks, three attempts per task. Each browser ran with 2 CPU cores and 4 GiB of memory.", "共 372 题，每题运行三次。每款浏览器限用 2 核 CPU 和 4 GiB 内存。"],
+  "bu-bench-v1-v1.0.0": ["Published BU Bench v1 results use different attempt policies. Cook's 94% uses each task's best graded run, with up to nine runs; its first-run rate is 84%. Costs retain each source's billing basis.", "BU Bench v1 的公开结果采用不同尝试策略。Cook 的 94% 按每题最佳结果计算，最多运行九次；首次运行通过率为 84%。成本保留各来源的统计口径。"],
+  "online-mind2web-v1.0.0": ["The linked report describes 300 Online-Mind2Web tasks. Participants use different judges; the 98.96% result has no disclosed numerator or scored denominator. Costs retain each source's billing basis.", "关联报告描述了 300 道 Online-Mind2Web 任务。各方案采用的裁判不同；98.96% 这一结果未披露通过数和评分分母。成本保留各来源的统计口径。"],
+  "webvoyager-v1.0.0": ["The linked report describes 512 tasks across 13 websites. Other participant reports use different task populations; the 98.95% result has no disclosed numerator or scored denominator. Costs retain each source's billing basis.", "关联报告描述了 13 个网站的 512 道任务，其他方案的来源报告使用不同题目范围；98.95% 这一结果未披露通过数和评分分母。成本保留各来源的统计口径。"],
+};
+
 const scopes: Record<string, Copy> = {
+  "lexbench-webfetch-api-v1.2.0": ["530 tasks across eight categories. Empty responses count as failed requests. Each method retains its recorded scoring rules and final-call latency.", "共 8 类 530 个任务。空返回计为请求失败。各方法沿用原评分规则，耗时取最后一次调用。"],
+  "lexbench-webfetch-api-v1.1.0": ["530 tasks across eight categories. Empty responses count as failed requests. Each method retains its recorded scoring rules and final-call latency.", "共 8 类 530 个任务。空返回计为请求失败。各方法沿用原评分规则，耗时取最后一次调用。"],
   "lexbench-webfetch-api-v1.0.0": ["530 tasks across eight categories. Recorded scoring revisions differ by method; latency uses the final call and excludes earlier retries.", "8 类任务共 530 题，各方法保留原评分版本；耗时取最终一次调用，不含此前重试。"],
   "lexbench-webfetch-v1": webFetch,
   "lexbench-webfetch-v1.1.0": webFetch,
   "lexbench-webfetch-v2.0.0": webFetch,
   "lexbench-webfetch-v2.1.0": webFetch,
+  "lexbench-webfetch-v5.0.0": ["532 Main content tasks across eight categories. Each browser runs locally. Latency uses the final saved call, including failures.", "共 8 类 532 道 Main content 任务，五款浏览器均为本地部署。耗时取已保存的末次调用，包含失败任务。"],
   "webmainbench-v1": webMain,
   "webmainbench-v1.1.0": webMain,
   "webmainbench-v2.0.0": webMain,
@@ -50,12 +107,12 @@ const scopes: Record<string, Copy> = {
   "lexbench-headless-372-v2.0.0": ["372 functional tasks. Resource statistics cover 1,045 calls across 209 common-pass tasks.", "功能评测包含 372 道任务，资源统计覆盖 209 道共同通过任务的 1,045 次调用。"],
   "webarena-verified-v1": replay,
   "webarena-verified-v1.1.0": replay,
+  "webarena-verified-v1.2.0": replay,
+  "lexbench-web-extract-v1.0.0": ["811 queries on 434 live pages. A page passes when all its queries pass.", "434 个在线网页，共 811 道题。每页所有题均通过才算该页全对。"],
   "lexbench-swde-v1": swde,
   "lexbench-swde-v1.0.1": swde,
   "lexbench-zyte-product-extraction-v1": zyte,
   "lexbench-zyte-product-extraction-v1.0.1": zyte,
-  "online-mind2web-v1.0.0": ["300 Online-Mind2Web tasks on live websites.", "300 道基于真实网站的 Online-Mind2Web 任务。"],
-  "webvoyager-v1.0.0": ["512 WebVoyager tasks across 13 websites.", "13 个网站的 512 道 WebVoyager 任务。"],
   "osworld-v1.0.0": ["75 OSWorld browser and web-to-document tasks.", "75 道 OSWorld 浏览器及网页与文档联动任务。"],
 };
 
@@ -93,7 +150,7 @@ export function evaluationScopeCopy(
 ) {
   const index = language === "zh" ? 1 : 0;
   const id = typeof target === "string" ? target : target.id;
-  const direct = scopes[id] ?? (canonicalScopeKey(id) ? canonicalScopes.get(canonicalScopeKey(id)!) : undefined);
+  const direct = editionScopes[id] ?? scopes[id] ?? (canonicalScopeKey(id) ? canonicalScopes.get(canonicalScopeKey(id)!) : undefined);
   if (direct) return direct[index];
   if (typeof target === "string") return null;
 

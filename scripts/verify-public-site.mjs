@@ -9,17 +9,33 @@ const expected = JSON.parse(await readFile(new URL("../web/public/release.json",
 async function request(path, options = {}) {
   return fetch(new URL(path, origin), { cache: "no-store", signal: AbortSignal.timeout(20000), ...options });
 }
-let matched = false;
+const localCatalog = JSON.parse(await readFile(new URL("../web/public/benchmarks/catalog.json", import.meta.url), "utf8"));
+const trackIds = localCatalog.tracks.filter(track=>track.overview).map(track=>track.id);
+let matches = 0;
 let lastFailure = "release identifier differs";
-for (let attempt = 0; attempt < 12; attempt++) {
+for (let attempt = 0; attempt < 36; attempt++) {
   try {
     const response = await request(`/release.json?check=${Date.now()}`);
-    if (response.ok && (await response.json()).release === expected.release) { matched = true; break; }
-    lastFailure = `HTTP ${response.status}: release identifier differs`;
-  } catch (error) { lastFailure = error.message; }
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).release, expected.release);
+    // A single matching manifest can arrive before the HTML or track data.
+    const track = trackIds[attempt % trackIds.length];
+    const [page, bundle] = await Promise.all([
+      request("/?track=" + track),
+      request("/results/tracks/" + track + ".json?release=" + expected.release),
+    ]);
+    assert.equal(page.status, 200);
+    assert.ok((await page.text()).includes(expected.builtAt), "Stale page");
+    assert.equal((await bundle.json()).release, expected.release);
+    matches++;
+    if (matches === trackIds.length) break;
+  } catch (error) {
+    matches = 0;
+    lastFailure = error.message;
+  }
   await setTimeout(5000);
 }
-assert.ok(matched, `Public release does not match the built source: ${lastFailure}`);
+assert.ok(matches === trackIds.length, `Public release does not match the built source: ${lastFailure}`);
 const entry = await request("/");
 assert.equal(entry.status, 200);
 assert.match(entry.headers.get("cache-control") ?? "", /no-store/);
@@ -41,7 +57,6 @@ const asset = await request(stylesheet);
 assert.equal(asset.status, 200);
 assert.match(asset.headers.get("cache-control") ?? "", /immutable/);
 const catalog = await (await request("/benchmarks/catalog.json")).json();
-const localCatalog = JSON.parse(await readFile(new URL("../web/public/benchmarks/catalog.json", import.meta.url), "utf8"));
 assert.deepEqual(catalog, localCatalog);
 const reportsResponse = await request("/results/reports.json");
 assert.equal(reportsResponse.status, 200);

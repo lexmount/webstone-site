@@ -1,27 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, X } from "lucide-react";
+import {useState} from "react";
+import {ArrowUpRight} from "lucide-react";
+import ResultDialog from "./result-dialog";
 import type { BenchmarkInfo } from "../lib/results";
 
 export default function ExampleDialog({ title, description, benchmarks, onClose, t }: {
   title: string; description: string; benchmarks: BenchmarkInfo[]; onClose: () => void; t: (text: string) => string;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useId();
-  const pressedBackdrop = useRef(false);
-  const isBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return event.target === event.currentTarget && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
-  };
   const [selected, setSelected] = useState(benchmarks[0]?.id);
   const benchmark = benchmarks.find(item => item.id === selected) ?? benchmarks[0];
   const example = benchmark?.example;
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="example-dialog" aria-labelledby={heading} onClose={onClose}
-    onPointerDown={event => { pressedBackdrop.current = isBackdrop(event); }}
-    onClick={event => { if (pressedBackdrop.current && isBackdrop(event)) event.currentTarget.close(); }}>
-    <div className="dialog-heading"><h2 id={heading}>{t(title)}</h2><button autoFocus type="button" className="icon-button" aria-label={t("Close example")} onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></button></div>
+  return <ResultDialog className="example-dialog" title={t(title)} closeLabel={t("Close example")} onClose={onClose}>
     <p className="example-intro">{t(description)}</p>
     {benchmarks.length > 1 && <div className="example-switcher" role="group" aria-label={t("Choose an example")}>
       {benchmarks.map(item => <button type="button" key={item.id} aria-pressed={item.id === benchmark.id} onClick={() => setSelected(item.id)}>{t(item.name)}</button>)}
@@ -36,5 +26,5 @@ export default function ExampleDialog({ title, description, benchmarks, onClose,
       </div>
       {example.recording ? <p className="example-note">{example.recording.provider} · {t("Recorded response excerpt.")} <a href={example.recording.reportUrl} target="_blank" rel="noopener noreferrer">{t("View evaluation report")} ↗</a></p> : null}
     </>}
-  </dialog>;
+  </ResultDialog>;
 }

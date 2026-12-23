@@ -31,10 +31,19 @@ export function navigationGroups(catalog: Catalog) {
   }));
 }
 
+export function outputLayers(benchmarks: BenchmarkInfo[]) {
+  return [...new Set(benchmarks.flatMap(bench=>bench.outputLayer ? [bench.outputLayer] : []))].sort();
+}
+
+export function benchmarkTabs(benchmarks: BenchmarkInfo[]) {
+  return benchmarks.filter((bench,index)=>!bench.searchGroup ||
+    benchmarks.findIndex(item=>item.searchGroup===bench.searchGroup)===index);
+}
+
 export function trackOverview(catalog: Catalog) {
   return navigationGroups(catalog).flatMap(group => group.tracks.filter(track => !track.url).map(track => ({
     ...track, groupName: group.name, views: track.benchmarks,
-    benchmarks: track.benchmarks.filter(benchmark => !benchmark.outputLayer || benchmark.outputLayer === "L1"),
+    benchmarks: benchmarkTabs(track.benchmarks),
   })));
 }
 
@@ -53,11 +62,17 @@ export function reportDestination(metadata: Pick<ReportMetadata, "urls" | "origi
   const available = metadata.urls?.[language];
   if (available) return { href: available, language };
   const originalLanguage = metadata.originalLanguage;
-  if (originalLanguage === "en" || originalLanguage === "zh") return { href: fallback, language: originalLanguage };
+  if (originalLanguage === "en" || originalLanguage === "zh") {
+    return { href: metadata.urls?.[originalLanguage] ?? fallback, language: originalLanguage };
+  }
   return { href: fallback, language: undefined };
 }
 
-export function evaluationReports(catalog: Catalog, snapshots: Snapshot[], current?: BenchmarkInfo, language: Language = "en") {
+export type ReportReference = Pick<Snapshot, "id"> & {
+  benchmarks: Pick<Snapshot["benchmarks"][number], "reportUrl">[];
+};
+
+export function evaluationReports(catalog: Catalog, snapshots: ReportReference[], current?: BenchmarkInfo, language: Language = "en") {
   const benches = trackOverview(catalog).flatMap(track => track.benchmarks);
   const base = current?.searchGroup
     ? benches.find(bench => bench.trackId === current.trackId && bench.searchGroup === current.searchGroup)
@@ -72,7 +87,9 @@ export function evaluationReports(catalog: Catalog, snapshots: Snapshot[], curre
     if (!snapshot || !date || !href || !benchmarks.length) return [];
     const destination = reportDestination({ urls, originalLanguage }, href, language);
     const track = catalog.tracks.find(item => item.id === benchmarks[0].trackId);
+    const groupLabel = track && catalog.tracks.some(other=>other.id!==track.id && other.name===track.name)
+      ? catalog.navigationGroups?.find(group=>group.id===track.groupId)?.name : undefined;
     const trackLanding = track && benches.find(bench => bench.trackId === track.id);
-    return track && trackLanding ? [{ source, title, summary, date, publishedAt, href: destination.href, language: destination.language, benchmarks, track, trackLanding }] : [];
+    return track && trackLanding ? [{ source, groupLabel, title, summary, date, publishedAt, href: destination.href, language: destination.language, benchmarks, track, trackLanding }] : [];
   }).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }

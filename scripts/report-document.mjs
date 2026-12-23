@@ -18,7 +18,11 @@ function reportDocument(html) {
     const inert = parentInert || (htmlElement && ["template", "noscript"].includes(node.tagName));
     const head = parentHead || (htmlElement && node.tagName === "head");
     if (!inert) {
-      if (htmlElement && node.tagName === "meta" && attrs["http-equiv"]?.toLowerCase() === "refresh") refresh = true;
+      if (htmlElement && node.tagName === "meta" && attrs["http-equiv"]?.toLowerCase() === "refresh") {
+        const local = /^0;url=((?:zh|en)\/index\.html)$/.exec(attrs.content ?? "");
+        // Multiple refreshes and any other destination remain unsupported.
+        refresh = !refresh && head && local ? local[1] : true;
+      }
       if (htmlElement && node.tagName === "base" && baseHref === null && attrs.href !== undefined) baseHref = attrs.href;
       if (htmlElement && node.tagName === "meta" && charset === null && (attrs.charset || attrs["http-equiv"]?.toLowerCase() === "content-type")) charset = attrs.charset ?? /charset\s*=\s*["']?([^;\s"']+)/i.exec(attrs.content ?? "")?.[1] ?? null;
       if (htmlElement && node.tagName === "script" && attrs.id === "artifact-delivery-config" && deliveryConfig === null) deliveryConfig = JSON.parse((node.childNodes ?? []).map(child => child.value ?? "").join(""));

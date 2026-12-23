@@ -19,10 +19,34 @@ const report = version => {
 const addition = version => ({ path: `results/lexbench-webfetch/lexbench-webfetch-${versionName(version)}-report.json`, status: "A", mode: "100644", content: JSON.stringify(report(version)) });
 const checkResultChange = (before, after, changes, paths, prior = new Map([[published[0], original]])) => checkResultChangeRaw(before, after, changes, paths, prior);
 
+test("only a previously reviewed exact protocol transition can skip result majors", () => {
+  const before = structuredClone(catalog);
+  const info = before.benchmarks.find(item => item.id === "lexbench-webfetch");
+  info.releaseTransitions = [{ previous: "v1.0.0", version: "v5.0.0", kind: "protocol", reason: "Match the requested dataset edition." }];
+  const candidate = report("v5.0.0");
+  candidate.release.kind = "protocol";
+  const change = { ...addition("v5.0.0"), content: JSON.stringify(candidate) };
+  assert.deepEqual(checkResultChange(before, before, [change], published), { reports: 1 });
+  const unapproved = structuredClone(before);
+  delete unapproved.benchmarks.find(item => item.id === info.id).releaseTransitions;
+  assert.throws(() => checkResultChange(unapproved, unapproved, [change], published), /Expected.*v2.0.0/);
+  assert.throws(() => checkResultChange(unapproved, before, [change], published), /separate pull request/);
+  for (const kind of ["results", "metadata"]) {
+    const invalid = structuredClone(candidate);
+    invalid.release.kind = kind;
+    assert.throws(() => checkResultChange(before, before, [{ ...change, content: JSON.stringify(invalid) }], published), /Expected/);
+  }
+  for (const previous of ["v2.0.0", "v1.1.0"]) {
+    const invalid = structuredClone(before);
+    invalid.benchmarks.find(item => item.id === info.id).releaseTransitions[0].previous = previous;
+    assert.throws(() => checkResultChange(invalid, invalid, [change], published), /Expected/);
+  }
+});
+
 test("result submissions add the next version without changing definitions or history", () => {
   assert.deepEqual(checkResultChange(catalog, catalog, [addition(2)], published), { reports: 1 });
   assert.deepEqual(checkResultChange(catalog, catalog, [{ path: "README.md", status: "M" }], published), { reports: 0 });
-  for (const status of ["M", "D", "T"]) assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), status }], published), /immutable/);
+  for (const status of ["D", "T"]) assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), status }], published), /delete, rename/);
   assert.throws(() => checkResultChange(catalog, catalog, [addition(3)], published), /Expected lexbench-webfetch v1.1.0/);
   assert.throws(() => checkResultChange(catalog, catalog, [addition(2), { path: "web/app/page.tsx", status: "M" }], published), /separately from code/);
   const changed = structuredClone(catalog);
@@ -39,7 +63,7 @@ test("result submissions add the next version without changing definitions or hi
 
 test("external submissions can add their own public project and evidence URLs", () => {
   const registered = structuredClone(catalog);
-  registered.browserProjects.external = ["https://example.com/product"];
+  registered.browserProjects["new-method"] = ["https://example.com/product"];
   const next = structuredClone(registered);
   next.providerUrls["new-method"] = "https://example.com/product";
   next.methods.push({id:"new-method",productId:"new-method",name:"External method",providerIds:["new-method"]});
@@ -79,6 +103,8 @@ test("public submissions reject local evidence, escaped credentials and unused i
   data.benchmarks[0].notes.push("ghp_" + "x".repeat(36));
   const escaped = JSON.stringify(data).replace("ghp_", "\\u0067hp_");
   assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), content: escaped }], published), /credential-like/);
+  const internal = addition(2).content.replace('"notes":', '"notes":["test.svc.cluster.\\u006cocal"],"notes":');
+  assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), content: internal }], published), /internal labels/);
   const duplicate = addition(2).content.replace('"notes":', '"notes":["ghp_' + "x".repeat(36) + '"],"notes":');
   assert.throws(() => checkResultChange(catalog, catalog, [{ ...addition(2), content: duplicate }], published), /credential-like/);
   for (const header of ["-----BEGIN DSA PRIVATE KEY-----", "-----BEGIN ENCRYPTED PRIVATE KEY-----"]) {
@@ -155,7 +181,10 @@ test("the Git boundary rejects symlinks, mixed code changes and invalid paths", 
     if (scenario === "delete") rmSync(historical);
     if (scenario === "rename") git("mv", published[0], "archived-report.json");
     git("add", "."); git("commit", "-m", scenario + " published history");
-    assert.throws(() => checkGitChangeFrom(directory, base, git("rev-parse", "HEAD")), /immutable/);
+    if (scenario === "modify") {
+      const result = checkGitChangeFrom(directory, base, git("rev-parse", "HEAD"));
+      assert.deepEqual(result.corrections, [{ path: published[0], changedMeasurements: false, changedScores: [] }]);
+    } else assert.throws(() => checkGitChangeFrom(directory, base, git("rev-parse", "HEAD")), /delete, rename/);
   }
   git("reset", "--hard", base);
   for (let version = 2; version < 23; version++) {
@@ -171,7 +200,7 @@ function checkGitChangeFrom(directory, base, head) {
   finally { process.chdir(previous); }
 }
 
-test("semantic releases enforce major/minor/patch changes and immutable history", () => {
+test("semantic releases enforce major/minor/patch changes and edition history", () => {
   const metadata = report("v1.0.1");
   metadata.release.kind = "metadata";
   metadata.benchmarks[0].notes.push("Clarify the published evidence.");
@@ -271,6 +300,15 @@ test("official-site paths cannot establish a separate browser project", () => {
   assert.throws(() => checkResultChange(catalog, updated, [{ ...addition(2), content: JSON.stringify(candidate) }], published), /one configuration per browser/i);
 });
 
+test("browser cohorts reuse the registered self-hosted Kitesurf identity", () => {
+  const candidate = report(2).benchmarks[0];
+  candidate.providers = candidate.providers.map(provider => provider.id === 'kitesurf'
+    ? { ...provider, id: 'kitesurf-self-hosted', mode: 'Local' } : provider);
+  assert.doesNotThrow(() => validateBrowserCohort(catalog, candidate));
+  candidate.providers.push({ ...candidate.providers.find(provider => provider.id === 'kitesurf-self-hosted') });
+  assert.throws(() => validateBrowserCohort(catalog, candidate), /one configuration per browser/);
+});
+
 test("a result submission cannot register its own browser project identity", () => {
   const updated = structuredClone(catalog);
   updated.providerUrls['unreviewed-browser'] = 'https://example.com/browser';
@@ -278,9 +316,23 @@ test("a result submission cannot register its own browser project identity", () 
   const candidate = report(2);
   candidate.benchmarks[0].providers[0].id = 'unreviewed-browser';
   const change = { ...addition(2), content: JSON.stringify(candidate) };
-  assert.throws(() => checkResultChange(catalog, updated, [change], published), /registered browser project/i);
+  assert.throws(() => checkResultChange(catalog, updated, [change], published), /registered browser project.*lexmount\/webstone.*maintainer/i);
   updated.browserProjects = { ...updated.browserProjects, unreviewed: ['https://example.com/browser'] };
   assert.throws(() => checkResultChange(catalog, updated, [change], published), /separate pull request/i);
+});
+
+test("result-only methods cannot use browserProjectId to impersonate registered browsers", () => {
+  const updated = structuredClone(catalog);
+  const id = 'kitesurf-turbo';
+  updated.providerUrls[id] = 'https://kitesurf.dev/turbo';
+  updated.methods.push({ id, productId: id, name: 'Kitesurf Turbo', providerIds: [id], browserProjectId: 'kitesurf' });
+  const candidate = report(2);
+  candidate.benchmarks[0].providers = candidate.benchmarks[0].providers.map(provider =>
+    provider.id === 'kitesurf' ? { ...provider, id, name: 'Kitesurf Turbo' } : provider);
+  assert.throws(() => checkResultChange(catalog, updated, [
+    { ...addition(2), content: JSON.stringify(candidate) },
+    { path: 'benchmarks/catalog.json', status: 'M' },
+  ], published), /Browser product identity must match/i);
 });
 
 
@@ -299,4 +351,58 @@ test('malformed global registries produce catalog errors instead of runtime Type
     const invalid={...structuredClone(catalog),methods};
     assert.throws(()=>checkResultChange(catalog,invalid,[addition(2)],published),error=>!(error instanceof TypeError)&&/Invalid|Missing/.test(error.message));
   }
+});
+
+test('submissions cannot attach an unrelated service or register a version as a separate product',()=>{
+  for(const [id,productId,url] of [
+    ['fixture-remote','moli','https://example.org/unrelated'],
+    ['fixture-build','fixture-build',catalog.providerUrls.moli],
+  ]){
+    const next=structuredClone(catalog);
+    next.providerUrls[id]=url;
+    next.methods.push({id,productId,name:'Fixture tool',providerIds:[id]});
+    const data=report(2);
+    data.benchmarks[0].providers[0].id=id;
+    assert.throws(()=>checkResultChange(catalog,next,[{...addition(2),content:JSON.stringify(data)}],published),/identity|variant|project/i);
+  }
+});
+
+test('another service on an existing project needs catalog review even outside browser comparisons',()=>{
+  const data=JSON.parse(readFileSync(new URL('../results/lexbench-swde/lexbench-swde-v1-report.json',import.meta.url)));
+  data.id='lexbench-swde-v1.0.0';
+  data.version='v1.0.0';
+  data.source.url='https://example.org/evidence';
+  data.release={date:'2026-11-16',kind:'results',previous:null,summary:'Publish measured results.'};
+  const next=structuredClone(catalog);
+  const provider=data.benchmarks[0].providers[0];
+  const id='fixture-new-operation';
+  next.providerUrls[id]=catalog.providerUrls[provider.id];
+  next.methods.push({id,productId:id,name:'Independent operation',providerIds:[id]});
+  provider.id=id;
+  const change={...addition(2),path:'results/lexbench-swde/'+data.id+'-report.json',content:JSON.stringify(data)};
+  assert.throws(()=>checkResultChangeRaw(catalog,next,[change],[]),/separate catalog PR/);
+  next.providerUrls[id]='https://independent.example.org/';
+  assert.deepEqual(checkResultChangeRaw(catalog,next,[change],[]),{reports:1});
+});
+
+test("reviewed corrections report score changes and retain the published edition", () => {
+  const entry = addition(2);
+  const source = report(2);
+  const check = change => {
+    const candidate = structuredClone(source);
+    change(candidate, candidate.benchmarks[0]);
+    return checkResultChange(catalog, catalog,
+      [{ ...entry, status: "M", content: JSON.stringify(candidate) }],
+      [entry.path], new Map([[entry.path, source]]));
+  };
+  const copy = check((_, bench) => bench.notes.push("Correct the published wording."));
+  assert.deepEqual(copy.corrections, [{ path: entry.path, changedMeasurements: false, changedScores: [] }]);
+  const scores = check((_, bench) => { bench.providers[0].scores.totalMean += 1; });
+  assert.deepEqual(scores.corrections[0].changedScores, [source.benchmarks[0].providers[0].id]);
+  assert.equal(scores.corrections[0].changedMeasurements, true);
+  assert.throws(() => check(r => { r.release.date = "2026-11-01"; }), /new edition/);
+  assert.throws(() => check((_, b) => { b.taskCount++; }), /population|sample|task|count/i);
+  assert.throws(() => check((_, b) => { b.providers[0].scores.passRate = 1000; }));
+  assert.throws(() => check((_, b) => b.notes.push("demo.svc.cluster.local")), /internal labels/);
+  assert.throws(() => check(r => { r.source.url = "http://localhost"; }), /public HTTPS/);
 });

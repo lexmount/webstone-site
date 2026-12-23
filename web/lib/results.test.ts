@@ -1,3 +1,5 @@
+import { radarAxes } from "./radar.ts";
+import { datasetProfile } from "./dataset-profile.ts";
 import test from "node:test";
 import { initialLanguage, translator } from "./i18n.ts";
 import { clearLegacyCache, LEGACY_CACHE_RESET_KEY, shouldReloadRelease } from "./release.ts";
@@ -98,6 +100,86 @@ const snapshot = { ...fetchSnapshot, benchmarks: [...fetchSnapshot.benchmarks, .
 const providers = snapshot.benchmarks[0].providers;
 const searchSnapshot = readSnapshot("lexbench-websearch/lexbench-websearch-v1-report.json");
 const search = { ...searchSnapshot, benchmarks: [...searchSnapshot.benchmarks, ...readSnapshot("simpleqa-verified/simpleqa-verified-v1-report.json").benchmarks] };
+
+test("Web Fetch browser and API tables use the dataset family order and labels", () => {
+  const families = [
+    ["Static", "静态"],
+    ["Dynamic", "动态"],
+    ["Popular", "热门"],
+    ["Access-restricted", "访问受限"],
+    ["Articles", "文章"],
+    ["Documents", "文档"],
+    ["Embedded media", "嵌入媒体"],
+    ["Direct media", "直链媒体"],
+  ];
+  const translate = translator("zh", catalog);
+  for (const id of ["lexbench-webfetch", "lexbench-webfetch-api"]) {
+    for (const file of resultFiles(id)) {
+      const { categories, taskCount } = readSnapshot(`${id}/${file}`).benchmarks[0];
+      const expected = taskCount === 430 ? families.filter(([name]) => name !== "Articles") : families;
+      assert.deepEqual(categories.map(({ name }) => [name, translate(name)]), expected, file);
+    }
+  }
+});
+
+test("Web Fetch v5 preserves the five local source rows and final-call timings", t => {
+  const file = "lexbench-webfetch/lexbench-webfetch-v5.0.0-report.json";
+  if (!existsSync(new URL(`../../results/${file}`, import.meta.url))) {
+    t.skip("The v5 result is submitted separately after its definition prerequisite.");
+    return;
+  }
+  const report = readSnapshot(file), result = report.benchmarks[0];
+  assert.equal(report.release?.date, "2026-12-17");
+  assert.equal(report.release?.previous, "v2.1.0");
+  assert.equal(result.definitionId, "main-content-v5");
+  assert.equal(result.taskCount, 532);
+  assert.deepEqual(result.categories.map(category => category.total), [102,100,100,100,100,10,17,3]);
+  const corrected = report.evidence.some(item => item.id === "direct-text-sections");
+  const expected = corrected ? [
+    ["moli",75.8,97.4,403,11385,9797,30989,[91,80,53,72,90,1,13,3]],
+    ["chromium",58.8,97.4,313,5113,3916,10077,[89,71,57,15,69,1,10,1]],
+    ["lightpanda",58.1,95.1,309,15621,5946,40537,[83,57,55,24,77,1,9,3]],
+    ["obscura",56.8,94.9,302,11322,7844,36379,[87,44,56,16,84,1,11,3]],
+    ["kitesurf-self-hosted",43.4,96.1,231,12829,10399,30394,[71,30,22,18,77,1,11,1]],
+  ] : [
+    ["moli",75.6,97.4,402,11385,9797,30989,[91,80,53,72,90,0,13,3]],
+    ["chromium",58.6,97.4,312,5113,3916,10077,[89,71,57,15,69,0,10,1]],
+    ["lightpanda",57.9,95.1,308,15621,5946,40537,[83,57,55,24,77,0,9,3]],
+    ["obscura",56.6,94.9,301,11322,7844,36379,[87,44,56,16,84,0,11,3]],
+    ["kitesurf-self-hosted",43.4,96.1,231,12829,10399,30394,[71,30,22,18,77,1,11,1]],
+  ];
+  assert.deepEqual(result.providers.map(provider => [provider.id,provider.scores.passRate,provider.scores.requestRate,provider.passed,
+    provider.scores.totalMean,provider.scores.totalP50,provider.scores.totalP95,
+    result.categories.map(category => provider.categoryPassed?.[category.id])]), expected);
+  assert.ok(result.providers.every(provider => provider.mode === "Local"));
+  assert.equal(result.providers.length, 5);
+});
+
+test("Web Fetch API v1.2 keeps the timing samples aligned with document passes", () => {
+  const report = readSnapshot("lexbench-webfetch-api/lexbench-webfetch-api-v1.2.0-report.json");
+  const corrected = report.evidence.some(item => item.id === "direct-text-sections");
+  const expected = corrected ? [
+    ["moli-fetch",386,1,8095,6031,25081],
+    ["cloudflare-markdown",313,1,7062,5572,18180],
+    ["lexmount-fetch-dom-stable",294,1,7245,6436,14456],
+    ["brightdata-unlocker",210,1,9725,6082,26669],
+    ["kimi-fetch",16,2,5380,5643,8695],
+  ] : [
+    ["moli-fetch",385,0,8113,6049,25081],
+    ["cloudflare-markdown",312,0,7080,5606,18180],
+    ["lexmount-fetch-dom-stable",293,0,7255,6485,14456],
+    ["brightdata-unlocker",209,0,9700,6052,26669],
+    ["kimi-fetch",15,1,5271,5621,8695],
+  ];
+  for (const [id, passed, documents, ...timing] of expected) {
+    const row = report.benchmarks[0].providers.find(provider => provider.id === id)!;
+    const metrics = ["passedMean", "passedP50", "passedP95"];
+    assert.equal(row.passed, passed);
+    assert.equal(row.categoryPassed?.document, documents);
+    assert.deepEqual(metrics.map(key => row.scores[key]), timing);
+    assert.ok(metrics.every(key => row.samples?.[key] === passed));
+  }
+});
 
 test("compact tables keep the ranking metric and charts preserve natural scales and missing data", () => {
   for (const info of catalog.benchmarks) for (const name of resultFiles(info.id)) {
@@ -373,18 +455,19 @@ test("benchmark titles, dataset names and links follow the public dataset catalo
     "webarena-verified": { name: "LexBench WebArena Replay", datasetName: "LexBench-WebArena-Replay" },
     "lexbench-swde": { name: "LexBench SWDE", datasetName: "LexBench-SWDE" },
     "lexbench-zyte-product-extraction": { name: "LexBench Zyte Product Extraction", datasetName: "LexBench-Zyte-Product-Extraction" },
+    "lexbench-web-extract": { name: "LexBench Web Extract", datasetName: "LexBench-Web-Extract" },
     "bu-bench-v1": { name: "BU Bench v1", datasetName: "benchmark", datasetUrl: "https://github.com/browser-use/benchmark" },
     "online-mind2web": { name: "Online-Mind2Web", datasetName: "Online-Mind2Web", datasetUrl: "https://huggingface.co/datasets/osunlp/Online-Mind2Web" },
     webvoyager: { name: "WebVoyager", datasetName: "WebVoyager", datasetUrl: "https://github.com/MinorJerry/WebVoyager" },
     osworld: { name: "OSWorld", datasetName: "OSWorld", datasetUrl: "https://github.com/xlang-ai/OSWorld" },
     "bu-bench-v2-1": { name: "BU Bench v2.1", datasetName: "benchmark", datasetUrl: "https://github.com/browser-use/benchmark" },
     "odysseys-v1": { name: "Odysseys V1", datasetName: "Odysseys", datasetUrl: "https://github.com/ljang0/Odysseys" },
-    "lexbench-captcha-services": { name: "LexBench CAPTCHA Services", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
-    "lexbench-captcha-risk": { name: "LexBench CAPTCHA Risk", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
-    "lexbench-captcha-access": { name: "LexBench Protected Page Access", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
-    "lexbench-captcha-text": { name: "LexBench CAPTCHA Text Demo", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
+    "lexbench-captcha-services": { name: "CAPTCHA Services", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
+    "lexbench-captcha-risk": { name: "CAPTCHA Risk", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
+    "lexbench-captcha-access": { name: "Protected Page Access", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
+    "lexbench-captcha-text": { name: "CAPTCHA Text Demo", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
   };
-  assert.deepEqual(catalog.tracks.map(track => track.name), ["Web Fetch", "Web Search", "Web Extract", "Trajectory Replay", "BrowserArena", "Browser Use", "CAPTCHA", "Web Fetch API"]);
+  assert.deepEqual(catalog.tracks.map(track => track.name), ["Web Fetch", "Web Fetch", "Web Extract", "Web Search", "Trajectory Replay", "BrowserArena", "Browser Use", "CAPTCHA"]);
   for (const benchmark of catalog.benchmarks) {
     assert.equal(benchmark.name, expected[benchmark.id].name);
     assert.equal(benchmark.datasetName, expected[benchmark.id].datasetName);
@@ -501,7 +584,7 @@ test("source detail formatting retains native units and the original ratio scale
   assert.equal(formatMetric(-.15, "ms", 2, true, undefined, "source"), "-0.15 ms");
 });
 
-test("key views prioritize benchmark quality and expose one representative timing", () => {
+test("key views expose essential quality, representative timing and plotted measurements", () => {
   const qualityByBenchmark: Record<string, string[]> = {
     "lexbench-webfetch-api": ["passRate", "requestRate"],
     "lexbench-webfetch": ["passRate", "requestRate"],
@@ -516,6 +599,7 @@ test("key views prioritize benchmark quality and expose one representative timin
     "lexbench-headless-372": ["successRate"],
     "lexbench-swde": ["pageMacroF1", "valueMicroF1", "fieldSetExact", "pageExact"],
     "lexbench-zyte-product-extraction": ["pageExact", "priceF1", "skuF1", "stockF1", "outOfStockF1"],
+    "lexbench-web-extract": ["queryAccuracy", "pageAllCorrect", "structuredAnswers"],
     "bu-bench-v1": ["successRate"],
     "online-mind2web": ["successRate"],
     "webvoyager": ["successRate"],
@@ -536,8 +620,15 @@ test("key views prioritize benchmark quality and expose one representative timin
       for (const id of qualityByBenchmark[info.id]) {
         if (benchmark.metrics.some(metric => metric.id === id) && benchmark.providers.some(provider => typeof provider.scores[id] === "number")) assert.ok(ids.includes(id), `${info.id}: ${id} belongs in Key metrics`);
       }
-      assert.ok(visible.filter(metric => ["seconds", "ms"].includes(metric.unit)).length <= 1, `${info.id}: only one timing belongs in the default view`);
-      assert.ok(!ids.some(id => /p50|p95|meanChars|Delta|cpuDelta/.test(id)), `${info.id}: distribution tails and diagnostics belong in More metrics`);
+      const measured = benchmark.metrics.filter(m => benchmark.providers.some(p => typeof p.scores[m.id] === "number"));
+      const mean = (m: typeof visible[number]) => ["seconds", "ms"].includes(m.unit) && !/p50|p95/i.test(m.id);
+      if (measured.some(mean)) assert.ok(visible.some(mean), name + " needs mean time");
+      if (measured.some(m => m.unit === "usd")) assert.ok(visible.some(m => m.unit === "usd"), name + " needs cost");
+      const plotted = radarAxes(benchmark).filter(axis=>axis.defaultSelected).map(axis=>axis.id);
+      const columns = [...ids, ...benchmark.categories.map(category=>"category:"+category.id)];
+      for (const id of plotted) assert.ok(columns.includes(id), name+" missing "+id);
+      assert.ok(visible.filter(m=>mean(m) && !plotted.includes(m.id)).length <= 1);
+      assert.ok(!ids.some(id => /meanChars|Delta/.test(id) || (/p50|p95/i.test(id) && !plotted.includes(id))), name+" unplotted diagnostics belong in More metrics");
     }
   }
 });
@@ -569,4 +660,25 @@ test('a non-comparable selected metric cannot acquire ranks or winners through h
   assert.equal(comparison.ranks.size,0);
   assert.ok(rows.every(row=>!comparison.winner(row,columns[0])));
   assert.deepEqual(comparison.ordered.map(row=>row.id),['a','b']);
+});
+
+test("dataset distributions use the selected edition and a valid denominator", () => {
+  for (const info of catalog.benchmarks) for (const file of resultFiles(info.id)) {
+    const snapshot=readSnapshot(info.id+"/"+file);
+    const b=snapshot.benchmarks[0];
+    const groups=datasetProfile(b,snapshot.id);
+    assert.ok(groups.length>0,file);
+    for (const group of groups) {
+      assert.equal(new Set(group.rows.map(([name])=>name)).size, group.rows.length,file);
+      assert.ok(group.rows.every(([,n])=>Number.isInteger(n)&&n>=0&&(!group.total||n<=group.total)),file);
+      if (group.total && !group.title.includes("overlap") && group.title!=="Methods reporting each metric") {
+        assert.equal(group.rows.reduce((sum,[,n])=>sum+n,0),group.total,file);
+      }
+    }
+    if (b.id==="lexbench-web-extract") {
+      const pages=groups[0];
+      assert.equal(pages.total,b.metricSamples?.pageAllCorrect.sampleCount);
+      assert.equal(pages.rows.reduce((sum,[queries,n])=>sum+Number(queries)*n,0),b.taskCount);
+    }
+  }
 });

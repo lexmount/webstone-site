@@ -5,12 +5,29 @@ import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseFingerprint, prepareData, discoverResults, parseReportFile, validateSnapshot, validateCatalog, validateEvaluationSources } from "../scripts/prepare-data.mjs";
+import { validateDatasetProfiles, releaseFingerprint, prepareData, discoverResults, parseReportFile, validateSnapshot, validateCatalog, validateEvaluationSources } from "../scripts/prepare-data.mjs";
 
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url), "utf8"));
 const files = await discoverResults(fileURLToPath(new URL("../results/", import.meta.url)), catalog);
 const snapshot = files.find(item => item.file === "lexbench-webfetch/lexbench-webfetch-v1-report.json").report;
 const entry = { benchmarkId: "lexbench-webfetch", version: "v1" };
+
+test("approved protocol transitions reject minor changes, regressions and duplicate destinations", () => {
+  for (const transition of [
+    { previous: "v2.1.0", version: "v5.0.1", kind: "protocol", reason: "Dataset edition." },
+    { previous: "v5.0.0", version: "v2.0.0", kind: "protocol", reason: "Dataset edition." },
+    { previous: "v2.1.0", version: "v5.0.0", kind: "results", reason: "Dataset edition." },
+    { previous: "v2.1.0", version: "v5.0.0", kind: "protocol", reason: "" },
+  ]) {
+    const invalid = structuredClone(catalog);
+    invalid.benchmarks[0].releaseTransitions = [transition];
+    assert.throws(() => validateCatalog(invalid), /release transition/);
+  }
+  const invalid = structuredClone(catalog);
+  const transition = { previous: "v2.1.0", version: "v5.0.0", kind: "protocol", reason: "Dataset edition." };
+  invalid.benchmarks[0].releaseTransitions = [transition, transition];
+  assert.throws(() => validateCatalog(invalid), /release transitions/);
+});
 
 test("result records are versioned files without a hand-maintained index or format version", () => {
   assert.equal(existsSync(new URL("../results/index.json", import.meta.url)), false);
@@ -322,7 +339,7 @@ test("version-specific sample notes must be nonempty English", () => {
 });
 
 
-test("benchmarks in each published Track share its summary blog", () => {
+test("benchmarks with a shared summary link to their track report", () => {
   const reportMetadata = JSON.parse(readFileSync(new URL("../reports/metadata.json", import.meta.url), "utf8"));
   const browserUseIds = new Set(catalog.benchmarks.filter(item => item.trackId === "browser-use").map(item => item.id));
   const browserUseReport = Object.values(reportMetadata.reports).find(report =>
@@ -333,13 +350,24 @@ test("benchmarks in each published Track share its summary blog", () => {
   const reports = {
     webfetch: "https://yours.lexmount.cn/artifact-site/s/sBygxmqjB5wc",
     websearch: "https://yours.lexmount.cn/artifact-site/s/-FtUMQm-NmQa",
-    webextract: "https://yours.lexmount.cn/artifact-site/s/-eNSiFI3n7XX",
     "browser-use": browserUseUrl,
   };
   for (const [trackId, url] of Object.entries(reports)) {
     const benchmarks = catalog.benchmarks.filter(item => item.trackId === trackId);
     assert.ok(benchmarks.length >= 2);
     for (const benchmark of benchmarks) assert.equal(benchmark.reportUrl, url, benchmark.id);
+  }
+});
+
+test("extraction reports distinguish live queries from the two page datasets", () => {
+  const expected = {
+    "lexbench-web-extract": "fkqXF3TIH4dt",
+    "lexbench-swde": "-eNSiFI3n7XX",
+    "lexbench-zyte-product-extraction": "-eNSiFI3n7XX",
+  };
+  for (const [id, slug] of Object.entries(expected)) {
+    assert.equal(catalog.benchmarks.find(item => item.id === id)?.reportUrl,
+      "https://yours.lexmount.cn/artifact-site/s/" + slug, id);
   }
 });
 
@@ -430,7 +458,7 @@ test("navigation groups reject orphaned or duplicate placements and premature pu
 test("static brand changes update the release while generated delivery files do not", async () => {
   const folder = await mkdtemp(path.join(tmpdir(), "webstone-assets-"));
   try {
-    for (const file of ["web/app/page.tsx", "web/components/card.tsx", "web/lib/labels.ts", "web/public/brand/webstone.png", "benchmarks/catalog.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) {
+    for (const file of ["web/app/page.tsx", "web/components/card.tsx", "web/lib/labels.ts", "web/public/brand/webstone.png", "benchmarks/catalog.json", "benchmarks/dataset-profiles.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) {
       await mkdir(path.dirname(path.join(folder, file)), { recursive: true });
       await writeFile(path.join(folder, file), "initial content");
     }
@@ -607,5 +635,196 @@ test('evaluation source annotations bind to an exact published result and method
   for(const label of [123,{},null]) {
     provider.links=[{label,url:'https://example.org/report'}];
     assert.throws(()=>validateEvaluationSources(invalid,files),/Invalid evaluation source/);
+  }
+});
+
+test('catalog product labels refer to registered products and cannot be blank',()=>{
+  for(const change of [{moli:'  '},{'unknown-product':'Unknown'}]){
+    assert.throws(()=>validateCatalog({...catalog,productNames:{...catalog.productNames,...change}}),/product display name/);
+  }
+});
+
+
+test('instance IDs distinguish editions and cannot collide at the separator',async()=>{
+  const {instanceId}=await import('../web/lib/methods.ts');
+  assert.notEqual(instanceId('run-v1','same'),instanceId('run-v2','same'));
+  assert.notEqual(instanceId('a/b','c'),instanceId('a','b/c'));
+});
+
+test('one project can ship independent services, but deployment types cannot share a product',async()=>{
+  const {validateDeployments,validateInstances}=await import('../scripts/prepare-data.mjs');
+  const methods=[{id:'engine',productId:'a',providerIds:['one','two']},{id:'service',productId:'b',providerIds:['three']}];
+  const run=(id,mode)=>({benchmarks:[{providers:[{id,mode}]}]});
+  const local=run('one','Local'),api=run('three','Hosted API');
+  assert.doesNotThrow(()=>validateDeployments([local,api],{methods}));
+  for(const mode of ['Hosted API',' hosted   API ','Hosted API/standard','HOSTED-API · standard','远程']){
+    assert.throws(()=>validateDeployments([local,run('two',mode)],{methods}),/deployment/i);
+  }
+  for(const order of [['Open source','Hosted API'],['Hosted API','Open source']]){
+    const hosted=run('two',order.join(' / '));
+    assert.throws(()=>validateDeployments([run('one','Open source'),hosted],{methods}),/deployment/i);
+    assert.doesNotThrow(()=>validateDeployments([run('one','Hosted API'),hosted],{methods}));
+    assert.throws(()=>validateDeployments([run('one',order.join(' / ')+' / Local')],{methods}),/deployment/i);
+  }
+  assert.doesNotThrow(()=>validateDeployments([local,run('two','Layout on')],{methods}));
+  assert.throws(()=>validateInstances({providers:[{id:'one'},{id:'two'}]},{methods}),/duplicate/i);
+});
+
+test('new benchmarks distinguish version aliases, configuration variants and independent products',()=>{
+  const build=()=>{
+    const next=structuredClone(catalog);
+    next.providerUrls['fixture-engine']='https://example.org/engine';
+    next.providerUrls['fixture-engine-v2']='https://example.org/engine';
+    next.productNames['fixture-engine']='Fixture Engine';
+    next.methods.push({id:'fixture-engine',productId:'fixture-engine',name:'Fixture Engine',providerIds:['fixture-engine','fixture-engine-v2']});
+    return next;
+  };
+  assert.doesNotThrow(()=>validateCatalog(build()));
+  const split=build();
+  split.methods.at(-1).providerIds.pop();
+  split.productNames['fixture-engine-v2']='Fixture Engine v2.0';
+  split.methods.push({id:'fixture-engine-v2',name:'Fixture Engine v2.0',productId:'fixture-engine-v2',providerIds:['fixture-engine-v2']});
+  assert.throws(()=>validateCatalog(split),/version|product identity/i);
+  const merged=build();
+  merged.providerUrls['fixture-local']='https://example.org/local';
+  merged.methods.push({id:'fixture-local',productId:'fixture-engine',name:'Fixture Local',providerIds:['fixture-local']});
+  assert.throws(()=>validateCatalog(merged),/product identity|variant/i);
+  merged.methods.at(-1).variantOf='fixture-engine';
+  assert.throws(()=>validateCatalog(merged),/project/i);
+  merged.providerUrls['fixture-local']='https://example.org/engine';
+  assert.doesNotThrow(()=>validateCatalog(merged));
+  merged.methods.at(-1).variantOf='missing';
+  assert.throws(()=>validateCatalog(merged),/variantOf/i);
+  delete merged.methods.at(-1).variantOf;
+  merged.methods.at(-1).productId='fixture-local';
+  merged.productNames['fixture-local']='Fixture Local';
+  assert.doesNotThrow(()=>validateCatalog(merged));
+  const alias=build();
+  alias.providerUrls['fixture-engine-v2']='https://unrelated.example.org/tool';
+  assert.throws(()=>validateCatalog(alias),/project|identity/i);
+});
+
+test("a new definition cannot relegate average time or cost to More metrics", () => {
+  for (const [label,unit] of [["Average duration","ms"], ["Mean elapsed time","seconds"], ["Spend per run","usd"]]) {
+    const draft=structuredClone(catalog);
+    const def=draft.benchmarks[0].definitions[0];
+    def.metrics=[def.metrics.find(m=>m.id===def.primaryMetric),
+      {id:"duration95",label:"P95",unit:"ms",direction:"asc"},
+      {id:"measurement",label,unit,direction:"asc"}];
+    def.keyMetricIds=[def.primaryMetric,"duration95"];
+    delete def.leadingMetricIds;
+    assert.throws(()=>validateCatalog(draft),/Key metrics/);
+    def.keyMetricIds=[def.primaryMetric,"measurement"];
+    assert.doesNotThrow(()=>validateCatalog(draft));
+  }
+});
+
+test("dataset statistics reject mismatched editions, unsafe sources and inconsistent counts", () => {
+  const profiles = JSON.parse(readFileSync(new URL("../benchmarks/dataset-profiles.json", import.meta.url)));
+  const [edition,profile] = Object.entries(profiles)[0];
+  const group = profile.groups[0];
+  const check = changes => validateDatasetProfiles({[edition]: {...profile,...changes}}, files);
+  assert.throws(() => validateDatasetProfiles({[edition]:null}, files), /edition/);
+  assert.throws(() => check({groups:[null]}), /group/);
+  for (const row of [null, {}, "A1", ["A"], ["A",group.total,1]]) {
+    assert.throws(() => check({groups:[{...group, rows:[row]}]}), /count/);
+  }
+  assert.throws(() => check({benchmark:"unrelated"}), /edition/);
+  assert.throws(() => check({taskCount:profile.taskCount+1}), /edition/);
+  assert.throws(() => check({groups:[{...group, source:"javascript:void(0)"}]}), /group/);
+  assert.throws(() => check({groups:[{...group, total:group.total+1}]}), /total/);
+  assert.throws(() => check({groups:[{...group, rows:[["A",-1]]}]}), /count/);
+});
+
+test('method tags support independent dimensions and reject invalid or contradictory assignments',async()=>{
+  const {tagsForMethod}=await import('../web/lib/method-tags.mjs');
+  assert.deepEqual(tagsForMethod('L2 · Search API'),['api']);
+  assert.deepEqual(tagsForMethod('Self-hosted'),['local']);
+  assert.deepEqual(tagsForMethod('agent',['local']),['local','agent']);
+  assert.deepEqual(tagsForMethod('agent'),['agent']);
+  assert.throws(()=>tagsForMethod('Hosted API',['local']),/deployment/);
+  for(const tags of [['invented'],['local','api'],['api','api'],'local']){
+    const invalid=structuredClone(catalog);
+    invalid.methods[0].tags=tags;
+    assert.throws(()=>validateCatalog(invalid),/tag/);
+  }
+});
+
+const displayRules = JSON.parse(readFileSync(new URL("../reports/metadata.json", import.meta.url))).publicDisplay;
+
+test("public exports preserve every measured row and isolate deployment details", async () => {
+  const { publicResults } = await import("../scripts/prepare-data.mjs");
+  const projected = structuredClone(files);
+  const registry = structuredClone(catalog);
+  publicResults(registry, projected, displayRules);
+  const serialized = JSON.stringify([registry, projected]);
+  publicResults(registry, projected, displayRules);
+  assert.equal(JSON.stringify([registry, projected]), serialized);
+  const edited = structuredClone(projected);
+  const report = edited.find(item => item.report.id === "lexbench-web-extract-v1.0.0").report;
+  const row = report.benchmarks[0].providers.find(item => item.id === "lexmount-extract");
+  row.description = "Hosted structured extraction.";
+  report.translations.zh[row.description] = "托管结构化提取。";
+  publicResults(registry, edited, displayRules);
+  assert.equal(row.description, "Hosted structured extraction.");
+  for (const [index, {report}] of files.entries()) {
+    const before = report.benchmarks[0];
+    const after = projected[index].report.benchmarks[0];
+    const metrics = ({ id, name, description, ...values }) => values;
+    assert.deepEqual(after.providers.map(metrics), before.providers.map(metrics));
+    assert.deepEqual(after.metricSamples, before.metricSamples);
+    assert.equal(after.taskCount, before.taskCount);
+    assert.deepEqual(projected[index].report.source, report.source);
+    for (const [i, row] of before.providers.entries()) {
+      const current = after.providers[i];
+      if (row.id !== current.id) {
+        assert.equal(current.id, "lexmount-extract");
+        assert.equal(current.name, "Lexmount Web Extract");
+        assert(!serialized.includes(row.id));
+        assert(!serialized.includes(row.name));
+      }
+      if (row.description !== current.description) assert(!serialized.includes(row.description));
+    }
+  }
+  assert.equal(registry.productNames["lexmount-extract"], "Lexmount Web Extract");
+  assert.deepEqual(registry.methods.find(m=>m.id==="lexmount-extract").providerIds, ["lexmount-extract"]);
+});
+
+test("display rules are edition-specific, preserve method tags and reject stale mappings", async () => {
+  const { publicResults } = await import("../scripts/prepare-data.mjs");
+  const source = structuredClone(files);
+  const next = structuredClone(source.find(item => item.report.id === "lexbench-web-extract-v1.0.0"));
+  next.report.id = "lexbench-web-extract-v1.1.0";
+  next.file = "lexbench-web-extract/" + next.report.id + "-report.json";
+  next.report.version = "v1.1.0";
+  Object.assign(next.report.release, {previous: "v1.0.0", kind: "results"});
+  const provider = next.report.benchmarks[0].providers.find(item => item.name.startsWith("Lexmount "));
+  const registry = structuredClone(catalog);
+  const method = registry.methods.find(item => item.id === provider.id);
+  method.tags = ["api"];
+  const description = "Hosted extraction at concurrency 8.";
+  provider.description = description;
+  next.report.translations.zh[description] = "托管提取，并发 8。";
+  next.report.benchmarks[0].notes = ["This edition changed concurrency."];
+  source.push(next);
+  publicResults(registry, source, displayRules);
+  assert.equal(provider.description, description);
+  assert.equal(next.report.translations.zh[description], "托管提取，并发 8。");
+  assert.deepEqual(next.report.benchmarks[0].notes, ["This edition changed concurrency."]);
+  assert.deepEqual(method.tags, ["api"]);
+  assert.equal(method.id, "lexmount-extract");
+  const fields = ["edition", "provider"];
+  if (!catalog.productNames["lexmount-extract"]) fields.push("description", "note");
+  for (const field of fields) {
+    const rules = structuredClone(displayRules);
+    const changes = rules.editions["lexbench-web-extract-v1.0.0"];
+    if (field === "edition") rules.editions.missing = changes;
+    if (field === "provider") changes.missing = changes["lexmount-extract"];
+    const inputs = structuredClone(files);
+    const bench = inputs.find(item => item.report.id === "lexbench-web-extract-v1.0.0").report.benchmarks[0];
+    if (field === "description") bench.providers.find(item => item.name.startsWith("Lexmount ")).description = "wrong";
+    if (field === "note") bench.notes = ["wrong"];
+    assert.throws(() => publicResults(structuredClone(catalog), inputs, rules),
+      /Unknown public display edition|source mismatch/);
   }
 });

@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpenText, ChevronUp, CircleDashed, Layers3, Menu } from "lucide-react";
 import { rankableMetric, canonicalVersion, benchmarkEntries, bestValueLabel, formatMetric, formatPricing, latestEntry, reportEntries, resolveBenchmark, selectEntry, type Catalog, type Entry, type Metric, type Provider, type ReportFile, type Snapshot } from "../lib/results";
-import { providerColors } from "../lib/presentation";
+import DisclosureMenu from "./disclosure-menu";
+import DatasetStats from "./dataset-stats";
 import ExampleDialog from "./example-dialog";
 import InfoTooltip from "./info-tooltip";
 import Insights from "./insights";
+import LayerControl from "./layer-control";
+import {radarAxes} from "../lib/radar";
+import {chartable, comparisonColumns} from "../lib/track-comparison";
 import TrackResults from "./track-results";
 import MethodDetails from "./method-details";
-import MethodLabel from "./method-label";
+import MethodCell from "./method-label";
 import { EvaluationOrigin } from "./evaluation-source";
 import ResultsTable, {type TableColumn} from "./results-table";
 import ReleaseCheck from "./release-check";
@@ -17,14 +21,19 @@ import Analytics from "./analytics";
 import { RELEASE, BUILT_AT } from "../lib/release.generated";
 import { translator } from "../lib/i18n";
 import { useLanguage } from "../lib/use-language";
-import { evaluationScopeCopy, taskSetVersions } from "../lib/result-copy";
+import { evaluationScopeCopy, taskSetLink } from "../lib/result-copy";
 import { decisionMetrics, hasPricingInformation } from "../lib/comparisons";
 
 import Home, { EvaluationReports, TRACK_ICONS } from "./home";
-import { benchmarkHref, DATASETS_URL, EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, navigationGroups } from "../lib/overview";
+import { type ReportReference, benchmarkTabs, outputLayers, evaluationReports, benchmarkHref, trackHref, DATASETS_URL, EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, navigationGroups } from "../lib/overview";
 type Selection = { benchmark: string; version: string; metric: string };
 
-export default function Dashboard() {
+type HomeData = {catalog: Catalog; reports: ReportReference[]};
+
+export default function Dashboard({home}: {home?: HomeData}) {
+  const cache = useRef(new Map<string, {catalog: Catalog; files: ReportFile[]}>());
+  const [destination, setDestination] = useState<URLSearchParams | null>(null);
+  const [loading, setLoading] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
@@ -59,21 +68,51 @@ export default function Dashboard() {
 
   useEffect(() => {
     let active = true;
+    const params = new URLSearchParams(destination ?? window.location.search);
+    if (home && !params.get("track") && !params.get("benchmark")) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
     async function load() {
       try {
-        const [catalogResponse, resultsResponse] = await Promise.all([fetch(`/benchmarks/catalog.json?release=${RELEASE}`, { cache: "no-store" }), fetch(`/results/reports.json?release=${RELEASE}`, { cache: "no-store" })]);
-        if (!catalogResponse.ok || !resultsResponse.ok) throw new Error("Unable to load result data.");
-        const benchmarkCatalog: Catalog = await catalogResponse.json();
-        const files: ReportFile[] = await resultsResponse.json();
+        const id = home?.catalog.tracks.find(item=>item.overview && item.id===params.get("track"))?.id
+          ?? home?.catalog.benchmarks.find(item=>item.id===params.get("benchmark"))?.trackId;
+        async function read(path: string, retry = false) {
+          const response = await fetch(path + "?release=" + RELEASE + (retry ? "&retry=" + Date.now() : ""), {signal:controller.signal});
+          if (!response.ok) throw new Error("Unable to load result data.");
+          return response.json();
+        }
+        let data = id && cache.current.get(id);
+        if (!data && id && home) {
+          const path = "/results/tracks/" + id + ".json";
+          const bundle = await read(path);
+          // During a Pages rollout consecutive requests can reach different releases.
+          const current = bundle.release === RELEASE ? bundle : await read(path, true);
+          const {release, definitions, reports, ...registry} = current;
+          if (release !== RELEASE) throw new Error("Release changed");
+          const benchmarks = home.catalog.benchmarks.map(item=>({...item, definitions: definitions[item.id] ?? []}));
+          data = {catalog: {...home.catalog, ...registry, benchmarks}, files: reports};
+          cache.current.set(id, data);
+        }
+        if (!data) {
+          const [catalog, files] = await Promise.all([read("/benchmarks/catalog.json"), read("/results/reports.json")]);
+          data = {catalog, files};
+        }
+        const {catalog: benchmarkCatalog, files} = data;
         const resultEntries = reportEntries(files);
         const records = files.map(item => item.report);
         if (!active) return;
         setCatalog(benchmarkCatalog);
         setEntries(resultEntries);
         setSnapshots(records);
-        const params = new URLSearchParams(window.location.search);
+        setLoading(false);
         const requestedTrack = benchmarkCatalog.tracks.find(track=>track.id===params.get('track')&&track.overview);
-        if(requestedTrack) {setOverviewTrack(requestedTrack.id);setOverviewLayer(['L1','L2','L3'].includes(params.get('layer')??'')?params.get('layer')!:'L1');return;}
+        if(requestedTrack) {
+          const layers=outputLayers(benchmarkCatalog.benchmarks.filter(item=>item.trackId===requestedTrack.id));
+          setOverviewTrack(requestedTrack.id);
+          setOverviewLayer(layers.find(layer=>layer===params.get('layer')) ?? layers[0] ?? 'L1');
+          return;
+        }
         const candidate = params.get("benchmark");
         const benchmark = benchmarkCatalog.benchmarks.find(item => item.id === candidate)?.id ?? "";
         if (!benchmark) return;
@@ -93,18 +132,18 @@ export default function Dashboard() {
         setDirection(selectedMetric?.direction ?? "desc");
         setMoreMetrics(Boolean(selectedBenchmark && selectedMetric && !selectedBenchmark.keyMetricIds?.includes(selectedMetric.id)));
       } catch {
-        if (active) setError("Unable to load results. Please try again.");
+        if (active) { setLoading(false); setError("Unable to load results. Please try again."); }
       }
     }
     load();
-    return () => { active = false; };
-  }, []);
+    return () => { active = false; controller.abort(); };
+  }, [home, destination]);
 
   useEffect(() => {
     if (!entries) return;
     if (overviewTrack) {
       const params = new URLSearchParams({track:overviewTrack});
-      if(overviewTrack==='websearch'&&overviewLayer!=='L1')params.set('layer',overviewLayer);
+      if(overviewLayer!=='L1')params.set('layer',overviewLayer);
       window.history.replaceState(null,'',`${window.location.pathname}?${params}`);
       return;
     }
@@ -117,15 +156,24 @@ export default function Dashboard() {
 
   const entry = entries ? selectEntry(entries, selection.version, selection.benchmark) : null;
   const snapshot = snapshots.find(item => item.id === entry?.id) ?? null;
-  const t = translator(language, catalog, snapshot);
+  const navigation = catalog ?? home?.catalog;
+  const showHome = home && !entries && !loading && !error;
+  const t = translator(language, navigation, snapshot);
   const result = snapshot?.benchmarks.find(item => item.id === selection.benchmark);
   const benchmark = catalog && result ? resolveBenchmark(catalog, result) : null;
   const evaluationScope = snapshot ? evaluationScopeCopy(snapshot, language, snapshots) : null;
-  const taskSet = snapshot && taskSetVersions[snapshot.id];
   const details = catalog?.benchmarks.find(item => item.id === selection.benchmark);
-  const groups = catalog ? navigationGroups(catalog) : [];
+  const taskSet = snapshot && details && taskSetLink(details, snapshot);
+  const repository = details && new URL(details.datasetUrl).hostname === "github.com";
+  const resourceLabel = taskSet ? `${t("Task set")} ${taskSet.label}` : repository ? t("Benchmark source") : t("Dataset");
+  const groups = navigation ? navigationGroups(navigation) : [];
   const tracks = groups.flatMap(group => group.tracks);
   const track = tracks.find(item => item.id === (overviewTrack || details?.trackId));
+  const siblings=track?.benchmarks.filter(item=>item.searchGroup===details?.searchGroup)??[];
+  const articles=catalog && track ? evaluationReports(catalog,snapshots,details,language).filter(article=>article.track.id===track.id) : [];
+  const hasChart=overviewTrack && catalog
+    ? comparisonColumns(catalog,snapshots,overviewTrack,overviewLayer).some(chartable)
+    : benchmark && benchmark.providers.length>0 && radarAxes(benchmark).length>0;
   const metric = benchmark?.metrics.find(item => item.id === selection.metric) ?? benchmark?.metrics.find(item => item.id === benchmark.primaryMetric) ?? benchmark?.metrics[0];
   const versionEntries = entries ? benchmarkEntries(entries, selection.benchmark) : [];
   const versions = versionEntries.map(item => canonicalVersion(item.version));
@@ -140,13 +188,15 @@ export default function Dashboard() {
     : [];
   const showPassed = showCategories && (benchmark?.providers.some(provider => provider.passed !== null && provider.passed !== undefined) ?? false);
   const showPricing = benchmark?.providers.some(hasPricingInformation) ?? false;
+  const hasTime = visibleMetrics.some(item => item.unit === "ms" || item.unit === "seconds");
+  const hasCost = showPricing || visibleMetrics.some(item => item.unit === "usd");
   function isDecisionColumn(item: Metric) {
     return !["seconds", "ms", "mib", "usd"].includes(item.unit);
   }
 
   function chooseTrack(id: string) {
     window.scrollTo({top:0,left:0,behavior:'instant'});
-    const layer = id === 'websearch' && track?.id === id ? details?.outputLayer ?? overviewLayer : 'L1';
+    const layer = track?.id === id ? details?.outputLayer ?? overviewLayer : outputLayers(tracks.find(item=>item.id===id)?.benchmarks??[])[0] ?? 'L1';
     setOverviewTrack(id);setSelection({benchmark:'',version:'',metric:''});setOverviewLayer(layer);
     setMenuOpen(false);setSelectedProvider(null);setShowExample(false);
   }
@@ -250,19 +300,21 @@ export default function Dashboard() {
   }, [track?.id, selection.benchmark, overviewTrack, language]);
 
   function renderResults() {
+    if (showHome && home) return <Home catalog={home.catalog} snapshots={home.reports} t={t} language={language}/>;
     if (!entries || !catalog) return null;
-    if (overviewTrack) return <TrackResults key={overviewTrack} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t} language={language}/>;
-    if (!selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
-    const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
-      decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
+    if (!overviewTrack && !selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
     return <>
           <div className="results-controls">
-            {details?.searchGroup ? <div className="search-selectors">
-              <div className="column-views layer-control" role="group" aria-label={t("Output layer")}>{(["L1", "L2", "L3"] as const).map((layer, index) => <button key={layer} aria-pressed={details.outputLayer === layer} onClick={() => {
-                const target = catalog?.benchmarks.find(item => item.searchGroup === details.searchGroup && item.outputLayer === layer);
-                if (target) chooseBenchmark(target.id);
-              }}>{t(["L1 · Search results", "L2 · Supplemental text", "L3 · Generated answers"][index])}</button>)}</div>
-            </div> : null}
+            {(overviewTrack || details?.outputLayer) && <LayerControl benchmarks={overviewTrack ? track?.benchmarks ?? [] : siblings} layer={details?.outputLayer ?? overviewLayer} t={t}
+              onLayer={layer=>{
+                if (overviewTrack) {
+                  window.scrollTo({top:0,left:0,behavior:"instant"});
+                  setOverviewLayer(layer);
+                  return;
+                }
+                const target=siblings.find(item=>item.outputLayer===layer);
+                if(target) chooseBenchmark(target.id);
+              }}/>}
             {versions.length > 0 && <div className="version-control">
               <label htmlFor="result-version">{t("Result version")}</label>
               <select id="result-version" value={selection.version} onChange={event => chooseVersion(event.target.value)}>
@@ -273,15 +325,29 @@ export default function Dashboard() {
             {snapshot?.release && <span className="result-published">{t("Released")} <time dateTime={snapshot.release.date}>{snapshot.release.date}</time></span>}
           </div>
 
-          {!benchmark || !metric ? <div className="empty-state">
+          {renderTable()}
+        </>;
+  }
+
+  function renderTable() {
+    if (!catalog) return null;
+    if (overviewTrack) return <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots}
+            trackId={overviewTrack} layer={overviewLayer} t={t}/>;
+    if (!benchmark || !metric) return <div className="empty-state">
             <h2>{t(versions.length > 0 ? "No results for this version" : "No results for this benchmark")}</h2>
             {versions.length > 0 && <button className="text-button" onClick={() => chooseVersion(versions.at(-1)!)}>{t("View latest version")}<ArrowRight size={14} /></button>}
-          </div> : <>
+          </div>;
+    const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
+      decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
+    return <>
             <ResultsTable caption={`${t(benchmark.name)} ${t(benchmark.comparisonMode === "reported" || benchmark.rankable === false ? "Published results" : "Leaderboard")}`} rows={benchmark.providers} columns={tableColumns()} sortId={`metric:${metric.id}`} direction={direction}
               identity={`${selection.benchmark}:${selection.version}`} t={t} onSort={(id,next)=>{setDirection(next);setSelection(current=>({...current,metric:id.slice('metric:'.length)}));}}
-              toolbar={<><span className="table-summary">{benchmark.providerCount} {t("methods")}{benchmark.taskCount === null ? "" : <> · {benchmark.taskCount.toLocaleString()} {t("cases")}</>}
+              summary={<>{benchmark.providerCount} {t("methods")}{benchmark.comparisonMode === "reported" && <> · {t("Source-reported protocols")}</>}{benchmark.comparisonMode !== "reported" && benchmark.taskCount !== null && <> · {benchmark.taskCount.toLocaleString()} {t("cases")}</>}
                 {evaluationScope && <InfoTooltip label={t("Evaluation scope")} description={evaluationScope} detailsLabel={t("details")} />}
-              </span><div className="column-views table-controls" role="group" aria-label={t("Table columns")}>
+                {!hasTime && <> · {t("Mean time unavailable")}</>}
+                {!hasCost && <> · {t("Cost unavailable")}</>}
+              </>}
+              controls={<>
                 {benchmark.categories.length > 0 && <button aria-pressed={showCategories} onClick={() => setShowCategories(current => !current)}>{t("Category breakdown")}</button>}
                 {hasExtraMetrics && <><button aria-pressed={!moreMetrics} onClick={() => {
                   if (!decisionMetrics(benchmark, false, benchmark.primaryMetric).some(item => item.id === selection.metric)) {
@@ -291,16 +357,23 @@ export default function Dashboard() {
                   setMoreMetrics(false);
                 }}>{t("Key metrics")}</button>
                 <button aria-pressed={moreMetrics} onClick={() => setMoreMetrics(true)}>{t("More metrics")}</button></>}
-              </div></>}
-              method={provider=><div className="provider-cell"><a className="provider-name provider-link" href={catalog.providerUrls[provider.id]} target="_blank" rel="noopener noreferrer" aria-label={`${provider.name} ${t("project")} (${t("opens in a new tab")})`}><span className={`provider-mark ${provider.id}`} style={{ "--provider-color": providerColors[provider.id] ?? "#64748b" } as React.CSSProperties} aria-hidden="true">{provider.name[0]}</span><MethodLabel name={provider.name} t={t}><EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/></MethodLabel><ArrowUpRight className="provider-external" size={12} aria-hidden="true" /></a><button className="method-open" aria-label={`${provider.name} · ${t("Method details")}`} aria-haspopup="dialog" onClick={()=>setSelectedProvider(provider)}>···</button></div>}
+              </>}
+              method={provider=><MethodCell id={provider.id} name={provider.name} project={catalog.providerUrls[provider.id]}
+                t={t} onOpen={()=>setSelectedProvider(provider)}
+                tags={provider.tags}>
+                <EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/>
+              </MethodCell>}
             />
-            <Insights key={`${benchmark.id}-${selection.version}`} benchmark={benchmark} t={t} />
-            {details && <EvaluationReports key={selection.benchmark} catalog={catalog} snapshots={snapshots} current={details} t={t} language={language} />}
+            <Insights key={`${benchmark.id}-${selection.version}`} benchmark={benchmark} t={t} onMetricsChange={ids=>{
+              if (ids.some(id=>id.startsWith("category:"))) setShowCategories(true);
+              if (ids.some(id=>!id.startsWith("category:") && !benchmark.keyMetricIds?.includes(id))) setMoreMetrics(true);
+            }} />
             <MethodDetails resultId={snapshot?.id} provider={selectedProvider} benchmark={benchmark} catalog={catalog} snapshots={snapshots} t={t} onClose={() => setSelectedProvider(null)} />
-          </>}
-        </>;
+    </>;
   }
 
+  const groupLabel = track && tracks.some(other=>other.id!==track.id && other.name===track.name)
+    ? groups.find(group=>group.id===track.groupId)?.name : undefined;
   function pageTitle() {
     if (overviewTrack) return `${track?.name} · ${t("Overview")}`;
     if (details) return t(details.name);
@@ -308,12 +381,12 @@ export default function Dashboard() {
   }
 
   let analyticsPage: {url: string; title: string} | null = null;
-  if (entries) {
+  if (entries || showHome) {
     const params = new URLSearchParams();
     let title = "Webstone";
     if (overviewTrack) {
       params.set('track',overviewTrack);
-      if (overviewTrack==='websearch' && overviewLayer!=='L1') params.set('layer',overviewLayer);
+      if (overviewLayer!=='L1') params.set('layer',overviewLayer);
       title = `${track?.name} · Overview`;
     } else if (selection.benchmark) {
       params.set('benchmark',selection.benchmark);
@@ -324,23 +397,43 @@ export default function Dashboard() {
 
   return <div className="app-shell">
     <ReleaseCheck />
-    <Analytics catalog={catalog} snapshots={snapshots} page={analyticsPage} />
+    <Analytics catalog={navigation ?? null} snapshots={entries ? snapshots : home?.reports ?? []} page={analyticsPage} />
     <a inert={menuOpen} className="skip-link" href="#main">{t("Skip to results")}</a>
     {menuOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
-      <a href="/" className="brand" aria-label={t("Webstone home")}><span className="brand-heading"><span className="brand-mark" aria-hidden="true"><img src="/brand/webstone.png" alt="" width={1536} height={820} /></span><span>Webstone</span></span></a>
+      <a href="/" className="brand" aria-label={t("Webstone home")}><span className="brand-heading"><span className="brand-mark" aria-hidden="true"><img src="/brand/stone-64.png" alt="" width={34} height={34} /></span><span>Webstone</span></span></a>
       <nav className="grouped-navigation" aria-label={t("Benchmark navigation")}>{groups.map(group => <section key={group.id} className="nav-group" aria-labelledby={`navigation-${group.id}`}><h2 id={`navigation-${group.id}`}>{t(group.name)}</h2>{group.tracks.map(item => {
         const Icon = TRACK_ICONS[item.id] ?? Layers3;
         if (item.url) return <a key={item.id} className="nav-item" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`${t(item.name)} (${t("opens in a new tab")})`}>
           <Icon size={17} aria-hidden="true" /><span className="track-name">{t(item.name)}<span>{t(item.description)}</span></span><ArrowUpRight className="track-external" size={14} aria-hidden="true" />
         </a>;
-        return <div key={item.id} className="nav-track"><button
+        return <div key={item.id} className="nav-track"><a href={item.overview ? trackHref(item.id) : benchmarkHref(item.benchmarks[0].id)}
           className={`nav-item ${track?.id === item.id ? "active" : ""}`}
           aria-current={track?.id === item.id ? "page" : undefined}
-          onClick={() => { if (item.overview) chooseTrack(item.id);
+          onClick={event => {
+            if (error || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (!entries || track?.id !== item.id) {
+              setEntries(null);
+              setSnapshots([]);
+              setOverviewTrack("");
+              setSelection({benchmark:"",version:"",metric:""});
+              setShowExample(false);
+              setSelectedProvider(null);
+              setMoreMetrics(false);
+              setShowCategories(true);
+              setLoading(true);
+              const {href, search} = event.currentTarget;
+              window.history.replaceState(null, "", href);
+              setDestination(new URLSearchParams(search));
+              setMenuOpen(false);
+              window.scrollTo({top:0, left:0, behavior:"instant"});
+              return;
+            }
+            if (item.overview) chooseTrack(item.id);
             else if (track?.id === item.id) { window.scrollTo({top:0,left:0,behavior:'instant'}); setMenuOpen(false); }
             else chooseBenchmark(item.benchmarks[0].id); }}
-        ><Icon size={17} /><span className="track-name">{t(item.name)}<span>{t(item.description)}</span></span></button>
+        ><Icon size={17} /><span className="track-name">{t(item.name)}<span>{t(item.description)}</span></span></a>
 
         </div>;
       })}{group.upcoming.map(item => <div key={item.id} className="nav-upcoming">
@@ -348,7 +441,7 @@ export default function Dashboard() {
       </div>)}</section>)}</nav>
       <div className="sidebar-footer">
         <div className="language-control" role="group" aria-label="Language / 语言"><button lang="en" aria-pressed={language === "en"} onClick={() => chooseLanguage("en")}>EN</button><button lang="zh" aria-pressed={language === "zh"} onClick={() => chooseLanguage("zh")}>中文</button></div>
-        <details className="sidebar-resources"><summary><BookOpenText size={14} aria-hidden="true" /><span>{t("Resources")}</span><ChevronUp size={12} aria-hidden="true" /></summary><div className="sidebar-guides">
+        <DisclosureMenu className="sidebar-resources"><summary><BookOpenText size={14} aria-hidden="true" /><span>{t("Resources")}</span><ChevronUp size={12} aria-hidden="true" /></summary><div className="sidebar-guides">
         <a href={EVALUATION_URL} target="_blank" rel="noreferrer" aria-label={`${t("Run an evaluation")} · lexmount/webstone`}>
           <Github /><span>{t("Run an evaluation")}<small>webstone</small></span><ArrowUpRight size={13} aria-hidden="true" />
         </a>
@@ -360,30 +453,41 @@ export default function Dashboard() {
           <img src="/huggingface.svg" width="16" height="16" alt="" aria-hidden="true" /><span>{t("Datasets")}<small>Hugging Face</small></span><ArrowUpRight size={13} aria-hidden="true" />
         </a>
         <span className="site-updated">{t("Website updated")} <time dateTime={BUILT_AT}>{BUILT_AT.slice(0, 16).replace("T", " ")} UTC</time></span>
-      </div></details>
+      </div></DisclosureMenu>
       </div>
     </aside>
 
     <div className="main-shell" inert={menuOpen}>
       <div className="benchmark-tabs-bar"><button className="mobile-menu icon-button" aria-expanded={menuOpen} aria-label={t("Open navigation")} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>          {track && <div className="benchmark-navigation" role="group" aria-label={t("Benchmarks")}>
             {track.overview && <button aria-current={overviewTrack ? 'page' : undefined} onClick={()=>chooseTrack(track.id)}>{t('Overview')}</button>}
-            {track.benchmarks.filter(bench => !bench.outputLayer || bench.outputLayer === "L1").map(bench => {
+            {benchmarkTabs(track.benchmarks).map(bench => {
               const active = bench.searchGroup ? details?.searchGroup === bench.searchGroup : selection.benchmark === bench.id;
               return <button key={bench.id} aria-current={active ? "page" : undefined} onClick={() => {
-                const target = bench.searchGroup ? catalog?.benchmarks.find(candidate => candidate.searchGroup === bench.searchGroup && candidate.outputLayer === (details?.outputLayer ?? overviewLayer)) : bench;
+                const target = bench.searchGroup ? track.benchmarks.find(candidate => candidate.searchGroup === bench.searchGroup && candidate.outputLayer === (details?.outputLayer ?? overviewLayer)) : bench;
                 chooseBenchmark(target?.id ?? bench.id);
               }}>{bench.name}</button>;
             })}
           </div>}</div>
       {(selection.benchmark || overviewTrack) && <header className="topbar">
         <div className="title-group">
-          <div className="benchmark-heading"><h1>{pageTitle()}</h1>
+          <div className="benchmark-heading">
+            {groupLabel && <span className="track-group-label">{t(groupLabel)}</span>}
+            <h1>{pageTitle()}</h1>
 
             {details && <p className="benchmark-description">{t(details.description)}</p>}
-            {details && <div className="benchmark-links">
-              <a href={taskSet ? `${details.datasetUrl}/tree/${taskSet}` : details.datasetUrl} target="_blank" rel="noreferrer" aria-label={taskSet ? `${t("Task set")} ${taskSet} · ${details.datasetName}` : `${t("Dataset")}: ${details.datasetName}`}>{new URL(details.datasetUrl).hostname === "github.com" ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}{taskSet ? `${t("Task set")} ${taskSet}` : t("Dataset")}<ArrowUpRight size={13} aria-hidden="true" /></a>
+            {(details || hasChart || articles.length>0) && <div className="benchmark-links">
+              {details && <>
+              <a href={taskSet?.href ?? details.datasetUrl} target="_blank" rel="noreferrer"
+                aria-label={`${resourceLabel} · ${repository ? details.name : details.datasetName}`}>
+                {repository ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}
+                {resourceLabel}<ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+              {details.paperUrl && <a href={details.paperUrl} target="_blank" rel="noreferrer">{t("Paper")}<ArrowUpRight size={13} aria-hidden="true" /></a>}
+              {benchmark && snapshot && <DatasetStats key={snapshot.id} benchmark={benchmark} edition={snapshot.id} version={selection.version} t={t} />}
               {details.example && <button type="button" className="example-open" aria-haspopup="dialog" onClick={() => setShowExample(true)}>{t("See an example")}</button>}
-              <a href="#reports">{t("Reports")}<ArrowDown size={13} aria-hidden="true" /></a>
+              </>}
+              {hasChart && <a href="#charts">{t("Charts")}<ArrowDown size={13} aria-hidden="true" /></a>}
+              {articles.length>0 && (benchmark || overviewTrack) && <a href="#reports">{t("Reports")}<ArrowDown size={13} aria-hidden="true" /></a>}
             </div>}
 
           </div>
@@ -394,11 +498,12 @@ export default function Dashboard() {
         </div>
       </header>}
 
-      <main id="main" className="main-content">
+      <main id="main" className="main-content" data-home-preview={showHome || undefined}>
         {!entries && !error && <div className="loading-panel" role="status">{t("Loading…")}</div>}
         {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => window.location.reload()}>{t("Retry")}</button></div>}
         {renderResults()}
-        {showExample && details && <ExampleDialog key={details.id} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}
+        {catalog && articles.length>0 && <EvaluationReports key={`reports:${overviewTrack || selection.benchmark}`} catalog={catalog} snapshots={snapshots} articles={articles} t={t} language={language} />}
+        {showExample && details && <ExampleDialog key={`example:${details.id}`} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}
       </main>
     </div>
   </div>;

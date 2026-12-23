@@ -4,7 +4,7 @@
 
 [![Leaderboard](https://img.shields.io/badge/Leaderboard-webstone.lexmount.io-527e68)](https://webstone.lexmount.io) [![Datasets](https://img.shields.io/badge/%F0%9F%A4%97-Datasets-ffd21e)](https://huggingface.co/Lexmount)
 
-The companion website for [Webstone](https://github.com/lexmount/webstone), the touchstone for your agent’s web browsing. Use the [leaderboard](https://webstone.lexmount.io) to compare web tools, browsers and browser agents and read published evaluation reports. It covers twenty-two benchmark views across six Tracks and links to the independently hosted BrowserArena.
+The companion website for [Webstone](https://github.com/lexmount/webstone), the touchstone for your agent’s web browsing. Use the [leaderboard](https://webstone.lexmount.io) to compare web tools, browsers and browser agents and read published evaluation reports. Each track has an overview with product comparisons and links to individual benchmarks. BrowserArena runs on a separate site.
 
 Run evaluations with [Webstone](https://github.com/lexmount/webstone); submit measured results and public evidence to this repository.
 
@@ -13,9 +13,10 @@ Run evaluations with [Webstone](https://github.com/lexmount/webstone); submit me
 | Task | Repository |
 | --- | --- |
 | Choose a Track and benchmark, prepare the environment, run inference, score results and generate a report | [lexmount/webstone](https://github.com/lexmount/webstone#for-agents) |
-| Submit measured results and public evidence through a PR, then display them on the leaderboard | [lexmount/webstone-site](https://github.com/lexmount/webstone-site#for-agents) |
+| Add a new method to the leaderboard | [Integrate it in Webstone](https://github.com/lexmount/webstone/blob/main/CONTRIBUTING.md#add-a-method). Maintainers run the comparison and publish the first result. |
+| Submit updated measurements and public evidence for a published method | [lexmount/webstone-site](https://github.com/lexmount/webstone-site#for-agents) |
 
-For a new evaluation, copy the prompt in the [Webstone README](https://github.com/lexmount/webstone#for-agents) to install its evaluation skill. After the run, that skill can hand result submission to this repository's submission skill.
+For a new evaluation, copy the prompt in the [Webstone README](https://github.com/lexmount/webstone#for-agents) to install its evaluation skill. For a first listing, follow the [new method process](docs/submitting-results.md#first-listing) even if you already have measurements.
 
 ## For agents
 
@@ -30,6 +31,8 @@ See the [PR guide](docs/submitting-results.md) for versioning and validation. Gi
 ## Benchmarks
 
 ### LexBench Web Fetch
+
+[Benchmark paper](https://arxiv.org/abs/2612.28703) · [BibTeX](https://github.com/lexmount/webstone#cite-webstone)
 
 Live websites, from URL to usable content. The published v1 result compares six browser versions and configurations on 430 cases across seven categories:
 
@@ -84,6 +87,10 @@ The Web Extract Track also compares twelve methods on 140 archived product pages
 The supplied reference distributions are 134 nonempty prices / 6 empty, 135 nonempty SKUs / 5 empty, and 131 in-stock / 9 out-of-stock pages. These version-specific populations appear in the metric explanations via `metricSamples.note`; the reusable metric definitions stay in the catalog. Full-page exact match uses all 140 pages, while null handling uses 6. All twelve methods have 140 timing records and no missing timings.
 
 The supplied distributions match the Dataset's original-reference counts, rather than its separately provided source-qualified annotation view. The exact evaluated revision and page hashes remain unverified. Prices and billing conditions are transcribed from the supplied table, with unknown model costs retained as unknown. This benchmark reuses the SWDE table without another renderer or dependency.
+
+### LexBench Web Extract
+
+The third Web Extract column measures query accuracy on live pages. Each request supplies a URL, a question and a JSON schema. A page counts as fully correct only when every query for that page passes. See the [dataset](https://huggingface.co/datasets/Lexmount/LexBench-Web-Extract) and [811-query report](https://yours.lexmount.cn/artifact-site/s/fkqXF3TIH4dt).
 
 ### Browser Use
 
@@ -260,6 +267,8 @@ To add a version for an existing definition:
 
 Discovery runs at startup/build time so the site stays fully static. `prepare:data` rejects invalid versions, filename/Benchmark/version mismatches, nested directories, symbolic links, duplicate result IDs, non-English or missing `datasetDifference`, and invalid measurements. The same Benchmark/version has one fixed filename. A public deployment must be rebuilt and redeployed to publish new files.
 
+Before adding a Benchmark or a result, [check product, method and test instance IDs](docs/submitting-results.md#identify-the-product-method-and-test-instance) against the global catalog. Include the official project link and configuration in the PR. Run `npm run prepare:data` to check the registry against published editions.
+
 For a new Benchmark or evaluation definition, add its metadata to `benchmarks/catalog.json` first, including `datasetName` matching the final segment of `datasetUrl`. Editing an introduction or related resource link only requires changing the catalog. Restart the dev server or rebuild after changing data or configuration.
 
 Language controls and the GitHub link sit at the bottom of the navigation, including the mobile menu. The GitHub link always points to this website's source at <https://github.com/lexmount/webstone-site>.
@@ -278,6 +287,6 @@ Tokens are only ever used outside this repository and are never stored in data, 
 
 ## Reviewed result submissions
 
-Use the [submission skill](.agents/skills/submit-webstone-result/SKILL.md) and [PR guide](docs/submitting-results.md). An agent prepares public measured JSON and opens a fork PR; Git, GitHub and Node.js are sufficient. Webstone CLI/SDK helpers are optional. Published results are immutable and corrections add a new edition. CI validates the contract; maintainers control merging and publication. See [Webstone](https://github.com/lexmount/webstone) for the broader evaluation, report and dataset workflow.
+Use the [submission skill](.agents/skills/submit-webstone-result/SKILL.md) and [PR guide](docs/submitting-results.md). An agent prepares public measured JSON and opens a fork PR; Git, GitHub and Node.js are sufficient. Webstone CLI/SDK helpers are optional. Use [reviewed corrections](docs/result-versioning.md#correcting-a-published-report) for published reports and new editions for new measurements. CI validates the contract; maintainers control merging and publication. See [Webstone](https://github.com/lexmount/webstone) for the broader evaluation, report and dataset workflow.
 
 New result editions record a UTC release date. The website shows its own update time separately. See [Result versioning](docs/result-versioning.md).

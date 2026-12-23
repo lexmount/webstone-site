@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Validate immutable history, next versions and public data
+      - name: Validate report corrections, next versions and public data
         working-directory: candidate
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -84,11 +84,17 @@ jobs:
       - run: npm run build
       - name: Serve the static export with the production Nginx configuration
         run: |
-          docker run --detach --name webstone-preview \
+          image=nginx:stable-alpine
+          # Docker Hub can rate-limit anonymous pulls from shared runners.
+          if ! docker pull "$image"; then
+            image=public.ecr.aws/docker/library/nginx:stable-alpine
+            docker pull "$image"
+          fi
+          docker run --pull=never --detach --name webstone-preview \
             --publish 127.0.0.1:8080:8080 \
             --volume "$PWD/web/out:/usr/share/nginx/html:ro" \
             --volume "$PWD/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
-            nginx:stable-alpine
+            "$image"
           node scripts/check-static-preview.mjs
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

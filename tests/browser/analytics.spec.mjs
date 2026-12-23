@@ -20,9 +20,19 @@ async function expectStable(read,expected) {
 }
 
 async function productionPreview(page,baseURL,{blocked=false,delayed=false}={}) {
+  // Popup navigation must not depend on a remote publisher responding.
+  // Anonymous access to the actual publications is checked separately.
+  await page.context().route('https://**/*',route=>{
+    const request=route.request();
+    if(request.isNavigationRequest() && new URL(request.url()).origin!==origin)
+      return route.fulfill({contentType:'text/html',body:'<title>Report</title>'});
+    return route.fallback();
+  });
   const events=[];let loadTracker;
   const gate=delayed?new Promise(resolve=>{loadTracker=resolve;}):Promise.resolve();
-  await page.route(`${origin}/**`,async route=>{
+  // The deployment serves its own matching HTML and script hashes. Only the
+  // local preview needs to be mapped to the production hostname.
+  if (new URL(baseURL).origin !== origin) await page.route(`${origin}/**`,async route=>{
     const incoming=new URL(route.request().url());
     const response=await route.fetch({url:`${baseURL}${incoming.pathname}${incoming.search}`});
     await route.fulfill({response,headers:{...response.headers(),'content-security-policy':policy}});
@@ -53,7 +63,9 @@ async function productionPreview(page,baseURL,{blocked=false,delayed=false}={}) 
 
 test('visits and report clicks survive page navigation without counting table controls',async({page,baseURL})=>{
   const {events,loadTracker}=await productionPreview(page,baseURL,{delayed:true});
+  const requested=page.waitForRequest('https://cloud.umami.is/script.js');
   await page.goto(origin,{waitUntil:'domcontentloaded'});
+  await requested;
   await expect(page.locator('.article-card')).not.toHaveCount(0);
   loadTracker();
   await expect.poll(()=>events.length).toBe(1);
@@ -74,7 +86,7 @@ test('visits and report clicks survive page navigation without counting table co
 
   const nav=page.getByRole('button',{name:'Open navigation',exact:true});
   if(await nav.isVisible())await nav.click();
-  await page.getByRole('button',{name:'Web Fetch Content retrieval',exact:true}).click();
+  await page.getByRole('link',{name:'Web Fetch Content retrieval',exact:true}).click();
   await expect(page.locator('h1')).toHaveText('Web Fetch · Overview');
   await expect.poll(()=>events.filter(event=>!event.name).length).toBe(2);
   expect(events.at(-1).url).toBe('/?track=webfetch');
@@ -125,13 +137,15 @@ test('a blocked tracker never blocks reports or leaderboard controls',async({pag
 
 test('activity before the delayed tracker loads keeps its original page context',async({page,baseURL})=>{
   const {events,loadTracker}=await productionPreview(page,baseURL,{delayed:true});
+  const requested=page.waitForRequest('https://cloud.umami.is/script.js');
   await page.goto(origin,{waitUntil:'domcontentloaded'});
+  await requested;
   await expect(page.locator('.article-card')).not.toHaveCount(0);
   const first=page.locator('.article-card').first(),firstId=await first.getAttribute('data-report');
   const homePopup=page.waitForEvent('popup');await first.locator('h3 a').press('Enter');await (await homePopup).close();
   const nav=page.getByRole('button',{name:'Open navigation',exact:true});
   if(await nav.isVisible())await nav.click();
-  await page.getByRole('button',{name:'Web Fetch Content retrieval',exact:true}).click();
+  await page.getByRole('link',{name:'Web Fetch Content retrieval',exact:true}).click();
   await expect(page.locator('h1')).toHaveText('Web Fetch · Overview');
   await page.getByRole('button',{name:'LexBench Web Fetch',exact:true}).click();
   await expect(page.locator('h1')).toHaveText('LexBench Web Fetch');
@@ -167,6 +181,9 @@ test('every published report is counted once by publication ID across archive pa
   const {events}=await productionPreview(page,baseURL);
   await page.goto(origin);
   await expect(page.locator('.article-card')).not.toHaveCount(0);
+  // Wait for the responsive grid to settle before enumerating the first page.
+  const grid=page.locator('#reports .article-grid');
+  await expect.poll(()=>grid.evaluate(el=>Number(el.dataset.pageSize)===2*getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(true);
   const seen=[];
   for(;;) {
     for(const card of await page.locator('.article-card').all()) {

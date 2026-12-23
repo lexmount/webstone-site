@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { Window } from "happy-dom";
 
@@ -18,9 +18,41 @@ const Insights = require("../web/components/insights.tsx").default;
 const { translator } = require("../web/lib/i18n.ts");
 const { radarAxes } = require("../web/lib/radar.ts");
 const { evaluationReports, trackOverview } = require("../web/lib/overview.ts");
-const { resolveBenchmark } = require("../web/lib/results.ts");
+const { resolveBenchmark, formatMetric } = require("../web/lib/results.ts");
 const { evaluationScopeCopy } = require("../web/lib/result-copy.ts");
 const catalog = JSON.parse(readFileSync(new URL("../benchmarks/catalog.json", import.meta.url)));
+const expectedCatalogCounts = { trackEntries: 20, views: 24, uniqueHomeNames: 19 };
+function latestResult(id) {
+  const directory = new URL('../results/' + id + '/', import.meta.url);
+  const { compareVersions } = require('../web/lib/result-version.mjs');
+  return readdirSync(directory).filter(file => file.endsWith('-report.json'))
+    .map(file => JSON.parse(readFileSync(new URL(file, directory))))
+    .sort((a, b) => compareVersions(a.version, b.version)).at(-1);
+}
+
+const browserResults = ['lexbench-webfetch', 'webmainbench'].map(latestResult);
+const [currentWebFetchVersion, currentWebMainVersion] = browserResults.map(report => report.version);
+function browserColumn(report) {
+  const benchmark = resolveBenchmark(catalog, report.benchmarks[0]);
+  const metric = benchmark.metrics.find(item => item.id === benchmark.primaryMetric);
+  const groups = new Map();
+  for (const method of catalog.methods) {
+    for (const provider of benchmark.providers.filter(p => method.providerIds.includes(p.id))) {
+      if (!groups.has(method.productId)) groups.set(method.productId, []);
+      groups.get(method.productId).push(provider);
+    }
+  }
+  const scores = new Map();
+  for (const [product, variants] of groups) {
+    const selected = variants.find(p => typeof p.scores[metric.id] === 'number');
+    if (selected) scores.set(product, selected);
+  }
+  return { id: benchmark.id, metric, groups, scores };
+}
+
+const browserColumns = browserResults.map(browserColumn);
+const browserProducts = [...new Set(browserColumns.flatMap(col => [...col.groups.keys()]))].sort();
+const browserScoreCount = browserColumns.reduce((total, col) => total + col.scores.size, 0);
 
 function load(id, version = "v1") {
   const snapshot = JSON.parse(readFileSync(new URL(`../results/${id}/${id}-${version}-report.json`, import.meta.url)));
@@ -56,7 +88,7 @@ test("Web Fetch compares overall quality and timings without adding a second tab
   assert.match(html, /role="img" aria-label="能力对比"/);
   assert.deepEqual(radarAxes(benchmark).filter(axis => axis.defaultSelected).map(axis => axis.id), ["passRate", "requestRate", "totalMean"]);
   assert.equal(radarAxes(benchmark).filter(axis => axis.id.startsWith("category:")).length, 7);
-  assert.equal((html.match(/class="radar-shape"/g) ?? []).length, 6);
+  assert.equal((html.match(/class="radar-shape"/g) ?? []).length, 3);
   assert.doesNotMatch(html, /<table|<select|disabled/);
 });
 
@@ -74,12 +106,13 @@ test("published bench views draw meaningful profiles and retain methods with mis
       try {
         win.document.body.innerHTML = html;
         const sections = [...win.document.querySelectorAll('.quality-comparison section')];
-        const qualityIds = new Set(benchmark.metrics.filter(metric=>['ratio','percent','score'].includes(metric.unit) && !metric.signed && metric.direction==='desc').map(metric=>metric.id));
-        const expectedAxes = radarAxes(benchmark).filter(axis=>axis.defaultSelected && (qualityIds.has(axis.id) || axis.id.startsWith('category:')));
+        const expectedAxes = radarAxes(benchmark).filter(axis=>axis.defaultSelected);
+        assert.equal(win.document.querySelectorAll('.radar-label').length,0,file);
         assert.equal(sections.length, expectedAxes.length, file);
         assert.deepEqual(sections.map(section=>section.querySelector('h3').textContent),expectedAxes.map(axis=>axis.label),file);
         for (const section of sections) {
-          const methods = [...section.querySelectorAll('.quality-series > span')].map(node=>node.textContent).sort();
+          const methods = [...section.querySelectorAll('.quality-series .series-name')].map(node=>node.textContent).sort();
+          assert.equal(section.querySelectorAll('.quality-series .method-tag').length, benchmark.providers.length, file);
           assert.equal(methods.length, benchmark.providers.length, file);
           assert.deepEqual(methods, benchmark.providers.map(provider=>provider.name).sort(), file);
         }
@@ -87,7 +120,7 @@ test("published bench views draw meaningful profiles and retain methods with mis
       continue;
     }
     assert.match(html, /aria-label="Capability profile"/, file);
-    assert.equal((html.match(/class="radar-series"/g) ?? []).length, benchmark.providers.length, file);
+    assert.equal((html.match(/class="radar-series"/g) ?? []).length, Math.min(3, benchmark.providers.length), file);
     assert.ok(radarAxes(benchmark).length >= 3, file);
     assert.doesNotMatch(html, /NaN|Infinity/, file);
   }
@@ -96,12 +129,26 @@ test("published bench views draw meaningful profiles and retain methods with mis
   const [first, ...otherProviders] = benchmark.providers;
   const report = { ...benchmark, providers: [
     { ...first, scores: { ...first.scores, [benchmark.primaryMetric]: null } },
-    ...otherProviders,
+    ...otherProviders.slice(0,2),
   ] };
   const incomplete = render(report);
   assert.match(incomplete, /class="radar-label"[^>]*><tspan[^>]*>Formulas/);
-  assert.equal((incomplete.match(/class="radar-series"/g) ?? []).length, benchmark.providers.length);
-  assert.equal((incomplete.match(/class="radar-shape"/g) ?? []).length, benchmark.providers.length - 1);
+  assert.equal((incomplete.match(/class="radar-series"/g) ?? []).length, Math.min(3, benchmark.providers.length));
+  assert.equal((incomplete.match(/class="radar-shape"/g) ?? []).length, Math.min(3, benchmark.providers.length) - 1);
+});
+
+test("Headless Browser defaults to mean attempt time with faster results farther out", () => {
+  const { benchmark } = load("lexbench-headless-372", "v4.0.0");
+  const axes = radarAxes(benchmark);
+  const mean = axes.find(axis => axis.id === "meanTime");
+  assert.ok(mean?.defaultSelected);
+  const fastest = Math.min(...benchmark.providers.map(p => p.scores.meanTime));
+  for (const provider of benchmark.providers) {
+    const score = fastest / provider.scores.meanTime;
+    assert.deepEqual(mean.value(provider), [score, score]);
+  }
+  assert.ok(!axes.some(axis => ["p50Time", "p95Time"].includes(axis.id)));
+  assert.ok(!radarAxes({...benchmark, comparisonMode:"reported"}).some(axis => axis.id === "meanTime"));
 });
 
 test("radars include latency and memory while keeping quoted prices out of capability comparisons", () => {
@@ -113,11 +160,16 @@ test("radars include latency and memory while keeping quoted prices out of capab
     const timing=benchmark.metrics.find(metric => metric.id === "meanTime");
     assert.equal(axes.some(axis => axis.id === "meanTime"), timing?.comparisonMode !== 'reported' && timing?.highlightBest !== false);
     assert.ok(!axes.some(axis => ["pricePerThousand", "quoted-price"].includes(axis.id)));
-    assert.equal((render(benchmark).match(/class="radar-series"/g) ?? []).length, benchmark.providers.length);
+    assert.equal((render(benchmark).match(/class="radar-series"/g) ?? []).length, Math.min(3, benchmark.providers.length));
   }
   const { benchmark: search } = load("lexbench-websearch", "v2");
   const measured = { ...search, metrics: [...search.metrics, { id: "totalCost", label: "Measured cost", unit: "usd", direction: "asc" }],
     providers: search.providers.map((provider, i) => ({ ...provider, scores: { ...provider.scores, totalCost: i + 1 } })) };
+  assert.ok(!radarAxes(measured).some(axis => axis.id === "totalCost"));
+  measured.metrics.at(-1).measuredCost=true;
+  measured.providers[0].pricing={min:8,max:12,approximate:true};
+  measured.providers[1].pricing={softwareCost:1};
+  assert.equal(radarAxes(measured).find(axis=>axis.id==="totalCost").value(measured.providers[1])[0],0.5);
   assert.ok(radarAxes(measured).some(axis => axis.id === "totalCost"));
 });
 
@@ -128,17 +180,19 @@ test("the home overview counts search layers as views and shares articles with t
   const snapshots = reports.map(({ file }) => JSON.parse(readFileSync(new URL(`../results/${file}`, import.meta.url))));
   const tracks = trackOverview(catalog);
   assert.equal(tracks.length, 7);
-  assert.equal(tracks.flatMap(track => track.benchmarks).length, 19);
-  assert.equal(tracks.flatMap(track => track.views).length, 23);
+  assert.equal(tracks.flatMap(track => track.benchmarks).length, expectedCatalogCounts.trackEntries);
+  assert.equal(tracks.flatMap(track => track.views).length, expectedCatalogCounts.views);
   const articles = evaluationReports(catalog, snapshots);
   assert.ok(articles.every((article, i) => i === 0 || article.date <= articles[i - 1].date));
   assert.equal(new Set(articles.map(article => article.href)).size, articles.length);
   assert.ok(articles.some(article => article.date === "2026-11-10"));
   assert.equal(articles.at(-1).date, "2026-09-20");
   assert.ok(articles.every(report => Number.isFinite(Date.parse(report.publishedAt))));
-  assert.deepEqual(tracks.map(track => track.id), ["websearch", "webextract", "webfetch-api", "webfetch", "trajectory-replay", "captcha", "browser-use"]);
+  assert.deepEqual(tracks.map(track => track.id), ["webfetch-api", "webextract", "websearch", "webfetch", "trajectory-replay", "captcha", "browser-use"]);
+  assert.deepEqual(tracks.find(track => track.id === "webextract").benchmarks.map(bench => bench.id),
+    ["lexbench-web-extract", "lexbench-swde", "lexbench-zyte-product-extraction"]);
   assert.deepEqual(tracks.find(track => track.id === "trajectory-replay").benchmarks.map(bench => bench.id),
-    ["webarena-verified", "lexbench-headless-372"]);
+    ["lexbench-headless-372", "webarena-verified"]);
   assert.deepEqual(tracks.find(track => track.id === "browser-use").benchmarks.map(bench => bench.id),
     ["bu-bench-v1", "online-mind2web", "webvoyager", "osworld", "bu-bench-v2-1", "odysseys-v1"]);
   const publishedBenchmarks = new Set(snapshots.flatMap(snapshot => snapshot.benchmarks.map(bench => bench.id)));
@@ -151,7 +205,7 @@ test("the home overview counts search layers as views and shares articles with t
   }
 });
 
-test("the radar starts with all series and lets readers hide or show each one", async () => {
+test("the radar starts with the first three series and lets readers hide or show each one", async () => {
   const { benchmark } = load("lexbench-webfetch");
   const win = new Window();
   const previous = [globalThis.window, globalThis.document, globalThis.IS_REACT_ACT_ENVIRONMENT];
@@ -164,8 +218,8 @@ test("the radar starts with all series and lets readers hide or show each one", 
     await React.act(async () => root.render(component(benchmark)));
     const filters = [...container.querySelectorAll(".radar-legend input")];
     assert.equal(filters.length, 6);
-    assert.ok(filters.every(filter => filter.checked && !filter.disabled));
-    for (const filter of filters) await React.act(async () => filter.click());
+    assert.deepEqual(filters.map(filter=>filter.checked),[true,true,true,false,false,false]);
+    for (const filter of filters.slice(0,3)) await React.act(async () => filter.click());
     assert.equal(container.querySelectorAll(".radar-shape").length, 0);
     assert.match(container.textContent, /Select a method to show its results/);
     for (const filter of filters.slice(0, 5)) await React.act(async () => filter.click());
@@ -178,6 +232,18 @@ test("the radar starts with all series and lets readers hide or show each one", 
     await React.act(async () => reset.click());
     assert.equal(container.querySelectorAll(".radar-axis").length, 3);
     assert.equal(container.querySelectorAll(".radar-shape").length, 5);
+    const [radar,bars]=container.querySelectorAll(".chart-switch button");
+    const checked=()=>metricOptions.filter(label=>label.querySelector("input").checked);
+    for(const count of [2,1]){
+      await React.act(async()=>checked().at(-1).querySelector("input").click());
+      const selection=checked().map(label=>label.textContent);
+      assert.equal(selection.length,count);
+      assert.equal(radar.disabled,true);
+      assert.equal(bars.getAttribute("aria-pressed"),"true");
+      assert.equal(container.querySelectorAll(".quality-comparison section").length,count);
+      assert.equal(container.querySelectorAll(".radar-axis").length,0);
+      assert.deepEqual(checked().map(label=>label.textContent),selection);
+    }
   } finally {
     await React.act(async () => root.unmount());
     await win.happyDOM.close();
@@ -361,7 +427,7 @@ test("the dashboard exposes two repository guides and preserves each pricing val
     assert.deepEqual(links.map(link => link.getAttribute("href")), [EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, "https://huggingface.co/datasets?author=Lexmount"]);
     assert.ok(links.every(link => link.querySelector("svg") && link.textContent.trim()));
     assert.equal(container.querySelectorAll(".sidebar-footer > a").length, 0);
-    assert.equal(container.querySelector(".brand img").getAttribute("src"), "/brand/webstone.png");
+    assert.equal(container.querySelector(".brand img").getAttribute("src"), "/brand/stone-64.png");
     const groups = [...container.querySelectorAll(".grouped-navigation > .nav-group")];
     assert.deepEqual(groups.map(group => group.querySelector("h2").textContent), ["Web Tools", "Browser Capabilities", "Browser Automation"]);
     assert.deepEqual(groups.map(group => group.querySelectorAll(".nav-track").length), [3, 3, 1]);
@@ -552,6 +618,7 @@ test("report links select distinct published language editions and identify a mi
   assert.deepEqual(reportDestination({urls,originalLanguage:'zh'},urls.zh,'en'),{href:urls.en,language:'en'});
   assert.deepEqual(reportDestination({urls,originalLanguage:'zh'},urls.zh,'zh'),{href:urls.zh,language:'zh'});
   assert.deepEqual(reportDestination({urls:{zh:urls.zh},originalLanguage:'zh'},urls.zh,'en'),{href:urls.zh,language:'zh'});
+  assert.deepEqual(reportDestination({urls:{en:urls.en},originalLanguage:'en'},'https://reports.example.org/older','zh'),{href:urls.en,language:'en'});
   assert.deepEqual(reportDestination({},urls.zh,'en'),{href:urls.zh,language:undefined});
   assert.deepEqual(reportDestination({originalLanguage:'ja'},urls.zh,'en'),{href:urls.zh,language:undefined});
 });
@@ -621,17 +688,17 @@ test("navigation groups separate browser retrieval from web APIs without countin
   const {navigationGroups}=require('../web/lib/overview.ts');
   const groups=navigationGroups(catalog);
   assert.deepEqual(groups.map(group=>group.id),["web-tools","browsers","browser-automation"]);
-  assert.deepEqual(groups[0].tracks.map(track=>track.id),["websearch","webextract","webfetch-api"]);
+  assert.deepEqual(groups[0].tracks.map(track=>track.id),["webfetch-api","webextract","websearch"]);
   assert.deepEqual(groups[1].tracks.map(track=>track.id),["webfetch","trajectory-replay","browserarena","captcha"]);
   assert.deepEqual(groups[2].tracks.map(track=>track.id),["browser-use"]);
   assert.deepEqual(groups[0].upcoming.map(track=>track.id),[]);
   assert.deepEqual(groups[2].upcoming.map(track=>track.id),[]);
   const published=trackOverview(catalog);
-  assert.equal(published.length,7);assert.equal(published.flatMap(track=>track.benchmarks).length,19);
+  assert.equal(published.length,7);assert.equal(published.flatMap(track=>track.benchmarks).length, expectedCatalogCounts.trackEntries);
   assert.ok(groups.flatMap(group=>group.upcoming).every(item=>!published.some(track=>track.id===item.id)));
 });
 
-test("the homepage offers the evaluation repository star and publishes Web Fetch API navigation", async () => {
+test("the homepage offers the evaluation repository star and publishes Web Fetch navigation", async () => {
   const Home=require('../web/components/home.tsx').default;
   const win=new Window();
   try {
@@ -641,7 +708,7 @@ test("the homepage offers the evaluation repository star and publishes Web Fetch
     assert.match(star.textContent,/Star/);
     assert.equal(win.document.querySelector('.overview-star-note'), null);
     assert.ok(win.document.querySelector('.track-card[data-track="webfetch-api"] a[href="/?track=webfetch-api"]'));
-    assert.match(win.document.querySelector('.track-card[data-track="webfetch-api"]').textContent,/Web Fetch API/);
+    assert.match(win.document.querySelector('.track-card[data-track="webfetch-api"]').textContent,/Web Fetch/);
     assert.equal(win.document.querySelectorAll('.track-card[data-track]').length,7);
     assert.equal(win.document.querySelectorAll('.track-overview-grid > .track-card.upcoming-track').length,0);
   } finally {await win.happyDOM.close();}
@@ -651,7 +718,7 @@ test("the homepage offers the evaluation repository star and publishes Web Fetch
 test("Chinese navigation preserves technical names and translates supporting copy", () => {
   const {translator}=require('../web/lib/i18n.ts');
   const t=translator('zh',catalog);
-  for (const name of ['Web Tools','Browser Capabilities','Browser Automation','Web Search','Web Extract','Web Fetch','Web Fetch API','Trajectory Replay','Browser Use']) assert.equal(t(name),name);
+  for (const name of ['Web Tools','Browser Capabilities','Browser Automation','Web Search','Web Extract','Web Fetch','Trajectory Replay','Browser Use']) assert.equal(t(name),name);
   assert.equal(t('Coming soon'),'开发中');
   assert.equal(t('Execute fixed action sequences'),'让浏览器执行固定操作序列');
 });
@@ -666,7 +733,7 @@ test("homepage counts reports instead of historical result editions and uses the
   try {
     win.document.body.innerHTML=renderToStaticMarkup(React.createElement(Home,{catalog,snapshots,t:translator('zh',catalog)}));
     const stats=[...win.document.querySelectorAll('.overview-stats > div')].map(item=>[item.querySelector('dt').textContent,Number(item.querySelector('dd').textContent)]);
-    assert.deepEqual(stats,[['评测方向',7],['评测基准',18],['评测报告',evaluationReports(catalog,snapshots).length]]);
+    assert.deepEqual(stats,[['评测方向',7],['评测基准',expectedCatalogCounts.uniqueHomeNames],['评测报告',evaluationReports(catalog,snapshots).length]]);
     const logo=readFileSync(new URL('../web/public/brand/webstone.png',import.meta.url));
     assert.deepEqual([...logo.subarray(0, 8)], [137,80,78,71,13,10,26,10]);
     assert.match(readFileSync(new URL('../README.md',import.meta.url),'utf8'),/web\/public\/brand\/webstone\.png/);
@@ -1025,7 +1092,7 @@ test("capability profiles do not turn non-comparable timing into an efficiency a
   const { benchmark } = load('webarena-verified', 'v1.1.0');
   assert.ok(radarAxes(benchmark).filter(axis => axis.defaultSelected).every(axis => !/p50|p95/i.test(axis.id)));
   const single = load('simpleqa-verified-excerpts', 'v2.0.0').benchmark;
-  assert.match(render(single), /class="quality-comparison"/, 'One quality dimension uses a comparison instead of artificial radar axes');
+  assert.equal((render(single).match(/class="radar-axis"/g)??[]).length,0,'Participants cannot supply missing dimensions');
 });
 
 test("Browser Use reuses the shared radar only when real quality dimensions are supplied", () => {
@@ -1108,6 +1175,37 @@ test("Online-Mind2Web retains reported scores and source-specific extremum label
   assert.doesNotMatch(render(benchmark), /best-value|radar-shape/);
 });
 
+test('browser overview uses catalog order and skips missing scores in either report order', async () => {
+  const TrackResults = require('../web/components/track-results.tsx').default;
+  const { trackComparison } = require('../web/lib/track-comparison.ts');
+  const { snapshot } = load('lexbench-webfetch', 'v5.0.0');
+  const bench = snapshot.benchmarks[0];
+  const local = bench.providers.find(p => p.id === 'moli');
+  const api = { ...structuredClone(local), id: 'moli-fetch', name: 'Moli API' };
+  for (const providers of [[api, local], [local, api]]) {
+    bench.providers = providers;
+    for (const [first, second, selected] of [[50, 12, 'moli'], [null, 12, 'moli-fetch'], [null, null, undefined]]) {
+      local.scores.passRate = first;
+      api.scores.passRate = second;
+      const cell = trackComparison(catalog, [snapshot], 'webfetch').rows[0].results[bench.id];
+      assert.equal(cell.provider.id, selected ?? 'moli');
+      assert.equal(browserColumn(snapshot).scores.get('moli')?.id, selected);
+      const win = new Window();
+      try {
+        win.document.body.innerHTML = renderToStaticMarkup(React.createElement(TrackResults, {
+          catalog, snapshots: [snapshot], trackId: 'webfetch', layer: 'L1', onLayer: () => {}, t: x => x, language: 'en'
+        }));
+        const row = win.document.querySelector('tr[data-provider="moli"]');
+        assert.ok(row);
+        const titles = [...row.querySelectorAll('td.numeric a')].map(a => a.title);
+        assert.deepEqual(titles, selected ? [selected === 'moli' ? local.name : api.name] : []);
+        const caption = selected === 'moli' ? local.name.replace(/^Moli /, '') : api.name;
+        assert.equal(row.querySelector('.config-choice')?.textContent.trim(), selected ? caption + ' (2)' : undefined);
+      } finally { await win.happyDOM.close(); }
+    }
+  }
+});
+
 test('track overviews join published methods across the latest benchmark editions without inventing scores', async () => {
   const { trackComparison } = require('../web/lib/track-comparison.ts');
   const { discoverResults } = await import('../scripts/prepare-data.mjs');
@@ -1123,27 +1221,31 @@ test('track overviews join published methods across the latest benchmark edition
     const expected = col.benchmark.providers.find(p => p.id === 'lexmount-browser-agent').scores[col.metric.id];
     assert.equal(lexmount.results[col.benchmark.id].provider.scores[col.metric.id], expected);
   }
-  const aside = agents.rows.find(row => row.id === 'aside-gpt-5-5-high');
+  const aside = agents.rows.find(row => row.id === 'aside');
   assert.equal(aside.results.webvoyager, undefined);
   assert.equal(agents.profile.providers.find(p=>p.id===aside.id).scores['webvoyager:successRate'], null);
   assert.equal(radarAxes(agents.profile).length, populated.length);
   assert.equal((render(agents.profile).match(/class="radar-shape"/g)??[]).length,1);
-  assert.equal((render(agents.profile).match(/class="radar-series"/g)??[]).length,agents.rows.length);
+  assert.equal((render(agents.profile).match(/class="radar-series"/g)??[]).length,3);
   const fetch = trackComparison(catalog,snapshots,'webfetch');
   assert.equal(fetch.columns.length, 2);
-  assert.deepEqual(fetch.columns.map(col=>col.snapshot.version),['v2.1.0','v2.1.0']);
-  assert.equal(fetch.rows.length,5);
-  const moli=fetch.rows.find(row=>row.id==='moli');
-  assert.equal(moli.results['lexbench-webfetch'].provider.scores.passRate,89.3);
-  assert.equal(moli.results.webmainbench.provider.scores.overall,39.27);
-  assert.equal(moli.results['lexbench-webfetch'].provider.name,'Moli 1.1.17');
-  assert.equal(moli.results.webmainbench.provider.name,'Moli 1.1.11');
+  assert.deepEqual(fetch.columns.map(col=>col.snapshot.version),[currentWebFetchVersion,currentWebMainVersion]);
+  assert.deepEqual(fetch.rows.map(row => row.id).sort(), browserProducts);
+  for (const {id, groups, scores, metric} of browserColumns) {
+    for (const row of fetch.rows) {
+      const actual = row.results[id];
+      const expected = groups.get(row.id) ?? [];
+      assert.deepEqual((actual?.variants ?? []).map(p => p.id).sort(), expected.map(p => p.id).sort());
+      const selected = scores.get(row.id) ?? expected[0];
+      assert.equal(actual?.provider.id, selected?.id);
+      assert.equal(actual?.provider.scores[metric.id], selected?.scores[metric.id]);
+    }
+  }
   assert.equal(radarAxes(fetch.profile).length,2);
   const search=trackComparison(catalog,snapshots,'websearch','L1');
   assert.equal(search.columns.length,2);
-  assert.equal(search.rows.length,9);
-  assert.ok(search.rows.some(row=>row.id==='yuanbao-standard'));
-  assert.ok(search.rows.some(row=>row.id==='yuanbao-lite'));
+  assert.equal(search.rows.length,8);
+  assert.equal(search.rows.find(row=>row.id==='yuanbao-search').results['lexbench-websearch'].variants.length,2);
   assert.equal(radarAxes(search.profile).length,2);
   assert.equal(trackComparison(catalog,snapshots,'browserarena'),null);
   for(const layer of ['L2','L3']){
@@ -1171,7 +1273,7 @@ test('single-dimension results still draw an honest comparison with zero and mis
   try {
     win.document.body.innerHTML=html;
     const rows=[...win.document.querySelectorAll('.quality-series')];
-    const valueFor=name=>rows.find(row=>row.querySelector('span').textContent===name)?.querySelector('strong').textContent;
+    const valueFor=name=>rows.find(row=>row.querySelector('.series-name').textContent===name)?.querySelector('strong').textContent;
     assert.equal(valueFor(benchmark.providers[0].name),'0.00%');
     assert.equal(valueFor(benchmark.providers[1].name),'—');
   } finally { await win.happyDOM.close(); }
@@ -1181,7 +1283,7 @@ test('track overview links open the combined view without increasing benchmark c
   const Home=require('../web/components/home.tsx').default;
   const html=renderToStaticMarkup(React.createElement(Home,{catalog,snapshots:[],t:text=>text}));
   for(const track of ['webfetch','websearch','browser-use']) assert.ok(html.includes('href="/?track='+track+'"'),track);
-  assert.equal(trackOverview(catalog).flatMap(track=>track.benchmarks).length,19);
+  assert.equal(trackOverview(catalog).flatMap(track=>track.benchmarks).length, expectedCatalogCounts.trackEntries);
 });
 
 test('track overview URLs, individual tabs and search layers retain the correct view', async () => {
@@ -1198,7 +1300,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
   const buPopulated=buBenches.filter(b=>latestFor(b.id));
   const expectedColumns={
     'browser-use':buColumns,
-    webfetch:{'lexbench-webfetch':['v2.1.0','passRate'],webmainbench:['v2.1.0','overall']},
+    webfetch:{'lexbench-webfetch':[currentWebFetchVersion,'passRate'],webmainbench:[currentWebMainVersion,'overall']},
     L1:{'lexbench-websearch':['v2.0.0','ndcg5'],'simpleqa-verified':['v3.0.0','mrr5']},
     L2:{'lexbench-websearch-excerpts':['v1.0.0','ndcg5'],'simpleqa-verified-excerpts':['v2.0.0','excerptMatch5']},
     L3:{'lexbench-websearch-answers':['v1.0.0','usefulness'],'simpleqa-verified-answers':['v2.0.0','answerAccuracy']},
@@ -1223,12 +1325,13 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       assert.ok(container.querySelector('.track-results'),trackId);
       const expectedAxes={'browser-use':buPopulated.length,webfetch:2,L1:2,L2:2,L3:2};
       const columnKey=trackId==='websearch'?initialLayer:trackId;
-      assert.equal(container.querySelectorAll('.overview-comparisons .quality-comparison').length,expectedAxes[columnKey]);
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
+      assert.ok(container.querySelectorAll('.overview-comparisons .quality-comparison section').length>=expectedAxes[columnKey]);
       const columns=expectedColumns[columnKey];
       assert.deepEqual([...container.querySelectorAll('.track-results thead a')].map(anchor=>new URL(anchor.href).searchParams.get('benchmark')),Object.keys(columns));
       const scoreLinks=[...container.querySelectorAll('.track-results tbody td.numeric a')];
-      const buScoreCount=buPopulated.reduce((sum,b)=>sum+latestFor(b.id).benchmarks[0].providers.length,0);
-      const expectedScoreCounts={'browser-use':buScoreCount,webfetch:10,L1:18,L2:8,L3:2};
+      const buScoreCount=buPopulated.reduce((sum,b)=>sum+new Set(latestFor(b.id).benchmarks[0].providers.map(p=>catalog.methods.find(m=>m.providerIds.includes(p.id)).productId)).size,0);
+      const expectedScoreCounts={'browser-use':buScoreCount,webfetch:browserScoreCount,L1:16,L2:8,L3:2};
       assert.equal(scoreLinks.length,expectedScoreCounts[columnKey]);
       for(const anchor of scoreLinks){
         const target=new URL(anchor.href).searchParams;
@@ -1243,9 +1346,15 @@ test('track overview URLs, individual tabs and search layers retain the correct 
         assert.ok(active.textContent.startsWith(initialLayer),'the initial URL layer is selected before interaction');
       }
       if(trackId==='webfetch'){
-        const moliLinks=[...container.querySelectorAll('.track-results tr[data-provider="moli"] td.numeric a')];
-        assert.deepEqual(moliLinks.map(anchor=>anchor.title),['Moli 1.1.17','Moli 1.1.11']);
-        assert.ok(moliLinks[1].textContent.startsWith('39.27'));
+        for (const product of browserProducts) {
+          const row = container.querySelector('.track-results tr[data-provider="' + product + '"]');
+          const actual = [...row.querySelectorAll('td.numeric a')].map(a => [a.title, a.textContent]);
+          const expected = browserColumns.filter(col => col.scores.has(product)).map(({scores, metric}) => {
+            const provider = scores.get(product);
+            return [provider.name, formatMetric(provider.scores[metric.id], metric.unit, metric.decimals)];
+          });
+          assert.deepEqual(actual, expected, product);
+        }
       }
       const overview=[...container.querySelectorAll('.benchmark-navigation button')].find(b=>b.textContent===(language==='en'?'Overview':'总览'));
       assert.equal(overview.getAttribute('aria-current'),'page');
@@ -1299,7 +1408,7 @@ test('clicking an active Track without an overview preserves the selected editio
       };
       assert.deepEqual(sortedHeader(),{label,direction});
       const before=win.location.search;let top=900;win.scrollTo=options=>{top=options.top;};
-      await React.act(async()=>[...container.querySelectorAll('.grouped-navigation button')].find(button=>button.textContent.startsWith(track)).click());
+      await React.act(async()=>[...container.querySelectorAll('.grouped-navigation .nav-track a')].find(button=>button.textContent.startsWith(track)).click());
       assert.equal(win.location.search,before);
       assert.equal(container.querySelector('#result-version').value,'v1.0.0');
       assert.deepEqual(sortedHeader(),{label,direction});
@@ -1314,9 +1423,9 @@ test('a two-dimensional comparison retains a populated category alongside overal
   const win=new Window();
   try{
     win.document.body.innerHTML=render(benchmark);
-    assert.equal(win.document.querySelectorAll('.quality-comparison section').length,2);
+    assert.equal(win.document.querySelectorAll('.radar-axis').length,0);
     assert.equal(win.document.querySelectorAll('.metric-selector input').length,2);
-    assert.ok([...win.document.querySelectorAll('.quality-comparison h3')].some(heading=>heading.textContent===benchmark.categories[0].name));
+    assert.equal(win.document.querySelectorAll('.quality-comparison h3')[1].textContent,benchmark.categories[0].name);
     assert.equal(win.document.querySelectorAll('.quality-series').length,benchmark.providers.length*2);
   }finally{await win.happyDOM.close();}
 });
@@ -1333,6 +1442,7 @@ test('compact chart Reset restores selected metrics and visible results for one 
       const menu=container.querySelector('.metric-selector');
       const selected=()=>[...menu.querySelectorAll('input')].filter(input=>input.checked).map(input=>input.parentElement.textContent);
       const expected=selected();
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       const sectionCount=container.querySelectorAll('.quality-comparison section').length;
       const seriesCount=container.querySelectorAll('.quality-series').length;
       for(const input of menu.querySelectorAll('input')) if(input.checked)await React.act(async()=>input.click());
@@ -1364,17 +1474,30 @@ test('overview defaults expose coverage, tested configurations and an actual sco
       assert.equal(Boolean(win.document.querySelector('.track-results col.rank-column')),true,'published results retain a rank column');
       const firstRank=win.document.querySelector('.track-results tbody .rank-cell');
       assert.equal(firstRank?.textContent,'1','published values retain their numeric rank');
-      assert.equal(win.document.querySelector('th[aria-sort="descending"] .sort-button').textContent,comparison.columns[0].metric.label);
+      assert.equal(win.document.querySelector('th[aria-sort="descending"]').dataset.column,'benchmark:'+comparison.columns[0].info.id);
       const rows=[...win.document.querySelectorAll('.track-results tbody tr')];
       const values=rows.map(row=>row.querySelector('td.numeric a')?.textContent.replace(/Best in this column/g,'').trim()).filter(Boolean);
       assert.ok(rows.every(row=>row.querySelector('.method-coverage')),'coverage is visible for each method');
-      if(trackId==='webfetch')assert.ok(win.document.querySelector('.track-results').textContent.includes('Moli 1.1.17'));
+      if (trackId === 'webfetch') {
+        const versionPattern = /\bv?\d+(?:\.\d+)+\b/;
+        for (const row of rows) {
+          const product = row.dataset.provider;
+          const cells = row.querySelectorAll('td[data-column^="benchmark:"]');
+          for (const [index, column] of browserColumns.entries()) {
+            const selected = column.scores.get(product);
+            const version = selected?.name.match(versionPattern)?.[0];
+            if (!version) continue;
+            const count = column.groups.get(product).length;
+            const caption = cells[index].querySelector(count > 1 ? '.config-choice' : '.measured-configuration');
+            assert.equal(caption?.textContent.match(versionPattern)?.[0], version, selected.name);
+          }
+        }
+      }
       if(trackId==='browser-use'){
         const populated=comparison.columns.filter(col=>col.snapshot);
-        const totalSeries=populated.reduce((sum,col)=>sum+col.benchmark.providers.length,0);
-        assert.equal(win.document.querySelectorAll('.overview-comparisons .quality-comparison').length,populated.length);
-        assert.equal(win.document.querySelectorAll('.overview-comparisons .quality-series').length,totalSeries,'all published values remain charted');
-        assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-shape').length,0,'sparse overview starts with per-benchmark comparisons');
+        assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-axis').length,populated.length);
+        const complete=comparison.rows.filter(row=>populated.every(col=>typeof row.results[col.info.id]?.provider.scores[col.metric.id]==='number'));
+        assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-shape').length,complete.length);
       }
       assert.ok(values.length);
     }finally{await win.happyDOM.close();}
@@ -1402,7 +1525,7 @@ test('comparable overview controls sort scores, filter measured coverage, inspec
       assert.equal(rows()[0].dataset.provider,'cook-browser-desktop');
       const sort=container.querySelector('.track-results .sort-button');
       await React.act(async()=>sort.click());
-      assert.equal(rows()[0].dataset.provider,'browser-use-oss-claude-fable-5');
+      assert.equal(rows()[0].dataset.provider,'browser-use');
       assert.equal(rows().at(-1).querySelector('td.numeric').textContent,'—','missing scores stay last in either direction');
       await React.act(async()=>sort.click());
       assert.equal(rows()[0].dataset.provider,'cook-browser-desktop');
@@ -1411,31 +1534,39 @@ test('comparable overview controls sort scores, filter measured coverage, inspec
       assert.deepEqual(rows().map(row=>row.dataset.provider),['lexmount-browser-agent']);
       assert.equal(container.querySelectorAll('.track-results .best-value').length,0,'one displayed value cannot establish a column winner');
       assert.ok(rows()[0].querySelector('.method-coverage').textContent.includes('4/4'));
-      await React.act(async()=>filter.querySelector('button').click());assert.equal(rows().length,16);
-      await React.act(async()=>container.querySelector('.overview-chart-controls button:nth-child(2)').click());
+      await React.act(async()=>filter.querySelector('button').click());assert.equal(rows().length,15);
+      await React.act(async()=>container.querySelector('.chart-switch button:first-of-type').click());
       assert.equal(container.querySelectorAll('.radar-series').length,1,'only complete profiles enter the radar');
       assert.equal(container.querySelectorAll('.radar-shape').length,1);
-      await React.act(async()=>container.querySelector('.overview-chart-controls button').click());
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       const search=container.querySelector('input[type="search"]');
       await React.act(async()=>{const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;setter.call(search,'Ouroboros');search.dispatchEvent(new win.Event('input',{bubbles:true}));});
-      assert.equal(container.querySelectorAll('.method-selector .radar-legend label').length,2);
+      assert.equal(container.querySelectorAll('.method-selector .radar-legend label').length,1);
+      await React.act(async()=>{
+        const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;
+        setter.call(search,'');
+        search.dispatchEvent(new win.Event('input',{bubbles:true}));
+      });
       const clear=[...container.querySelectorAll('.method-selection-actions button')].find(button=>button.textContent===t('Clear'));
       await React.act(async()=>clear.click());assert.equal(container.querySelectorAll('.quality-series').length,0);
-      assert.ok(container.querySelector('.benchmark-comparisons').textContent.includes(t('Select a method to show its results.')));
-      await React.act(async()=>container.querySelector('.overview-chart-controls button:nth-child(2)').click());
+      assert.ok(container.querySelector('.radar-figure').textContent.includes(t('Select a product to show its results.')));
+      await React.act(async()=>container.querySelector('.chart-switch button:first-of-type').click());
       assert.equal(container.querySelectorAll('.radar-series').length,0,'chart selection survives a view change');
-      await React.act(async()=>container.querySelector('.overview-chart-controls button').click());
-      await React.act(async()=>container.querySelector('.method-selection-actions button').click());assert.equal(container.querySelectorAll('.quality-series').length,20);
-      await React.act(async()=>container.querySelector('tr[data-provider="aside-gpt-5-5-high"] .method-open').click());
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
+      await React.act(async()=>container.querySelector('.method-selection-actions button').click());assert.equal(container.querySelectorAll('.quality-series').length,19);
+      await React.act(async()=>container.querySelector('tr[data-provider="aside"] .method-open').click());
       assert.ok(container.querySelector('.method-dialog').open);
-      assert.ok(container.querySelector('.method-identity').textContent.includes('aside-gpt-5-5-high'));
+      assert.ok(container.querySelector('.method-dialog').textContent.includes('aside-gpt-5-5-high'));
       assert.equal(container.querySelectorAll('.method-history > ul > li').length,2);
-      assert.ok([...container.querySelectorAll('.method-history > ul > li > a:first-child')].every(a=>a.href.includes('version=v1.0.0')));
+      const editionLinks=[...container.querySelectorAll('.method-history legend a')].map(a=>new URL(a.href).searchParams);
+      assert.deepEqual(editionLinks.map(params=>[params.get('benchmark'),params.get('version')]),[
+        ['bu-bench-v1','v1.0.0'],['online-mind2web','v1.0.0'],
+      ]);
     }finally{await React.act(async()=>root.unmount());await win.happyDOM.close();}
   }}finally{[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
 });
 
-test('overview includes an empty constituent and never fills missing results or merges model variants',async()=>{
+test('overview includes an empty constituent and preserves missing results and separate configurations',async()=>{
   const {trackComparison,coverage}=require('../web/lib/track-comparison.ts');
   const {prepareData}=await import('../scripts/prepare-data.mjs');await prepareData();
   const reports=JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url))).map(record=>record.report);
@@ -1447,13 +1578,15 @@ test('overview includes an empty constituent and never fills missing results or 
   assert.equal(oswCol.snapshot,null);
   assert.ok(comparison.rows.every(row=>coverage(row,comparison.columns)<6));
   assert.ok(comparison.profile.providers.every(p=>p.scores['osworld:scoreRate']===null));
-  assert.ok(comparison.rows.some(row=>row.id==='browser-use-cloud'));
-  assert.ok(comparison.rows.some(row=>row.id==='browser-use-oss-claude-fable-5'));
+  for(const id of ['browser-use','browser-use-cloud','browser-use-cloud-native']){
+    const row=comparison.rows.find(row=>row.id===id);
+    assert.equal(coverage(row,comparison.columns),1,'independent agents do not share coverage');
+  }
   const empty=trackComparison(catalog,[],'browser-use');
   assert.equal(empty.columns.length,6);assert.equal(empty.rows.length,0);
-  const ambiguous=structuredClone(reports);
-  const bench=ambiguous.find(snapshot=>snapshot.benchmarks[0].id==='lexbench-webfetch'&&snapshot.version==='v2.1.0').benchmarks[0];
-  bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id==='moli-1-1-17')),id:'moli-content-fixed'});
+  const ambiguous=[load('lexbench-webfetch','v5.0.0').snapshot];
+  const bench=ambiguous[0].benchmarks[0];
+  bench.providers.push({...structuredClone(bench.providers.find(provider=>provider.id==='moli')),id:'moli-content-fixed'});
   assert.throws(()=>trackComparison(catalog,ambiguous,'webfetch'),/Ambiguous overview method/);
 });
 
@@ -1472,19 +1605,20 @@ test('method search matches displayed Chinese names and bulk actions preserve ot
     await React.act(async()=>{const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;setter.call(search,'开源');search.dispatchEvent(new win.Event('input',{bubbles:true}));});
     assert.equal(container.querySelectorAll('.radar-legend label').length,1);
     assert.ok(container.querySelector('.radar-legend label').textContent.includes('Stagehand'));
-    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear').click());
-    assert.deepEqual([...hidden].sort(),['cloud','outside','stagehand']);
+    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear matches').click());
+    assert.deepEqual([...hidden].sort(),['outside','stagehand']);
     await React.act(async()=>root.render(React.createElement(MethodSelector,{providers:[providers[0]],hidden,onChange:change,t})));
-    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear').click());
-    assert.deepEqual([...hidden].sort(),['cloud','outside','stagehand'],'clearing a subset cannot restore hidden methods outside it');
-    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Select all').click());
-    assert.deepEqual([...hidden].sort(),['cloud','outside'],'selecting a subset changes only its methods');
+    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Clear matches').click());
+    assert.deepEqual([...hidden].sort(),['outside','stagehand'],'clearing a subset cannot restore hidden methods outside it');
+    await React.act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Select matches').click());
+    assert.deepEqual([...hidden].sort(),['outside'],'selecting a subset changes only its methods');
   }finally{await React.act(async()=>root.unmount());await win.happyDOM.close();[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
 });
 
 
 test('every overview column keeps its sort and winner styles through reversal and coverage filtering', async () => {
   const {prepareData}=await import('../scripts/prepare-data.mjs'); await prepareData();
+  const catalog=JSON.parse(readFileSync(new URL("../web/public/benchmarks/catalog.json",import.meta.url)));
   const snapshots=JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url))).map(record=>record.report);
   const {trackComparison}=require('../web/lib/track-comparison.ts');
   const TrackResults=require('../web/components/track-results.tsx').default;
@@ -1500,12 +1634,16 @@ test('every overview column keeps its sort and winner styles through reversal an
     try {
       await React.act(async()=>root.render(React.createElement(TrackResults,{catalog,snapshots,trackId,layer,onLayer:()=>{},t,language})));
       for(const completeOnly of [false,true]) {
-        if(completeOnly) await React.act(async()=>container.querySelectorAll('.table-toolbar button')[1].click());
         const candidates=comparison.rows.filter(row=>!completeOnly||comparison.columns.every(col=>typeof row.results[col.info.id]?.provider.scores[col.metric.id]==='number'));
+        if(completeOnly){
+          const filters=container.querySelectorAll('.table-toolbar .column-views button');
+          if(candidates.length===comparison.rows.length)assert.equal(filters.length,0);
+          else await React.act(async()=>filters[1].click());
+        }
         for(const [index,col] of comparison.columns.entries()) {
-          const button=container.querySelectorAll('.track-results .sort-button')[index];
+          const button=container.querySelectorAll('.track-results th[data-column^="benchmark:"] .sort-button')[index];
           // Switch away first so each column starts with its declared best-first direction.
-          if(index===0 && comparison.columns.length>1) await React.act(async()=>container.querySelectorAll('.track-results .sort-button')[1].click());
+          if(index===0 && comparison.columns.length>1) await React.act(async()=>container.querySelectorAll('.track-results th[data-column^="benchmark:"] .sort-button')[1].click());
           const priorSort=button.closest('th').getAttribute('aria-sort');
           let firstDirection=col.metric.direction;
           if(priorSort==='ascending') firstDirection='desc';
@@ -1514,7 +1652,7 @@ test('every overview column keeps its sort and winner styles through reversal an
           for(let reverse=0;reverse<2;reverse++) {
             const table=container.querySelector('.track-results');
             checkTableStyles(win,table,`${trackId}/${layer}/${language}`);
-            const header=table.querySelectorAll('thead th[data-column]')[index];
+            const header=table.querySelectorAll('thead th[data-column^="benchmark:"]')[index];
             const direction=header.getAttribute('aria-sort')==='ascending'?'asc':'desc';
             let expectedDirection=firstDirection;
             if(reverse>0 && firstDirection==='asc') expectedDirection='desc';
@@ -1534,7 +1672,7 @@ test('every overview column keeps its sort and winner styles through reversal an
               const best=column.metric.direction==='asc'?Math.min(...values):Math.max(...values);
               rows.forEach(row=>{
                 const value=candidates.find(item=>item.id===row.dataset.provider).results[column.info.id]?.provider.scores[column.metric.id];
-                assert.equal(row.querySelectorAll('td.numeric')[ci].classList.contains('best-value'),eligible&&value===best);
+                assert.equal(row.querySelectorAll('td[data-column^="benchmark:"]')[ci].classList.contains('best-value'),eligible&&value===best);
               });
             }
             await React.act(async()=>button.click());
@@ -1548,7 +1686,12 @@ test('every overview column keeps its sort and winner styles through reversal an
 
 test('switching overview columns starts lower-is-better metrics ascending', async () => {
   const {prepareData}=await import('../scripts/prepare-data.mjs');await prepareData();
+  const catalog=JSON.parse(readFileSync(new URL("../web/public/benchmarks/catalog.json",import.meta.url)));
   const snapshots=JSON.parse(readFileSync(new URL('../web/public/results/reports.json',import.meta.url))).map(record=>record.report);
+  // Give a product a score on SWDE only, so the ascending sort must place its gap last.
+  for(const report of snapshots)for(const benchmark of report.benchmarks)if(benchmark.id==='lexbench-zyte-product-extraction'){
+    benchmark.providers=benchmark.providers.filter(p=>p.id!=='cloudflare-json');
+  }
   const lowerIsBetter=structuredClone(catalog);
   const info=lowerIsBetter.benchmarks.find(bench=>bench.id==='lexbench-zyte-product-extraction');
   for(const definition of info.definitions) definition.metrics.find(metric=>metric.id===definition.primaryMetric).direction='asc';
@@ -1559,14 +1702,15 @@ test('switching overview columns starts lower-is-better metrics ascending', asyn
   const root=require('react-dom/client').createRoot(win.document.body);
   try {
     await React.act(async()=>root.render(React.createElement(TrackResults,{catalog:lowerIsBetter,snapshots,trackId:'webextract',layer:'L1',onLayer:()=>{},t:x=>x,language:'en'})));
-    const button=win.document.querySelectorAll('.track-results .sort-button')[1];
+    const index=lowerIsBetter.benchmarks.filter(bench=>bench.trackId==='webextract').indexOf(info);
+    const button=win.document.querySelectorAll('.track-results th[data-column^="benchmark:"] .sort-button')[index];
     await React.act(async()=>button.click());
     assert.equal(button.closest('th').getAttribute('aria-sort'),'ascending');
-    const winners=()=>[...win.document.querySelectorAll('.track-results tbody tr')].map(row=>row.querySelectorAll('td.numeric')[1]).filter(cell=>cell.classList.contains('best-value')).map(cell=>cell.querySelector('a').textContent);
+    const winners=()=>[...win.document.querySelectorAll('.track-results tbody tr')].map(row=>row.querySelectorAll('td[data-column^="benchmark:"]')[index]).filter(cell=>cell.classList.contains('best-value')).map(cell=>cell.querySelector('a').textContent);
     assert.deepEqual(winners(),['45.71%']);
     const rows=[...win.document.querySelectorAll('.track-results tbody tr')];
-    assert.equal(rows[0].querySelectorAll('td.numeric')[1].querySelector('a').textContent,'45.71%');
-    assert.equal(rows.at(-1).querySelectorAll('td.numeric')[1].textContent,'—');
+    assert.equal(rows[0].querySelectorAll('td[data-column^="benchmark:"]')[index].querySelector('a').textContent,'45.71%');
+    assert.equal(rows.at(-1).querySelectorAll('td[data-column^="benchmark:"]')[index].textContent,'—');
     await React.act(async()=>button.click());
     assert.equal(button.closest('th').getAttribute('aria-sort'),'descending');
     assert.deepEqual(winners(),['45.71%'],'lower-is-better winner remains highlighted when order reverses');
@@ -1595,11 +1739,12 @@ test('mixed overview radar uses only comparable axes and their coverage',async()
     const container=win.document.createElement('div');win.document.body.append(container);const root=require('react-dom/client').createRoot(container);
     try{
       await React.act(async()=>root.render(React.createElement(TrackResults,{catalog:fixture,snapshots,trackId:'browser-use',layer:'L1',onLayer:()=>{},t:x=>x,language:'en'})));
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       const selector=container.querySelector('.method-selector .radar-legend');
       assert.equal(selector.textContent.includes('Ouroboros'),excluded==='reported','source provenance does not hide a measured method');
       assert.ok([...selector.querySelectorAll('label')].find(label=>label.textContent.includes('Lexmount Browser Agent')).textContent.includes(`3/${axes}`),'selector coverage counts only chart axes');
-      const radar=container.querySelector('.overview-chart-controls button:nth-child(2)');
-      assert.equal(radar.textContent,`Radar · ${excluded==='reported'?0:1} methods`,`${excluded}: missing scores remain missing`);
+      const radar=container.querySelector('.chart-switch button:first-of-type');
+      assert.equal(radar.textContent,'Radar');
       await React.act(async()=>radar.click());
       assert.equal(container.querySelectorAll('.radar-shape').length,excluded==='reported'?0:1);
       if(excluded==='diagnostic') {
@@ -1610,4 +1755,111 @@ test('mixed overview radar uses only comparable axes and their coverage',async()
       assert.equal(container.querySelectorAll('.track-results tbody tr').length,0,'table complete-coverage filter still requires all four benchmarks');
     }finally{await React.act(async()=>root.unmount());await win.happyDOM.close();}
   }}finally{[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
+});
+
+test('headless functional results distinguish the original resource sample from the new browser cohort',()=>{
+  const id='lexbench-headless-372';
+  const info=catalog.benchmarks.find(item=>item.id===id);
+  const functional=info.definitions.find(item=>item.id==='functional');
+  const provider={id:'moli',passed:1,scores:{successRate:25,passedSome:2,passedNone:1}};
+  const result={id,definitionId:functional.id,taskCount:4,providers:[provider]};
+  const columns=resolveBenchmark(catalog,result);
+  assert.deepEqual(columns.metrics.map(m=>m.id),['successRate','passedSome','passedNone']);
+  assert.equal(columns.providers[0].passed,1);
+  const next={id:id+'-v3.0.0',benchmarks:[{id}],release:{kind:'protocol',previous:'v2.0.0'}};
+  for (const language of ['en','zh']) {
+    assert.match(evaluationScopeCopy(id+'-v2.0.0',language),/1,045/);
+    const scope=evaluationScopeCopy(next,language);
+    assert.match(scope,/372/);
+    assert.doesNotMatch(scope,/209|1,045|Moli/);
+    assert.match(scope,/4 GiB/);
+  }
+});
+
+test('a product keeps all measured configurations and one selected score per benchmark, independent of publication order',async()=>{
+  const {trackComparison}=require('../web/lib/track-comparison.ts');
+  const {discoverResults}=await import('../scripts/prepare-data.mjs');
+  const files=await discoverResults(new URL('../results/',import.meta.url).pathname,catalog);
+  const reports=files.map(({file})=>JSON.parse(readFileSync(new URL('../results/'+file,import.meta.url))));
+  const id='lexbench-headless-372';
+  // The seven layout and build variants belong to this historical edition.
+  const historical=reports.filter(report=>report.benchmarks[0].id!==id || report.id===id+'-v2.0.0');
+  const current=trackComparison(catalog,historical,'trajectory-replay');
+  assert.equal(current.rows.filter(row=>row.results[id]).length,1);
+  const renamed={...catalog,productNames:{...catalog.productNames,moli:'Renamed browser'}};
+  const updated=trackComparison(renamed,historical,'trajectory-replay');
+  assert.equal(updated.rows.find(row=>row.id==='moli').name,'Renamed browser');
+  assert.equal(updated.profile.providers.find(row=>row.id==='moli').name,'Renamed browser');
+  const cell=current.rows.find(row=>row.id==='moli').results[id];
+  assert.equal(cell.variants.length,7);
+  for(const report of historical) for(const benchmark of report.benchmarks) benchmark.providers.reverse();
+  const compare=choices=>trackComparison(catalog,historical,'trajectory-replay','L1',choices);
+  assert.equal(compare().rows.find(row=>row.id==='moli').results[id].provider.id,cell.provider.id);
+  for(const variant of cell.variants){
+    const changed=compare({[id]:{moli:variant.id}});
+    const row=changed.rows.find(row=>row.id==='moli');
+    assert.equal(row.results[id].provider.id,variant.id);
+    assert.equal(changed.profile.providers.find(p=>p.id==='moli').scores[id+':successRate'],variant.scores.successRate);
+    assert.equal(row.results['webarena-verified'].provider.id,current.rows.find(r=>r.id==='moli').results['webarena-verified'].provider.id);
+  }
+});
+
+test("the standalone catalog, track bundles and individual downloads use the same public identities", async () => {
+  const { prepareData } = await import("../scripts/prepare-data.mjs");
+  await prepareData();
+  const read = path => JSON.parse(readFileSync(new URL("../web/public/" + path, import.meta.url)));
+  const registry = read("benchmarks/catalog.json");
+  assert.equal(registry.productNames["lexmount-extract"], "Lexmount Web Extract");
+  const entries = read("results/reports.json");
+  for (const {file, report} of entries) assert.deepEqual(read("results/" + file), report);
+  for (const track of registry.tracks.filter(t => !t.url)) {
+    const bundle = read("results/tracks/" + track.id + ".json");
+    for (const key of ["providerUrls", "methods", "productNames"]) {
+      assert.deepEqual(bundle[key], registry[key]);
+    }
+    assert.deepEqual(bundle.reports, entries.filter(({report}) =>
+      Object.hasOwn(bundle.definitions, report.benchmarks[0].id)));
+  }
+});
+
+test("incomplete products ahead of the radar selection do not consume contrasting colors", () => {
+  const { benchmark } = load("lexbench-webfetch");
+  const providers = Array.from({length: 8}, (_, i) => ({...benchmark.providers[0], id: 'p'+i, name: 'Product '+i}));
+  const chartAxes = benchmark.metrics.slice(0,3).map(({id},i)=>({
+    id, label:id, defaultSelected:true, display:()=> '50%',
+    value:provider=>i===2 && !provider.complete ? null : [.5,.5],
+  }));
+  const complete = providers.slice(5).map(p=>({...p,complete:true}));
+  const win = new Window();
+  try {
+    function renderOverview(rows) {
+      win.document.body.innerHTML = renderToStaticMarkup(React.createElement(Insights,
+        {benchmark: {...benchmark, providers:rows}, overview:true, chartAxes, t:s=>s}));
+      return [...win.document.querySelectorAll('.radar-series')].map(line=>line.style.color);
+    }
+    const expected = renderOverview(complete);
+    assert.deepEqual(renderOverview([...providers.slice(0,5),...complete]), expected);
+    const series = [...win.document.querySelectorAll('.radar-series')];
+    assert.equal(series.length, 3);
+    const labels = [...win.document.querySelectorAll('.radar-legend label')];
+    const hues = series.map((line,i) => {
+      assert.equal(line.style.color, labels[i].style.color);
+      const [r,g,b] = line.style.color.match(/^[#]/) ? line.style.color.slice(1).match(/../g).map(x=>parseInt(x,16)) : line.style.color.match(/\d+/g).map(Number);
+      return Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b)*180/Math.PI;
+    });
+    for (const [i,h] of hues.entries()) for (const other of hues.slice(i+1)) {
+      const delta = Math.abs(h-other);
+      assert.ok(Math.min(delta,360-delta) >= 70, 'separate hues for the default three series');
+    }
+    assert.equal(new Set(series.map(s=>s.querySelector('.radar-dot').tagName)).size,3);
+  } finally { win.close(); }
+});
+
+test('attempt counts remain available without crowding out the Headless Browser breakdown',()=>{
+  const {benchmark}=load('lexbench-headless-372','v4.0.0');
+  const {decisionMetrics}=require('../web/lib/comparisons.ts');
+  for(const id of ['passedSome','passedNone']){
+    assert.ok(!decisionMetrics(benchmark,false,benchmark.primaryMetric).some(m=>m.id===id));
+    assert.ok(decisionMetrics(benchmark,true,benchmark.primaryMetric).some(m=>m.id===id));
+  }
 });

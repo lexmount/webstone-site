@@ -1,0 +1,14 @@
+{
+  "include": [
+    "**/*.test.{js,jsx,ts,tsx,mts,cts}",
+    "**/*.spec.{js,jsx,ts,tsx,mts,cts}",
+    "**/__tests__/**/*.{js,jsx,ts,tsx,mts,cts,mjs,cjs}"
+  ],
+  "rules": [
+    {
+      "path": "**",
+      "rule": "docs/references/review-guidelines.md",
+      "merge_system_rule": true
+    }
+  ]
+}

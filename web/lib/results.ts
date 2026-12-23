@@ -1,10 +1,13 @@
+import { methodTags, tagsForMethod } from "./method-tags.mjs";
 import { canonicalVersion, compareVersions, releaseDate } from "./result-version.mjs";
 export { canonicalVersion, compareVersions } from "./result-version.mjs";
 
-export type Metric = { id: string; label: string; unit: string; direction: "asc" | "desc"; decimals?: number; description?: string; signed?: boolean; highlightBest?: boolean; comparisonMode?: "reported"; chartRange?: [number, number] };
+export type Metric = { reportedTimeNote?: string; measuredCost?: boolean; id: string; label: string; unit: string; direction: "asc" | "desc"; decimals?: number; description?: string; signed?: boolean; highlightBest?: boolean; comparisonMode?: "reported"; chartRange?: [number, number] };
 export type CategoryDefinition = { id: string; name: string; criterion: string };
 export type Category = CategoryDefinition & { total: number };
+export type MethodTag = keyof typeof methodTags;
 export type Provider = {
+  tags?: MethodTag[];
   id: string; name: string; description: string; mode: string;
   scores: Record<string, number | null>; passed: number | null;
   passedDerivation?: string | null; categoryPassed?: Record<string, number>;
@@ -23,12 +26,13 @@ export type BenchmarkExample = { recording?: { provider: string; reportUrl: stri
 export type BenchmarkInfo = {
   example?: BenchmarkExample;
   id: string; trackId: string; name: string; datasetName: string; description: string;
-  datasetUrl: string; reportUrl: string; providerLabel: string;
+  datasetUrl: string; paperUrl?: string; reportUrl: string; providerLabel: string;
   searchGroup?: "scenarios" | "facts"; outputLayer?: "L1" | "L2" | "L3";
   definitions: Definition[];
 };
-export type MethodIdentity = { id: string; productId: string; name: string; providerIds: string[] };
+export type MethodIdentity = { tags?: MethodTag[]; variantOf?: string; id: string; productId: string; name: string; providerIds: string[] };
 export type Catalog = {
+  productNames: Record<string,string>;
   methods: MethodIdentity[];
   schemaVersion: number;
   translations?: { zh: Record<string, string>; en?: Record<string, string> };
@@ -58,7 +62,7 @@ export type Snapshot = {
   id: string; version: string; datasetDifference: string;
   release?: { date: string; kind: "protocol" | "results" | "metadata"; previous: string | null; summary: string };
   translations?: { zh: Record<string, string>; en?: Record<string, string> };
-  source: { url: string; title: string; kind?: string; sha256?: string; linkLabel?: string; importedAt: string; method: string; scope: string; dateNote: string };
+  source: { revision?: string; url: string; title: string; kind?: string; sha256?: string; linkLabel?: string; importedAt: string; method: string; scope: string; dateNote: string };
   benchmarks: BenchmarkResult[];
   evidence: { id: string; section: string; text: string }[];
 };
@@ -86,6 +90,10 @@ export function resolveBenchmark(catalog: Catalog, result: BenchmarkResult): Ben
       return context ? { ...metric, description: `${metric.description ?? ""} ${context}`.trim() } : metric;
     }),
     categories: (definition.categories ?? []).map(category => ({ ...category, total: result.categoryTotals![category.id] })),
+    providers: result.providers.map(provider => {
+      const method = catalog.methods.find(item => item.providerIds.includes(provider.id));
+      return {...provider, tags: tagsForMethod(provider.mode, method?.tags)};
+    }),
     providerCount: result.providers.length,
   };
 }

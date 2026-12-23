@@ -16,7 +16,7 @@ link to it from other guides instead of maintaining several versions.
 | [Webstone](https://github.com/lexmount/webstone) | Execute tasks, score evidence and produce evaluation reports. Its own spec governs its pipelines. |
 | Hugging Face datasets | Published task inputs, references and benchmark definitions at their declared revisions. |
 | `benchmarks/catalog.json` | Reusable names, introductions, definitions, metric presentation, example tasks, resource links and translations. |
-| `results/` | Immutable published measurements, actual populations, method configurations and provenance. [Result versioning](result-versioning.md) owns edition changes. |
+| `results/` | Published measurements with reviewed corrections, actual populations, method configurations and provenance. [Result versioning](result-versioning.md) owns edition changes. |
 | Website code | Validate and render results, select versions, sort, format and navigate. It does not rerun tasks or rescore evidence. |
 | Linked report host | Serve the finished report at its public share link. Report access and report correctness are separate checks. |
 
@@ -69,10 +69,24 @@ they do not copy table markup or ranking logic. Ranks use the declared direction
 Source-reported metrics retain the rank column.
 
 Each benchmark has one shared table. Its definition declares Key metrics in order:
-primary quality first, other essential quality measures, useful reported resources or
-cost, and at most one representative timing. More metrics adds supplemental
+primary quality first, other essential quality measures, a representative mean
+time and cost when reported. Include every default chart measurement in the
+initial table, including separate task and action times or a plotted percentile. Keep quoted ranges separate from measured costs.
+Show missing time or cost in the summary and omit empty columns. More metrics adds supplemental
 measurements; it must not hide the benchmark's essential quality dimensions.
+Dataset statistics follow the selected result version. Show the population behind
+each distribution, distinguish overlapping groups and identify method-specific
+subsets. Keep reference dataset counts separate from reported task counts.
+
 Categories start expanded. Both views use the same formatting and winner rules.
+
+Method tags appear beside names in tables, configuration lists, result history
+and charts. API identifies a hosted service. Local includes self-hosted software,
+even when it calls a remote model. Agent identifies an agent and makes no claim
+about where it ran. Each tag belongs to a group in `web/lib/method-tags.mjs`.
+A method's optional `tags` in the catalog apply to all its aliases. They must
+agree with recorded execution modes. Overview rows combine the distinct tags
+of the configurations currently displayed.
 
 Table width follows its content within the available space. Numeric columns stay
 equal and capped; extra viewport width must not stretch a score column across the
@@ -87,15 +101,32 @@ Use a horizontal comparison when only one or two dimensions are available.
 All local Tracks offer a Track Overview before their
 benchmark tabs. It compares current published results across the constituent
 benchmarks without becoming a new benchmark or inventing an overall score.
-Retain all methods and missing cells. The global method registry aligns browser
-releases while showing the tested configuration beside each result;
-service and model variants remain distinct. Table cells link to their exact
-benchmark editions. Every constituent benchmark stays visible, including an empty
-one. Show method coverage and offer a complete-coverage filter. Sort by the first
-primary score with missing values last. Rank the selected benchmark column without a combined rank. Default charts retain every published primary metric separately by benchmark; the optional multi-benchmark
-radar admits only complete profiles. Search overviews retain the L1/L2/L3 distinction.
-Method details show the method ID, product ID, tested configurations and current
-published results. A shared URL never establishes method equivalence.
+Group rows by the catalog product ID. Keep separate services, local builds of
+hosted tools and independent APIs from one vendor in separate rows. Versions
+and model settings of the same product share a row. Each cell starts with the first method
+in catalog order that has a primary score. Readers can switch configurations
+independently for each benchmark. Show the tested configuration and link the
+score to its exact edition. Keep missing cells empty and show product coverage
+across all constituent benchmarks. Rank by the first benchmark’s primary score by default, with missing values last.
+Group selected chart measurements under their benchmark. Each has its own
+sortable column. Hiding the active column restores the default sort. Bar charts follow the
+same selections. Radar comes first when three or more metrics are selected.
+Start with the first three eligible entries in ranking order, or all if fewer qualify.
+Keep manual selections when switching charts.
+Each spoke measures a metric. Each line represents a product on the overview
+or a method on a benchmark page. With three or more primary scores, the
+overview compares products with complete coverage of the selected benchmarks.
+Otherwise, include comparable quality, category and resource measurements
+from the selected configurations. Keep the benchmark and unit for each
+measurement. Missing values leave gaps. Use bars for one or two metrics.
+Normalize positive resource use as the lowest value divided by the observed
+value. If the minimum is zero, use one minus the fraction of the maximum.
+All zeros tie at 100%. Only mark a charge as `measuredCost` when it covers the
+full measured workload on the same billing basis for all participants.
+Catalog order puts original benchmarks ahead of adaptations within each track.
+Search overviews retain the L1/L2/L3 distinction.
+Product details list method IDs, configurations, scores and sources.
+A shared URL never establishes method equivalence.
 
 Keep auxiliary sidebar resources behind a compact footer menu beside the language
 switch, opening above it. The footer has no separate GitHub Star link; evaluation

@@ -5,13 +5,14 @@ import { ArrowRight, ArrowUpRight, BookOpenText, Bot, CircleDashed, Clipboard, F
 import { trackHref, benchmarkHref, evaluationReports, DATASETS_URL, EVALUATION_URL, EVALUATION_SKILL, SUBMISSION_SKILL, SUBMISSION_URL, FEEDBACK_URL, WEBSTONE_REPOSITORY_URL, navigationGroups, trackOverview } from "../lib/overview";
 import ExampleDialog from "./example-dialog";
 import type { Language } from "../lib/i18n";
-import type { BenchmarkInfo, Catalog, Snapshot } from "../lib/results";
+import type { ReportReference } from "../lib/overview";
+import type { BenchmarkInfo, Catalog } from "../lib/results";
 
-type Props = { catalog: Catalog; snapshots: Snapshot[]; language?: Language; t: (value: string) => string };
+type Props = { catalog: Catalog; snapshots: ReportReference[]; language?: Language; t: (value: string) => string };
 export const TRACK_ICONS: Record<string, typeof Globe2> = { webfetch: Globe2, websearch: Search, "trajectory-replay": Bot, webextract: FileJson2, "browser-use": MousePointerClick };
 
-export function EvaluationReports({ catalog, snapshots, t, current, language = "en" }: Props & { current?: BenchmarkInfo }) {
-  const reports = evaluationReports(catalog, snapshots, current, language);
+export function EvaluationReports({ catalog, snapshots, t, current, language = "en", articles }: Props & { current?: BenchmarkInfo; articles?: ReturnType<typeof evaluationReports> }) {
+  const reports = articles ?? evaluationReports(catalog, snapshots, current, language);
   const [page, setPage] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
   const [pageSize, setPageSize] = useState(6);
@@ -31,13 +32,17 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
   }, [reports.length]);
   const pageCount = Math.ceil(reports.length / pageSize);
   const selectedPage = Math.min(page, Math.max(0, pageCount - 1));
+  const visible = reports.slice(selectedPage * pageSize, (selectedPage + 1) * pageSize);
+  const columns = pageSize / 2;
+  const rows = [visible.slice(0,columns),visible.slice(columns)].filter(row=>row.length);
   if (reports.length === 0) return null;
   return <section className="evaluation-articles" id="reports" aria-labelledby="reports-heading">
     <h2 id="reports-heading">{t("Reports")}</h2>
-    <div className="article-grid" ref={grid} data-page-size={pageSize}>{reports.slice(selectedPage * pageSize, (selectedPage + 1) * pageSize).map(article => {
+    <div className="article-grid" ref={grid} data-page-size={pageSize}>
+      {rows.map(row=><div key={row[0].source} className="article-row">{row.map(article => {
       const Icon = TRACK_ICONS[article.track.id] ?? BookOpenText;
       return <article key={article.source} className="article-card" data-report={article.source} data-track={article.track.id}>
-        <div className="article-topic"><Icon size={18} aria-hidden="true" /><span>{t(article.track.name)}</span></div>
+        <div className="article-topic"><Icon size={18} aria-hidden="true" /><span>{t(article.track.name)}{article.groupLabel && " · "+t(article.groupLabel)}</span></div>
         <h3><a href={article.href} hrefLang={article.language} target="_blank" rel="noreferrer">{t(article.title)}{"\u00a0"}<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> ({t("opens in a new tab")})</span></a></h3>
         <p>{t(article.summary)}</p>
         <div className="article-date">{t("Published")} <time dateTime={article.publishedAt}>{article.date}</time></div>
@@ -47,7 +52,8 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
           {article.benchmarks.map(benchmark => <a key={benchmark.id} href={benchmarkHref(benchmark.id)}>{t(benchmark.name)} <ArrowRight size={12} aria-hidden="true" /></a>)}
         </div>
       </article>;
-    })}</div>
+    })}</div>)}
+    </div>
     {pageCount > 1 && <nav className="report-pagination" aria-label={t("Report pages")}>
       <button disabled={selectedPage === 0} onClick={() => setPage(selectedPage - 1)}>{t("Previous")}</button>
       <span role="status">{selectedPage + 1} / {pageCount}</span>
