@@ -3628,6 +3628,15 @@
       ]
     },
     {
+      "id": "diting",
+      "tags": ["local"],
+      "productId": "diting",
+      "name": "Diting",
+      "providerIds": [
+        "diting"
+      ]
+    },
+    {
       "id": "kitesurf",
       "tags": ["api"],
       "productId": "kitesurf",
@@ -4336,15 +4345,6 @@
       "name": "Lexmount Fetch (domstable)",
       "providerIds": [
         "lexmount-fetch-dom-stable"
-      ]
-    },
-    {
-      "id": "diting",
-      "tags": ["local"],
-      "productId": "diting",
-      "name": "Diting",
-      "providerIds": [
-        "diting"
       ]
     }
   ]
