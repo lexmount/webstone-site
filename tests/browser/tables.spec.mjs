@@ -876,7 +876,7 @@ test('a transient connection reset recovers on the selected results page',async(
     ++attempts===1 ? route.abort('connectionreset') : route.continue());
   await page.goto('/?track=webfetch&scope=main');
   await expect(page.locator('.wide-table')).toBeVisible();
-  await expect(page.locator('.layer-control button').filter({hasText:'Main content'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.results-controls .layer-control button').filter({hasText:'Main content'})).toHaveAttribute('aria-pressed','true');
   expect(attempts).toBe(2);
 });
 
