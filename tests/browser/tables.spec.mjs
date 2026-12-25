@@ -758,13 +758,13 @@ test('Every local overview compares the same product and benchmark matrix in bot
     else expect(groups.filter((name,i)=>name!==groups[i-1])).toEqual(names);
     const primaryLabels=names.map(name=>labels.find(label=>label===name||label.startsWith(name+' · ')));
     if(track.id==='trajectory-replay'){
-      expect(labels).toContain('Headless Browser · '+(testInfo.project.metadata.language==='zh'?'平均耗时':'Mean time'));
+      expect(labels).toContain('LexBench Headless Browser · '+(testInfo.project.metadata.language==='zh'?'平均耗时':'Mean time'));
       await expect(charts.locator('figcaption')).toContainText('CPU');
       const zh=testInfo.project.metadata.language==='zh';
       const success=zh?'任务成功率':'Task success';
-      expect(labels).toEqual(['Headless Browser · '+success,'Headless Browser · '+(zh?'浏览器框架':'Frameworks'),
-        'Headless Browser · '+(zh?'平均耗时':'Mean time'),'WebArena Replay · '+success,
-        'WebArena Replay · '+(zh?'任务平均耗时':'Task mean'),'WebArena Replay · '+(zh?'单步平均耗时':'Action mean')]);
+      expect(labels).toEqual(['LexBench Headless Browser · '+success,'LexBench Headless Browser · '+(zh?'浏览器框架':'Frameworks'),
+        'LexBench Headless Browser · '+(zh?'平均耗时':'Mean time'),'LexBench WebArena Replay · '+success,
+        'LexBench WebArena Replay · '+(zh?'任务平均耗时':'Task mean'),'LexBench WebArena Replay · '+(zh?'单步平均耗时':'Action mean')]);
       const chromium=page.locator('tbody tr').filter({hasText:'Chromium'}).first();
       const [headless,replay]=scores.map(col=>col.result.providers.find(p=>p.id==='chromium'));
       const frameworks=headless.categoryPassed.frameworks/scores[0].result.categoryTotals.frameworks;
@@ -1151,7 +1151,7 @@ test('overview timings rank independently and removing the sorted axis restores 
   await open(page,'/?track=trajectory-replay',testInfo.project.metadata.language);
   const table=page.locator('.track-results');
   const group=table.locator('th[scope=colgroup] a');
-  await expect(group).toHaveText(['Headless Browser','WebArena Replay']);
+  await expect(group).toHaveText(['LexBench Headless Browser','LexBench WebArena Replay']);
   const scroll=page.locator('.table-scroll');
   for(const index of [0,1]){
     await scroll.evaluate((el,i)=>el.scrollLeft=i*el.scrollWidth,index);
