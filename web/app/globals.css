@@ -724,13 +724,13 @@ html:not([data-results]) [data-home-preview] > .loading-panel { display: none; }
 .track-results:has(.column-groups) thead tr { height: 28px; }
 .track-results:has(.column-groups) thead th { padding-block: 1px; }
 .track-results .column-groups th[scope=colgroup] { text-align: center; background: #f4f8f5; }
-.track-results .column-groups .overview-benchmark-link { line-height: 1.15; font-size: 12px; font-weight: 600; color: #25533d; }
+.track-results .column-groups .overview-benchmark-link { max-width: 100%; white-space: normal; line-height: 1.15; font-size: 12px; font-weight: 600; color: #25533d; }
 .track-results .column-groups th[scope=colgroup] + th,
 .track-results :is(th,td)[data-column^="measure:"] + [data-column^="benchmark:"] { border-left: 1px solid #dae6de; }
 .track-results .numeric { vertical-align: middle; }
 .track-results .sort-button { line-height: 1.15; }
 .track-results .metric-heading { margin-bottom: 2px; }
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .track-results thead th { padding-block: 2px; }
   .track-results .sort-button { font-size: 11px; }
 }
@@ -740,7 +740,7 @@ html:not([data-results]) [data-home-preview] > .loading-panel { display: none; }
   .track-results .column-groups th[scope=colgroup] { text-align: left; }
   .track-results .column-groups .overview-benchmark-link {
     position: sticky; left: calc(var(--rank-width) + var(--provider-width) + 6px);
-    max-width: var(--data-column-width); white-space: normal;
+    max-width: min(100%, calc(100vw - var(--provider-width) - var(--rank-width) - 48px));
   }
 }
 

@@ -586,6 +586,8 @@ test('all overviews retain every published chart and keep wide-screen selectors 
   await page.setViewportSize({width:3840,height:1500});
   for(const {track,layer} of overviewViews) {
     await open(page,`/?track=${track.id}&layer=${layer}`,testInfo.project.metadata.language);
+    const overflow=await page.locator('thead th').evaluateAll(cells=>cells.filter(cell=>cell.scrollWidth>cell.clientWidth+1).map(cell=>cell.innerText));
+    expect(overflow).toEqual([]);
     const expected=overview(track,layer);
     const chartColumns=expected.columns.filter(column=>column.rankable!==false&&column.result?.providers.some(row=>numeric(row.scores[column.metric.id])));
     await page.locator('.chart-switch button').last().click();
