@@ -295,8 +295,8 @@ for(const {track,layer} of overviewViews) {
     }
     expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     const tabs=await page.locator('.benchmark-navigation button').allTextContents();
-    const names=await page.locator('thead .column-groups a, thead th[data-column^="benchmark:"]:has(.overview-benchmark-link) .sort-button').allTextContents();
-    expect(names).toEqual(tabs.slice(1));
+    const headerNames=await page.locator('thead .column-groups a, thead th[data-column^="benchmark:"]:has(.overview-benchmark-link) .sort-button').allTextContents();
+    expect(headerNames).toEqual(tabs.slice(1));
     const toggle=page.locator('.table-summary button[aria-expanded]');
     if(await toggle.count()){
       if(columns.length===1){

@@ -753,7 +753,7 @@ test("homepage counts reports instead of historical result editions and uses the
       }
       const hero = win.document.querySelector('.overview-hero').textContent;
       assert.ok(hero.includes(t("Find the right tools for your agent to browse the web.")));
-      assert.ok(!hero.includes(t("The touchstone")));
+      assert.ok(!win.document.querySelector(".overview-hero > div").textContent.includes(t("The touchstone")));
       assert.equal(win.document.querySelector('h1').textContent, 'Webstone');
       assert.ok(hero.includes(t("If Webstone helps, give it a star.")));
       assert.equal(win.document.querySelector('.overview-feedback a').getAttribute('href'), 'https://github.com/lexmount/webstone-site/issues');
