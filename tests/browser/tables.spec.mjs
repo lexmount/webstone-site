@@ -1282,7 +1282,16 @@ test('homepage community examples link to the work in both languages', async ({p
   const comparison=examples.getByRole('heading',{name:language==='zh'?/对比浏览器兼容性/:/Compare browser compatibility/});
   await expect(comparison.locator('..').getByRole('link',{name:/Webfold/})).toBeVisible();
   await expect(examples).toContainText(language==='zh'?'默认读取整页':'full-page reading');
-  await expect(examples.getByRole('link',{name:/Lightpanda/})).toHaveAttribute('href','https://github.com/lightpanda-io/browser/pull/5364');
+  await expect(examples.getByRole('link',{name:/^Lightpanda (?!GitHub)/})).toHaveAttribute('href','https://github.com/lightpanda-io/browser/pull/5364');
+  const filter=examples.getByRole('combobox',{name:language==='zh'?'项目类型':'Project type'});
+  await filter.selectOption({label:language==='zh'?'浏览器引擎':'Browser engine'});
+  await expect(examples.getByRole('link',{name:/Lightpanda GitHub/})).toHaveAttribute('href','https://github.com/lightpanda-io/browser');
+  await expect(examples).toContainText('Diting');
+  await expect(examples).toContainText('Webfold');
+  await expect(examples).not.toContainText('TinyFish');
+  await filter.selectOption('');
+  await expect(examples).toContainText('TinyFish');
+  await expect(examples.getByRole('link',{name:/All-Crawl-System GitHub/})).toContainText(/★\s*[0-9]/);
   expect(await examples.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await open(page,'/?benchmark=lexbench-webfetch',language);
   await expect(examples).toHaveCount(0);
