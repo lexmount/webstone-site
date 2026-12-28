@@ -1272,3 +1272,16 @@ test('changing the result edition switches the linked factual question set',asyn
     await expect(link).toHaveAttribute('href','https://huggingface.co/datasets/Lexmount/LexBench-SimpleQA-Verified/tree/'+version);
   }
 });
+
+test('homepage community examples link to the work in both languages', async ({page}, info) => {
+  const language=info.project.metadata.language;
+  await page.addInitScript(language=>localStorage.setItem('webstone-language',language),language);
+  await page.goto('/');
+  const examples=page.getByRole('region',{name:language==='zh'?'社区实践':'Webstone in the community'});
+  await expect(examples).toBeVisible();
+  await expect(examples).toContainText(language==='zh'?'默认读取整页':'full-page reading');
+  await expect(examples.getByRole('link',{name:/Lightpanda/})).toHaveAttribute('href','https://github.com/lightpanda-io/browser/pull/5364');
+  expect(await examples.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await open(page,'/?benchmark=lexbench-webfetch',language);
+  await expect(examples).toHaveCount(0);
+});
