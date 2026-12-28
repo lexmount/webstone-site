@@ -197,6 +197,7 @@ const chinese: Record<string, string> = {
   "Scores saved pages against Webstone’s main content requirements.": "用 Webstone 评分器检查已保存的网页是否包含任务要求的正文。",
   "Made full-page reading the default after it preserved required content on 18 of 30 LexBench-Web-Fetch pages, up from 8.": "用 LexBench-Web-Fetch 测试 30 页，保留所需内容的页面从 8 页增至 18 页，因而改为默认读取整页。",
   "Fixed missing iframe content in Markdown and semantic trees after Webstone tasks failed.": "根据 Webstone 失败用例，修复 Markdown 和语义树漏掉 iframe 内容的问题。",
+  "Contributed eight task-specific Web Fetch profiles for Moli 1.1.31 on LexBench-Web-Fetch v5.": "针对 LexBench-Web-Fetch v5 的八类任务，分别为 Moli 1.1.31 配置抓取参数。",
   "Retested Webstone pages after fixing incomplete reads on scrollable pages.": "修复滚动页面内容不全的问题后，用 Webstone 的网页回测。",
   "Added its self-hosted search API to Web Search.": "将自托管搜索接口接入 Web Search。",
   "Integrated its search and page reader APIs with Web Search and Web Fetch.": "将搜索和网页读取接口分别接入 Web Search 和 Web Fetch。",
