@@ -1278,7 +1278,9 @@ test('homepage community examples link to the work in both languages', async ({p
   await page.addInitScript(language=>localStorage.setItem('webstone-language',language),language);
   await page.goto('/#community');
   const examples=page.getByRole('region',{name:language==='zh'?'社区实践':'Webstone in the community'});
-  await expect(examples.getByRole('heading')).toBeInViewport();
+  await expect(examples.getByRole('heading',{level:2})).toBeInViewport();
+  const comparison=examples.getByRole('heading',{name:language==='zh'?/对比浏览器兼容性/:/Compare browser compatibility/});
+  await expect(comparison.locator('..').getByRole('link',{name:/Webfold/})).toBeVisible();
   await expect(examples).toContainText(language==='zh'?'默认读取整页':'full-page reading');
   await expect(examples.getByRole('link',{name:/Lightpanda/})).toHaveAttribute('href','https://github.com/lightpanda-io/browser/pull/5364');
   expect(await examples.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);

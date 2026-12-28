@@ -12,17 +12,37 @@ type Props = { catalog: Catalog; snapshots: ReportReference[]; language?: Langua
 export const TRACK_ICONS: Record<string, typeof Globe2> = { webfetch: Globe2, websearch: Search, "trajectory-replay": Bot, webextract: FileJson2, "browser-use": MousePointerClick };
 
 const communityExamples = [
-  { name: "All-Crawl-System", href: "https://github.com/ratneshdagli/All-Crawl-System/blob/5e3313251a71cad242572a005dd98700f1156171/benchmarks/lexbench_score.py", use: "Scores saved pages against Webstone’s main content requirements." },
-  { name: "oh-my-pi", href: "https://github.com/can1357/oh-my-pi/commit/4ff706c0e8be1d9c7349fca9f66944db3f98910b", use: "Made full-page reading the default after comparing both modes on LexBench-Web-Fetch." },
-  { name: "Lightpanda", href: "https://github.com/lightpanda-io/browser/pull/5364", use: "Fixed missing iframe content in Markdown and semantic trees after Webstone tasks failed." },
-  { name: "pageon", href: "https://github.com/hupe1980/pageon/pull/21", use: "Retested Webstone pages after fixing incomplete reads on scrollable pages." },
-  { name: "Diting", href: "https://github.com/lexmount/webstone/pull/537", use: "Added its self-hosted search API to Web Search." },
-  { name: "EveryInfra", href: "https://github.com/lexmount/webstone/pull/527", use: "Integrated its search and page reader APIs with Web Search and Web Fetch." },
-  { name: "TinyFish", href: "https://github.com/lexmount/webstone/pull/504", use: "Connected TinySearch to the Web Search scorer to evaluate the first five results." },
-  { name: "MrScraper", href: "https://github.com/lexmount/webstone/pull/473", use: "Added its JSON API to Web Extract to check fields against a supplied schema." },
-  { name: "Webfold", href: "https://webfold.ai/benchmarks/browser-compatibility/", use: "Ran the upstream LexBench-Headless-Browser suite against Webfold and Chrome on the same host." },
-  { name: "Benchmark Almanac", href: "https://github.com/brianlzhou/benchmark-almanac/pull/1005", use: "Compiled published LexBench results and separated changes in scoring from new runs." },
-  { name: "ScrapingBee", href: "https://www.scrapingbee.com/blog/moli-headless-browser/", use: "Cited LexBench results in a guide to switching browsers for web scraping." },
+  {
+    title: "Improve page reading",
+    projects: [
+      { name: "All-Crawl-System", href: "https://github.com/ratneshdagli/All-Crawl-System/blob/5e3313251a71cad242572a005dd98700f1156171/benchmarks/lexbench_score.py", use: "Scores saved pages against Webstone’s main content requirements." },
+      { name: "oh-my-pi", href: "https://github.com/can1357/oh-my-pi/commit/4ff706c0e8be1d9c7349fca9f66944db3f98910b", use: "Made full-page reading the default after comparing both modes on LexBench-Web-Fetch." },
+      { name: "Lightpanda", href: "https://github.com/lightpanda-io/browser/pull/5364", use: "Fixed missing iframe content in Markdown and semantic trees after Webstone tasks failed." },
+      { name: "pageon", href: "https://github.com/hupe1980/pageon/pull/21", use: "Retested Webstone pages after fixing incomplete reads on scrollable pages." },
+    ],
+  },
+  {
+    title: "Evaluate search, fetch and extraction APIs",
+    projects: [
+      { name: "Diting", href: "https://github.com/lexmount/webstone/pull/537", use: "Added its self-hosted search API to Web Search." },
+      { name: "EveryInfra", href: "https://github.com/lexmount/webstone/pull/527", use: "Integrated its search and page reader APIs with Web Search and Web Fetch." },
+      { name: "TinyFish", href: "https://github.com/lexmount/webstone/pull/504", use: "Connected TinySearch to the Web Search scorer to evaluate the first five results." },
+      { name: "MrScraper", href: "https://github.com/lexmount/webstone/pull/473", use: "Added its JSON API to Web Extract to check fields against a supplied schema." },
+    ],
+  },
+  {
+    title: "Compare browser compatibility",
+    projects: [
+      { name: "Webfold", href: "https://webfold.ai/benchmarks/browser-compatibility/", use: "Ran the upstream LexBench-Headless-Browser suite against Webfold and Chrome on the same host." },
+    ],
+  },
+  {
+    title: "Compile and cite published results",
+    projects: [
+      { name: "Benchmark Almanac", href: "https://github.com/brianlzhou/benchmark-almanac/pull/1005", use: "Compiled published LexBench results and separated changes in scoring from new runs." },
+      { name: "ScrapingBee", href: "https://www.scrapingbee.com/blog/moli-headless-browser/", use: "Cited LexBench results in a guide to switching browsers for web scraping." },
+    ],
+  },
 ];
 
 export function EvaluationReports({ catalog, snapshots, t, current, language = "en", articles }: Props & { current?: BenchmarkInfo; articles?: ReturnType<typeof evaluationReports> }) {
@@ -178,12 +198,15 @@ export default function Home({ catalog, snapshots, t, language = "en" }: Props) 
     <section className="community" id="community" aria-labelledby="community-heading">
       <h2 id="community-heading">{t("Webstone in the community")}</h2>
       <time dateTime="2026-12-28">{t("December 28, 2026")}</time>
-      <dl>
-        {communityExamples.map(({ name, href, use }) => <div key={name}>
-          <dt><a href={href} target="_blank" rel="noreferrer">{name} <ArrowUpRight size={14} aria-hidden="true" /><span className="sr-only"> ({t("opens in a new tab")})</span></a></dt>
-          <dd>{t(use)}</dd>
-        </div>)}
-      </dl>
+      {communityExamples.map(({ title, projects }) => <div key={title}>
+        <h3>{t(title)} <span>({projects.length})</span></h3>
+        <dl>
+          {projects.map(({ name, href, use }) => <div key={name}>
+            <dt><a href={href} target="_blank" rel="noreferrer">{name} <ArrowUpRight size={14} aria-hidden="true" /><span className="sr-only"> ({t("opens in a new tab")})</span></a></dt>
+            <dd>{t(use)}</dd>
+          </div>)}
+        </dl>
+      </div>)}
     </section>
   </div>;
 }
