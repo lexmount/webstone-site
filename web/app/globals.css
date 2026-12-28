@@ -814,7 +814,7 @@ html:not([data-results]) [data-home-preview] > .loading-panel { display: none; }
 .method-history li { display: grid; gap: 4px; }
 .method-history a { color: #17694d; text-decoration: underline; }
 .method-history span { color: #596b60; }
-#charts, #reports { scroll-margin-top: 76px; }
+#charts, #reports, #community { scroll-margin-top: 76px; }
 .method-selector { grid-column: 2; grid-row: 1; min-width: 0; max-height: 430px; display: flex; flex-direction: column; gap: 8px; }
 .method-search { display: grid; gap: 4px; font-size: 12px; color: #365b43; }
 .method-search input { min-width: 0; width: 100%; padding: 7px; border: 1px solid #c2d5c9; border-radius: 5px; background: #fff; }
