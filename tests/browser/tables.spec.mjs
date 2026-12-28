@@ -284,11 +284,16 @@ const overviewViews=catalog.tracks.filter(track=>track.overview).flatMap(track=>
   const layers=new Set(catalog.benchmarks.filter(b=>b.trackId===track.id).map(b=>b.outputLayer??'L1'));
   return [...layers].map(layer=>({track,layer}));
 });
+const populatedOverviews=overviewViews.filter(({track,layer})=>overview(track,layer).rows.length>0);
 for(const {track,layer} of overviewViews) {
   test(`${track.id} ${layer}: all Overview columns and coverage filters`,async({page},testInfo)=>{
     const language=testInfo.project.metadata.language;
     await open(page,`/?track=${track.id}&layer=${layer}`,language);
     const {columns,rows}=overview(track,layer);
+    if(!rows.length){
+      await expect(page.locator(".comparison-empty")).toBeVisible();
+      await expect(page.locator(".chart-switch, #reports article")).toHaveCount(0);
+    }
     const names=await page.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.provider,row.querySelector('.provider-label strong').textContent])));
     for(const row of rows)expect(names[row.id]).toBe(row.name);
     if(['webfetch','trajectory-replay'].includes(track.id)){
@@ -591,7 +596,7 @@ test('ties, zero, negative deltas, missing values and diagnostic tables render c
 
 test('all overviews retain every published chart and keep wide-screen selectors beside the charts',async({page},testInfo)=>{
   await page.setViewportSize({width:3840,height:1500});
-  for(const {track,layer} of overviewViews) {
+  for(const {track,layer} of populatedOverviews) {
     await open(page,`/?track=${track.id}&layer=${layer}`,testInfo.project.metadata.language);
     const overflow=await page.locator('thead th').evaluateAll(cells=>cells.filter(cell=>cell.scrollWidth>cell.clientWidth+1).map(cell=>cell.innerText));
     expect(overflow).toEqual([]);
@@ -707,7 +712,7 @@ test('Overview keeps one or two primary scores selected in either chart',async({
 });
 
 test('Overview radar fits its frame and keeps every axis label visible',async({page},testInfo)=>{
-  for(const {track,layer} of overviewViews){
+  for(const {track,layer} of populatedOverviews){
     await open(page,`/?track=${track.id}&layer=${layer}`,testInfo.project.metadata.language);
     await page.locator('.chart-switch button').first().click();
     const chart=page.locator('.radar-scroll svg');
@@ -748,7 +753,7 @@ test('dragging product details onto the backdrop keeps the dialog open',async({p
 });
 
 test('Every local overview compares the same product and benchmark matrix in both charts',async({page},testInfo)=>{
-  for(const {track,layer} of overviewViews){
+  for(const {track,layer} of populatedOverviews){
     await open(page,'/?track='+track.id+'&layer='+layer,testInfo.project.metadata.language);
     const charts=page.locator('#charts'),buttons=charts.locator('.chart-switch button');
     const {columns,rows}=overview(track,layer);
@@ -993,6 +998,11 @@ test('reports stay below results and belong to the active view through repeated 
     const expected=Object.entries(reportMetadata.reports)
       .filter(([source,report])=>reports.some(item=>item.id===source)&&eligible.some(b=>report.benchmarkIds.includes(b.id)))
       .map(([source])=>source).sort();
+    if(!eligible.some(b=>reports.some(r=>r.benchmarks[0].id===b.id))){
+      await expect(page.locator(".comparison-empty, .empty-state h2").first()).toBeVisible();
+      await expect(page.locator("#reports article, tbody tr")).toHaveCount(0);
+      return;
+    }
     await expect(page.locator('tbody tr').first()).toBeVisible();
     await expect(page.locator('#reports')).toHaveCount(1);
     const articles=page.locator('#reports article');
