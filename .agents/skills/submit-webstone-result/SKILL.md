@@ -9,6 +9,7 @@ Use GitHub PRs in **lexmount/webstone-site**. Git, GitHub CLI and Node.js 22.13+
 
 For Web Fetch, [choose the track](https://github.com/lexmount/webstone-site/blob/main/docs/submitting-results.md#choose-a-web-fetch-track) from the measured configuration. Web Tools accepts local tools and self-hosted services as well as hosted APIs. Use Browser Capabilities → Web Fetch for the direct comparison of local browsers and retrieval engines. Keep the engine and render mode explicit. For paired Full and Main results, verify that both use the same task set and saved responses. Check the default Full view and both scope buttons on the overview and benchmark pages.
 
+For new groups, tracks, benchmarks or datasets, follow the [catalog workflow](https://github.com/lexmount/webstone-site/blob/main/docs/spec.md#extending-the-catalog) before preparing any result file.
 ## Check for a first listing
 
 Before requesting evidence or editing files, check the upstream catalog and published results across editions for each method, including aliases. Follow [First listing](https://github.com/lexmount/webstone-site/blob/main/docs/submitting-results.md#first-listing). An unused catalog ID or a new configuration with its own method ID still needs a maintainer evaluation.
