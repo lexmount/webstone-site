@@ -30,3 +30,5 @@ Before a public commit or upload, apply the [public disclosure review](../../../
 8. After an authorized merge, check the deployed commit and release manifest, live selected result, report links and downloaded JSON. Report PR URL, tested source SHA, version and publication status separately. Do not claim a merged PR is already live.
 
 Optional: when Webstone is already installed, `webstone results --help` offers template/validate/submit/status/rebase helpers for the same contract. Never make installation a prerequisite for this skill. Evaluating systems and building reports belong to [Webstone](https://github.com/lexmount/webstone); publishing dataset definitions belongs to Hugging Face PRs, not this leaderboard PR.
+
+Keep Yours access unchanged. Follow [restricted reports](../../../docs/submitting-results.md#restricted-reports) for public measurements with an internal report. Never grant anonymous access to satisfy a website check.

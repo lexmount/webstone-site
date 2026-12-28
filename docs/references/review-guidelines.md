@@ -122,3 +122,5 @@ instance-specific branches in shared components, scoring in presentation code,
 or missing upstream integration and evidence. Give a concrete failing example
 and identify the reusable owner. Test both the empty catalog entry and a
 populated edition when introducing a new track.
+
+Check the evidence audience independently of website approval. Never broaden access to satisfy a link check. Use the [restricted report workflow](../submitting-results.md#restricted-reports) when only the measurements are public.

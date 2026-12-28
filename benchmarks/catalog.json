@@ -3030,7 +3030,7 @@
       "name": "Blood Browser Benchmarks",
       "datasetName": "bench",
       "datasetUrl": "https://github.com/context-dot-dev/blood-browser/tree/cef8ae911829962dbe3bb9b825526a9039ddd0e2/bench",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/UgoewGnosFS6",
+      "reportUrl": "https://github.com/lexmount/webstone/pull/545#measurement-report",
       "trackId": "browser-engine",
       "description": "Compare browsers on the Lightpanda demo, a cold screenshot and installed size.",
       "providerLabel": "Browser",
