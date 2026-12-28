@@ -1276,9 +1276,9 @@ test('changing the result edition switches the linked factual question set',asyn
 test('homepage community examples link to the work in both languages', async ({page}, info) => {
   const language=info.project.metadata.language;
   await page.addInitScript(language=>localStorage.setItem('webstone-language',language),language);
-  await page.goto('/');
+  await page.goto('/#community');
   const examples=page.getByRole('region',{name:language==='zh'?'社区实践':'Webstone in the community'});
-  await expect(examples).toBeVisible();
+  await expect(examples.getByRole('heading')).toBeInViewport();
   await expect(examples).toContainText(language==='zh'?'默认读取整页':'full-page reading');
   await expect(examples.getByRole('link',{name:/Lightpanda/})).toHaveAttribute('href','https://github.com/lightpanda-io/browser/pull/5364');
   expect(await examples.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);

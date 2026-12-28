@@ -77,6 +77,12 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
 }
 
 export default function Home({ catalog, snapshots, t, language = "en" }: Props) {
+  // The report grid changes height when it measures its columns on mount.
+  useEffect(() => {
+    if (window.location.hash !== "#community") return;
+    const frame = requestAnimationFrame(() => document.getElementById("community")?.scrollIntoView({ behavior: "instant" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const tracks = trackOverview(catalog);
   const [exampleTrack, setExampleTrack] = useState<(typeof tracks)[number] | null>(null);
   const count = new Set(tracks.flatMap(track => track.benchmarks.map(benchmark => benchmark.name))).size;
