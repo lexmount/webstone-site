@@ -43,6 +43,12 @@ const communityExamples: { title: string; projects: CommunityProject[] }[] = [
     ],
   },
   {
+    title: "News",
+    projects: [
+      { name: "The Primary", type: "News outlet", href: "https://theprimary.com/ai-tech/2026-12-28/web-requests-returning-success-codes-often-deliver-empty-pages-to-automated-agents#arthist", use: "Dec 28, 2026 · Reported on 532 LexBench-Web-Fetch tasks run with Webstone and why HTTP 200 can still leave agents without usable content." },
+    ],
+  },
+  {
     title: "Citations",
     projects: [
       { name: "Benchmark Almanac", type: "Benchmark catalog", repo: "brianlzhou/benchmark-almanac", stars: 12, href: "https://github.com/brianlzhou/benchmark-almanac/pull/1005", use: "Compiled published LexBench results and separated changes in scoring from new runs." },
