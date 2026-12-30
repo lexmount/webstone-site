@@ -1020,7 +1020,8 @@ test('short tables stay compact on wide screens and long tables keep names in vi
 test('Product links stay on the homepage and Browser Use stays in Webstone',async({page},info)=>{
   await page.addInitScript(lang=>localStorage.setItem('webstone-language',lang),info.project.metadata.language);
   await page.goto('/');
-  await expect(page.locator('.overview-about a[href="https://livestage.lexmount.io/"]')).toHaveCount(1);
+  await expect(page.locator('.overview-about a[href^="https://livestage.lexmount.io/"]')).toHaveAttribute('href',
+    info.project.metadata.language==='zh'?'https://livestage.lexmount.io/zh':'https://livestage.lexmount.io/');
   if (await page.locator('.mobile-menu').isVisible()) await page.locator('.mobile-menu').click();
   const nav=page.locator('.grouped-navigation');
   await expect(nav.locator('h2')).toHaveText(['Web Tools','Browsers','Browser Agents']);
