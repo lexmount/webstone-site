@@ -56,6 +56,13 @@ const communityExamples: { title: string; projects: CommunityProject[] }[] = [
     ],
   },
   {
+    title: "Method reuse",
+    projects: [
+      { name: "LiveStage", type: "Benchmark framework", repo: "lexmount/livestage", stars: 10, href: "https://github.com/lexmount/livestage/blob/main/README.md", use: "Uses Webstone’s scheduler and report template for Lexmount’s desktop agent evaluations." },
+      { name: "AI-Skills", type: "Agent skill", repo: "luotiandong799-coder/AI-Skills", stars: 1, href: "https://github.com/luotiandong799-coder/AI-Skills/blob/64b3015ab0bfd4730362c5847989683ae72f8c47/research/web-scrape/SKILL.md", use: "Checks request success, page validity and content completeness separately." },
+    ],
+  },
+  {
     title: "News",
     projects: [
       { name: "The Primary", type: "News outlet", href: "https://theprimary.com/ai-tech/2026-12-28/web-requests-returning-success-codes-often-deliver-empty-pages-to-automated-agents#arthist", use: "Dec 28 · Explained why HTTP 200 can hide missing content in 532 Web Fetch tasks." },
