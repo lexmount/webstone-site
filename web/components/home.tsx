@@ -35,8 +35,8 @@ const communityExamples: { title: string; projects: CommunityProject[] }[] = [
     title: "API evaluation",
     projects: [
       { name: "Diting", type: "Browser engine", repo: "yinnho/diting", stars: 30, href: "https://github.com/lexmount/webstone/pull/537", use: "Added self-hosted search and proposed separate Main and Full Web Fetch runs.", issue: 571 },
-      { name: "EveryInfra", type: "Web API", href: "https://github.com/lexmount/webstone/pull/527", use: "Connected search and page reading. Initial CLI checks used simulated responses.", issue: 568 },
-      { name: "TinyFish", type: "Web API", href: "https://github.com/lexmount/webstone/pull/504", use: "Tested three live TinySearch queries and requested top-five scoring on two benchmarks.", issue: 569 },
+      { name: "EveryInfra", type: "Web API", href: "https://github.com/lexmount/webstone/pull/579#measurement-report", use: "EveryInfra Web returned 540 useful results in 745 slots. Read passed 102 of 530 tasks.", issue: 568 },
+      { name: "TinyFish", type: "Web API", href: "https://github.com/lexmount/webstone/pull/576#measurement-report", use: "TinySearch returned 610 useful results in 745 slots and found labeled sources for 558 of 831 questions.", issue: 569 },
       { name: "MrScraper", type: "Web API", href: "https://github.com/lexmount/webstone/pull/473", use: "Added a JSON adapter and requested product extraction tests on Zyte and SWDE.", issue: 567 },
     ],
   },
