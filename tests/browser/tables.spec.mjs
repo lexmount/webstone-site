@@ -1017,6 +1017,23 @@ test('short tables stay compact on wide screens and long tables keep names in vi
   }
 });
 
+test('LiveStage links open browser agents and both scraping tools in the selected language',async({page},info)=>{
+  const {language}=info.project.metadata;
+  for(const id of ['browser-use','webfetch-api']){
+    await page.goto('/?track='+id+'&lang='+language);
+    await expect(page.locator('html')).toHaveAttribute('lang',language);
+    await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+id);
+    await expect(page.locator('.wide-table').first()).toBeVisible();
+  }
+  for(const id of ['webextract','webfetch-api']){
+    const link=page.locator('.benchmark-links a[href="/?track='+id+'"]');
+    await expect(link).toContainText(language==='zh'?'网页数据采集':'Web Scraping');
+    await link.click();
+    await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+id);
+    await expect(page.locator('html')).toHaveAttribute('lang',language);
+  }
+});
+
 test('switching tracks only downloads each visited track once',async({page})=>{
   const requests=[];
   page.on('request',request=>{

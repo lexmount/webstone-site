@@ -96,7 +96,7 @@ The third Web Extract column measures query accuracy on live pages. Each request
 
 ### Browser Use
 
-The Browser Use Track under Browser Automation compares browser agents on six benchmarks:
+The Browser Use Track under Browser Agents compares browser agents on six benchmarks:
 
 - **BU Bench v1** ([browser-use/benchmark](https://github.com/browser-use/benchmark)): multi-site research, cross-checking and interactive web controls.
 - **Online-Mind2Web** ([osunlp/Online-Mind2Web](https://huggingface.co/datasets/osunlp/Online-Mind2Web)): end-to-end tasks across live websites.

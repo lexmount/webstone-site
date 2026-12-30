@@ -6,7 +6,9 @@ import { initialLanguage, LANGUAGE_KEY, type Language } from "./i18n";
 export function useLanguage() {
   const [language, setLanguage] = useState<Language>("en");
   useEffect(() => {
-    try { setLanguage(initialLanguage(localStorage.getItem(LANGUAGE_KEY))); } catch { /* English is the default. */ }
+    const requested = new URLSearchParams(window.location.search).get("lang");
+    if (requested === "en" || requested === "zh") chooseLanguage(requested);
+    else try { setLanguage(initialLanguage(localStorage.getItem(LANGUAGE_KEY))); } catch { /* English is the default. */ }
     window.dispatchEvent(new window.Event("webstone-ready"));
   }, []);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
