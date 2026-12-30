@@ -105,11 +105,6 @@
   },
   "navigationGroups": [
     {
-      "id": "browser-automation",
-      "name": "Browser Agents",
-      "description": "Browser tasks performed by agents."
-    },
-    {
       "id": "web-tools",
       "name": "Web Tools",
       "description": "Local tools, self-hosted services and hosted APIs for search, extraction and content retrieval."
@@ -118,16 +113,14 @@
       "id": "browsers",
       "name": "Browsers",
       "description": "Content retrieval, task replay, browser infrastructure and CAPTCHA handling."
+    },
+    {
+      "id": "browser-automation",
+      "name": "Browser Agents",
+      "description": "Browser tasks performed by agents."
     }
   ],
   "tracks": [
-    {
-      "id": "browser-use",
-      "name": "Browser Use",
-      "description": "Complete tasks on websites",
-      "groupId": "browser-automation",
-      "overview": {}
-    },
     {
       "id": "websearch",
       "name": "Web Search",
@@ -183,6 +176,13 @@
       "description": "Browser infrastructure",
       "url": "https://browserarena.ai/",
       "groupId": "browsers"
+    },
+    {
+      "id": "browser-use",
+      "name": "Browser Use",
+      "description": "Complete tasks on websites",
+      "groupId": "browser-automation",
+      "overview": {}
     }
   ],
   "benchmarks": [

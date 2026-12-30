@@ -416,7 +416,6 @@ export default function Dashboard({home}: {home?: HomeData}) {
     </>;
   }
 
-  const relatedTool = overviewTrack === "webfetch-api" ? "webextract" : overviewTrack === "webextract" ? "webfetch-api" : null;
   const groupLabel = track && tracks.some(other=>other.id!==track.id && other.name===track.name)
     ? groups.find(group=>group.id===track.groupId)?.name : undefined;
   function pageTitle() {
@@ -523,10 +522,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
             <h1>{pageTitle()}</h1>
 
             {details && <p className="benchmark-description">{t(details.description)}</p>}
-            {(details || hasChart || articles.length>0 || relatedTool) && <div className="benchmark-links">
-              {relatedTool && <a href={trackHref(relatedTool)}>
-                {t("Web Scraping")} · {relatedTool === "webextract" ? "Web Extract" : "Web Fetch"}<ArrowRight size={13} aria-hidden="true" />
-              </a>}
+            {(details || hasChart || articles.length>0) && <div className="benchmark-links">
               {details && <>
               <a href={taskSet?.href ?? details.datasetUrl} target="_blank" rel="noreferrer"
                 aria-label={`${resourceLabel} · ${repository ? details.name : details.datasetName}`}>

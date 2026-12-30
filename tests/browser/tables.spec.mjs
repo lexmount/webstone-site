@@ -1017,21 +1017,17 @@ test('short tables stay compact on wide screens and long tables keep names in vi
   }
 });
 
-test('LiveStage links open browser agents and both scraping tools in the selected language',async({page},info)=>{
-  const {language}=info.project.metadata;
-  for(const id of ['browser-use','webfetch-api']){
-    await page.goto('/?track='+id+'&lang='+language);
-    await expect(page.locator('html')).toHaveAttribute('lang',language);
-    await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+id);
-    await expect(page.locator('.wide-table').first()).toBeVisible();
-  }
-  for(const id of ['webextract','webfetch-api']){
-    const link=page.locator('.benchmark-links a[href="/?track='+id+'"]');
-    await expect(link).toContainText(language==='zh'?'网页数据采集':'Web Scraping');
-    await link.click();
-    await expect(page.locator('.nav-track a[aria-current]')).toHaveAttribute('href','/?track='+id);
-    await expect(page.locator('html')).toHaveAttribute('lang',language);
-  }
+test('Product links stay on the homepage and Browser Use stays in Webstone',async({page},info)=>{
+  await page.addInitScript(lang=>localStorage.setItem('webstone-language',lang),info.project.metadata.language);
+  await page.goto('/');
+  await expect(page.locator('.overview-about a[href="https://livestage.lexmount.io/"]')).toHaveCount(1);
+  if (await page.locator('.mobile-menu').isVisible()) await page.locator('.mobile-menu').click();
+  const nav=page.locator('.grouped-navigation');
+  await expect(nav.locator('h2')).toHaveText(['Web Tools','Browsers','Browser Agents']);
+  await expect(nav.locator('a[href*="livestage.lexmount.io"]')).toHaveCount(0);
+  await nav.locator('.nav-group').last().getByRole('link',{name:/Browser Use/}).click();
+  await expect(page.locator('.benchmark-heading h1')).toContainText('Browser Use');
+  await expect(page.locator('.benchmark-navigation button')).toHaveCount(7);
 });
 
 test('switching tracks only downloads each visited track once',async({page})=>{
