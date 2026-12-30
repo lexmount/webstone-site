@@ -1523,6 +1523,8 @@ test('each homepage introduction fits one line without clipping', async ({page},
     const text=await items.allInnerTexts();
     expect(text[1]).toMatch(/cloud|云端/i);
     expect(text[2]).toMatch(/share|分享/i);
+    expect(text[4]).toContain('Skydive');
+    expect(text[4]).toMatch(language==='zh' ? /打断|停吗/ : /interrupt/i);
     expect(text[3]).toMatch(/(speed|fast).*(precision|precise).*(memory|RAM)|快.*准.*(内存)/i);
     if(width>=1024){
       expect(text[0]).toMatch(/browsers and computers|浏览器和电脑/);
