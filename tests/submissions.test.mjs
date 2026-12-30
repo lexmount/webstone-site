@@ -161,7 +161,9 @@ test("the Git boundary rejects symlinks, mixed code changes and invalid paths", 
   };
   verify(base, "");
   assert.throws(() => verify(contributor, "## Comparability\n<!-- prompt -->\n## Verification\nTests passed"), /Comparability/);
-  verify(contributor, "## Comparability\nSame case IDs and grader as v1. Both batches include failures.");
+  assert.throws(() => verify(contributor, "## Comparability\nSame grader as v1."), /Comparability/);
+  verify(contributor, "## Comparability\n430/430 across two batches including timeouts.");
+  verify(contributor, "## Comparability\n- Cases: 430\nAll cases included, same grader as v1.");
   const id = report(2).id;
   const withReport = report(2);
   withReport.benchmarks[0].reportUrl = "https://example.org/article";

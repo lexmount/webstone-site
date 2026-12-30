@@ -265,6 +265,17 @@ test("the radar starts with the first three series and lets readers hide or show
   }
 });
 
+test("BU comparisons disclose the attempts behind the published best and first run", () => {
+  for (const version of ["v1.0.0", "v2.0.0", "v2.1.0"]) {
+    const item = JSON.parse(readFileSync(new URL(`../results/bu-bench-v1/bu-bench-v1-${version}-report.json`, import.meta.url)));
+    for (const language of ["en", "zh"]) {
+      const copy = evaluationScopeCopy(item, language);
+      for (const fact of ["Cook", "94%", "84%", /nine|九|9/]) assert.match(copy, new RegExp(fact));
+      if (version.startsWith("v2")) assert.match(copy, version === "v2.0.0" ? /85\/92/ : /92\/94/);
+    }
+  }
+});
+
 test("published evaluation scopes have concise Chinese and English population copy", async () => {
   const { discoverResults } = await import("../scripts/prepare-data.mjs");
   const { fileURLToPath } = await import("node:url");

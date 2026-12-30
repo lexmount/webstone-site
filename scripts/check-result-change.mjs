@@ -253,8 +253,10 @@ export function requireComparability(body) {
   const section = (body ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "")
     .split(/^##[ \t]+Comparability[ \t]*\r?$/im)[1]?.split(/^#{1,2}[ \t]+/m)[0]
     .replace(/^[ \t]*(?:[-*] \[[ xX]\]|Report review:).*$/gm, "").trim();
-  if (!section || /^(?:n\/?a|none|tbd|todo|yes|no|[-.]+)$/i.test(section))
-    throw new Error("Add ## Comparability with expected and covered cases, dataset and scoring revisions, evidence and any differences.");
+  // Check for a count in the handoff. Reviewers assess exclusions and fairness.
+  const prose = section?.replace(/https?:\/\/\S+|\bv?\d+(?:\.\d+)+\b/gi, "");
+  if (!prose || !/\b[1-9]\d*\b/.test(prose))
+    throw new Error("Add ## Comparability with measured/expected cases per method (e.g. 50/50), evidence and material differences.");
 }
 
 export function checkGitChange(base, head, body = "") {

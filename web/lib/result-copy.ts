@@ -86,6 +86,8 @@ const zyte: Copy = ["140 product pages, with six empty reference fields across s
 
 // Attempt counts and missing denominators apply only to the reported edition.
 const editionScopes: Record<string, Copy> = {
+  "bu-bench-v1-v2.0.0": ["Lexmount passed 85/92 evaluable tasks (85/100 overall) at $0.0179 median cost per task. Cook scored 84% on first attempts and 94% taking the best of up to nine attempts per task.", "Lexmount 在可评任务中通过 85/92，全部任务为 85/100，单题费用中位数为 0.0179 美元。Cook 首次通过率为 84%，每题最多尝试九次取最好成绩为 94%。"],
+  "bu-bench-v1-v2.1.0": ["Lexmount passed 92/94 evaluable tasks (92/100 overall) at $0.0171 median cost per task. Cook scored 84% on first attempts and 94% taking the best of up to nine attempts per task.", "Lexmount 在可评任务中通过 92/94，全部任务为 92/100，单题费用中位数为 0.0171 美元。Cook 首次通过率为 84%，每题最多尝试九次取最好成绩为 94%。"],
   "webarena-verified-v1.2.0": ["812 fixed trajectories per browser. Moli retried two server timeouts. Timings use its final attempts. Retry policies may differ across browsers.", "每款浏览器回放 812 条固定轨迹。Moli 遇到两次服务端超时，重试后按最后一次统计耗时。其他浏览器的重试规则可能不同。"],
   "blood-browser-benchmarks-v1.0.0": ["27 trials per browser on Apple M4 Pro. Three crawls of 933 URLs, three batches of 100 product checks, 20 screenshots and one size measurement.", "每款浏览器在 Apple M4 Pro 上测 27 次。爬取 933 个网址和连续检查 100 次商品页各测 3 轮，另测 20 次截图和 1 次解压体积。"],
   "lexbench-webfetch-api-v1.4.0": ["530 tasks across eight categories. EveryInfra used Full content. The other 16 methods retain their recorded scoring rules and timings.", "共 530 题，分为八类。EveryInfra 按完整内容评分，其他 16 种方法沿用各自的评分规则和耗时记录。"],
