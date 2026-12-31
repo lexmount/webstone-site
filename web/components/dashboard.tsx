@@ -416,11 +416,12 @@ export default function Dashboard({home}: {home?: HomeData}) {
     const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
       decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
     return <>
+            {benchmark.rankable === false && evaluationScope && <p className="scope-warning">{evaluationScope}</p>}
             <ResultsTable caption={`${t(benchmark.name)} ${t(benchmark.comparisonMode === "reported" || benchmark.rankable === false ? "Published results" : "Leaderboard")}`} rows={benchmark.providers} columns={tableColumns()} sortId={`metric:${metric.id}`} direction={direction}
               identity={`${selection.benchmark}:${selection.version}`} t={t} onSort={(id,next)=>{setDirection(next);setSelection(current=>({...current,metric:id.slice('metric:'.length)}));}}
               summary={<>{benchmark.providerCount} {t("methods")}{benchmark.comparisonMode === "reported" && <> · {t("Source-reported protocols")}</>}{benchmark.comparisonMode !== "reported" && benchmark.taskCount !== null && <> · {benchmark.taskCount.toLocaleString()} {t("cases")}</>}
                 {benchmark.rankable === false && <> · {t("Unranked")}</>}
-                {evaluationScope && <InfoTooltip label={t("Evaluation scope")} description={evaluationScope} detailsLabel={t("details")} />}
+                {benchmark.rankable !== false && evaluationScope && <InfoTooltip label={t("Evaluation scope")} description={evaluationScope} detailsLabel={t("details")} />}
                 {!hasTime && <> · {t("Mean time unavailable")}</>}
                 {!hasCost && <> · {t("Cost unavailable")}</>}
               </>}

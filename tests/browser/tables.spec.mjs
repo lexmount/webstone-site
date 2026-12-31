@@ -213,6 +213,14 @@ for(const report of reports) {
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
     await expect(page.locator('.insights-section')).toHaveCount(def.rankable === false ? 0 : 1);
+    if (result.id === 'lexbench-headless-372') {
+      const archived = ['v1', 'v2.0.0'].includes(report.version);
+      await expect(page.locator('tr[data-provider="headless-1-1-4-off"]')).toHaveCount(archived ? 1 : 0);
+      if (archived) {
+        expect(def.rankable).toBe(false);
+        await expect(page.getByText(/Moli 1\.1\.4.*372.*371/).first()).toBeVisible();
+      }
+    }
     if (def.rankable === false) {
       await expect(page.locator('.table-summary')).toContainText(language === 'zh' ? '不参与排名' : 'Unranked');
       await expect(page.locator('.rank-cell, .best-value, a[href="#charts"]')).toHaveCount(0);
