@@ -164,7 +164,7 @@ test("the Git boundary rejects symlinks, mixed code changes and invalid paths", 
   assert.throws(() => verify(contributor, "## Comparability\nSame grader as v1."), /Comparability/);
   for (const note of ["1. Same grader.", "Accuracy was 94%.", "Cases: 94%", "https://example.org/50/50"])
     assert.throws(() => verify(contributor, "## Comparability\n"+note), /Comparability/);
-  for (const note of ["50 个任务", "50 tasks", "Cases: 1,387", "450/450", "50 of 50"])
+  for (const note of ["50 个任务", "50 tasks", "50 questions out of 50 expected", "Questions: 50", "Cases: 1,387", "450/450", "50 of 50"])
     verify(contributor, "## Comparability\n"+note);
   verify(contributor, "## Comparability\n430/430 across two batches including timeouts.");
   verify(contributor, "## Comparability\n- Cases: 430\nAll cases included, same grader as v1.");
