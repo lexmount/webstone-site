@@ -95,7 +95,7 @@ export function resolveBenchmark(catalog: Catalog, result: BenchmarkResult): Ben
     providers: result.providers.map(provider => {
       const method = catalog.methods.find(item => item.providerIds.includes(provider.id));
       // Keep the catalog title when a published edition separated the tier with a middle dot.
-      const name = method?.name === provider.name.replace(" · ", " ") ? method.name : provider.name;
+      const name = method && method.name === provider.name?.replace(" · ", " ") ? method.name : provider.name;
       return {...provider, name, methodId:method?.id, tags: tagsForMethod(provider.mode, method?.tags)};
     }),
     providerCount: result.providers.length,
