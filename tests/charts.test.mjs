@@ -151,18 +151,33 @@ test("Headless Browser defaults to mean attempt time with faster results farther
   assert.ok(!radarAxes({...benchmark, comparisonMode:"reported"}).some(axis => axis.id === "meanTime"));
 });
 
-test("inherited failures remain visible without ranking a partial baseline against full runs", () => {
+test("historical Headless tables rank only full runs and keep absolute measurements", async () => {
+  const { discoverResults, publishHeadlessHistory } = await import("../scripts/prepare-data.mjs");
+  const registry = structuredClone(catalog);
+  const files = await discoverResults(new URL("../results/",import.meta.url).pathname, registry);
   const id = "lexbench-headless-372";
-  for (const v of ["v1", "v2.0.0"]) {
-    const {benchmark, snapshot} = load(id, v);
-    assert.equal(benchmark.providers.length, 7);
-    assert.equal(benchmark.rankable, false);
-    assert.deepEqual(radarAxes(benchmark), []);
-    for (const lang of ["en", "zh"]) assert.match(evaluationScopeCopy(snapshot,lang), /371/);
+  const history = files.filter(({report}) => report.benchmarks[0].id === id);
+  const original = structuredClone(history);
+  publishHeadlessHistory(registry, files);
+  for (const [index, {report}] of history.entries()) {
+    const source = original[index].report;
+    if (!["v1","v2.0.0"].includes(report.version)) {
+      assert.deepEqual(report, source);
+      continue;
+    }
+    const benchmark = resolveBenchmark(registry, report.benchmarks[0]);
+    const measured = source.benchmarks[0].providers.filter(row => row.samples.tasks === 372);
+    assert.deepEqual(benchmark.providers.map(row=>row.id), measured.map(row=>row.id));
+    assert.equal(benchmark.providers.length, 6);
+    assert.notEqual(benchmark.rankable, false);
+    assert.ok(radarAxes(benchmark).some(axis=>axis.id === "successRate"));
+    for (const [i,row] of benchmark.providers.entries()) {
+      assert.deepEqual(row.scores, Object.fromEntries(Object.entries(measured[i].scores).filter(([key])=>!key.endsWith("Delta"))));
+    }
+    assert.doesNotMatch(JSON.stringify(report), /1\.1\.4|371|headless-1-1-4|Delta/);
+    for (const lang of ["en","zh"]) assert.match(evaluationScopeCopy(report,lang), /372/);
   }
-  for (const v of ["v3.0.0","v3.1.0","v4.0.0"]) {
-    assert.ok(radarAxes(load(id,v).benchmark).some(axis => axis.id === "successRate"));
-  }
+  assert.doesNotMatch(JSON.stringify(registry), /headless-1-1-4|Moli 1\.1\.4/);
 });
 
 test("radars include latency and memory while keeping quoted prices out of capability comparisons", () => {
@@ -262,17 +277,6 @@ test("the radar starts with the first three series and lets readers hide or show
     await React.act(async () => root.unmount());
     await win.happyDOM.close();
     [globalThis.window, globalThis.document, globalThis.IS_REACT_ACT_ENVIRONMENT] = previous;
-  }
-});
-
-test("BU comparisons disclose the attempts behind the published best and first run", () => {
-  for (const version of ["v1.0.0", "v2.0.0", "v2.1.0"]) {
-    const item = JSON.parse(readFileSync(new URL(`../results/bu-bench-v1/bu-bench-v1-${version}-report.json`, import.meta.url)));
-    for (const language of ["en", "zh"]) {
-      const copy = evaluationScopeCopy(item, language);
-      for (const fact of ["Cook", "94%", "84%", /nine|九|9/]) assert.match(copy, new RegExp(fact));
-      if (version.startsWith("v2")) assert.match(copy, version === "v2.0.0" ? /85\/92/ : /92\/94/);
-    }
   }
 });
 

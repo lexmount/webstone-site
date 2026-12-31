@@ -259,7 +259,7 @@ export function requireComparability(body) {
   const labeled = /(?:\b(?:cases|tasks|coverage|samples|queries|pages|games|trials|clips)|样本数|题数|任务数)\s*[:：=]\s*\d/i;
   const counted = /\b\d[\d,]*\s*(?:cases?|tasks?|samples?|quer(?:y|ies)|pages?|games?|trials?|clips?|runs?|episodes?|trajectories|prompts?|URLs?|items?)\b|\d\s*个?\s*(?:任务|样本|用例|游戏|题|页|次)/i;
   if (![ratio, labeled, counted].some(pattern => pattern.test(prose)))
-    throw new Error("Add ## Comparability with measured/expected cases per method (e.g. 50/50), evidence and material differences.");
+    throw new Error("Add ## Comparability with final/expected cases per method (e.g. 50/50), evidence and material differences.");
 }
 
 export function checkGitChange(base, head, body = "") {

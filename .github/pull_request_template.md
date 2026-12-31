@@ -14,6 +14,6 @@ Only link approved public clips. See docs/submitting-results.md#same-task-record
 
 ## Comparability
 
-<!-- Results only. Give measured/expected cases per method (e.g. 50/50,
-including timeouts), link evidence and explain any material exclusions,
-extra attempts or scoring changes. Check the next-run notes in docs/submitting-results.md. -->
+<!-- Results only. Give final/expected cases per method (e.g. 50/50),
+link evidence and explain material differences in the scored set or metric.
+See docs/submitting-results.md#comparing-results. -->

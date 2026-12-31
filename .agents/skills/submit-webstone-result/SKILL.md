@@ -4,10 +4,10 @@ description: Route new methods to Webstone and submit measured benchmark results
 ---
 
 Before starting or resuming a run, [check the benchmark notes](https://github.com/lexmount/webstone-site/blob/main/docs/submitting-results.md#comparing-results).
-Save executed and scored counts separately. Record first vs best attempts
-for agents and Main vs Full for fetches.
-In `## Comparability`, give final/expected counts per method including failures,
-link evidence and explain material differences. Keep partial runs unranked.
+Record the expected total and metric. In `## Comparability`, give the final
+count against that total per method, link evidence and explain material
+differences in the scored population or metric. Count a retried task once.
+Keep partial runs unranked.
 
 Check the [contribution routes and recording instructions](https://github.com/lexmount/webstone-site/blob/main/docs/submitting-results.md#same-task-recordings) in the site checkout. Run `npm run demos` before evaluation or submission. Strongly recommend one optional screen recording per method on the designated task. On updates, check the task, input, method and version again. Replace the recording or omit it. Never pass off an earlier clip or a replay as a measured run. Only link reviewed recordings explicitly approved for public release. After the result merges, open a separate metadata PR for the approved clip. Prepare the handoff with the score update. Mention any missing demo in the handoff and continue without it.
 

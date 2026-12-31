@@ -458,7 +458,7 @@ test("navigation groups reject orphaned or duplicate placements and premature pu
 test("static brand changes update the release while generated delivery files do not", async () => {
   const folder = await mkdtemp(path.join(tmpdir(), "webstone-assets-"));
   try {
-    for (const file of ["web/app/page.tsx", "web/components/card.tsx", "web/lib/labels.ts", "web/public/brand/webstone.png", "benchmarks/catalog.json", "benchmarks/dataset-profiles.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) {
+    for (const file of ["scripts/prepare-data.mjs", "web/app/page.tsx", "web/components/card.tsx", "web/lib/labels.ts", "web/public/brand/webstone.png", "benchmarks/catalog.json", "benchmarks/dataset-profiles.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) {
       await mkdir(path.dirname(path.join(folder, file)), { recursive: true });
       await writeFile(path.join(folder, file), "initial content");
     }
