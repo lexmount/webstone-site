@@ -4391,7 +4391,7 @@
     {
       "id": "yuanbao-standard",
       "productId": "yuanbao-search",
-      "name": "Yuanbao Search · Standard",
+      "name": "Yuanbao Search Standard",
       "providerIds": [
         "yuanbao-standard"
       ]
@@ -4399,7 +4399,7 @@
     {
       "id": "yuanbao-lite",
       "productId": "yuanbao-search",
-      "name": "Yuanbao Search · Lite",
+      "name": "Yuanbao Search Lite",
       "providerIds": [
         "yuanbao-lite"
       ],
