@@ -75,8 +75,8 @@ export default function Dashboard({home}: {home?: HomeData}) {
 
   const activeQuery = useRef<string | null>(null);
   function restoreLocation() {
-    if (activeQuery.current === location.search) return;
-    activeQuery.current = location.search;
+    if (activeQuery.current === window.location.search) return;
+    activeQuery.current = window.location.search;
     const params = new URLSearchParams(window.location.search);
     setEntries(null);
     setSnapshots([]);
@@ -100,7 +100,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
 
   useEffect(() => {
     let active = true;
-    activeQuery.current = location.search;
+    activeQuery.current = window.location.search;
     const params = new URLSearchParams(destination ?? window.location.search);
     if (home && !params.get("track") && !params.get("benchmark")) return;
     const controller = new AbortController();
@@ -190,7 +190,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
       if (fetchBenchmark(overviewTrack) && mainContent) params.set("scope","main");
       if(overviewLayer!=='L1')params.set('layer',overviewLayer);
       window.history.replaceState(null,'',`${window.location.pathname}?${params}`);
-      activeQuery.current = location.search;
+      activeQuery.current = window.location.search;
       return;
     }
     if (!selection.benchmark) return;
@@ -198,7 +198,7 @@ export default function Dashboard({home}: {home?: HomeData}) {
     if (selection.version) params.set("version", selection.version);
     params.set("metric", selection.metric);
     window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
-    activeQuery.current = location.search;
+    activeQuery.current = window.location.search;
   }, [selection, entries, overviewTrack, overviewLayer, mainContent]);
 
   const entry = entries ? selectEntry(entries, selection.version, selection.benchmark) : null;
@@ -577,10 +577,10 @@ export default function Dashboard({home}: {home?: HomeData}) {
           if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
           if (!link || link.target || link.hasAttribute("download") || link.hash ||
-              link.origin !== location.origin || link.pathname !== location.pathname ||
+              link.origin !== window.location.origin || link.pathname !== window.location.pathname ||
               !/^\?(track|benchmark)=/.test(link.search)) return;
           event.preventDefault();
-          if (link.href !== location.href) {
+          if (link.href !== window.location.href) {
             window.history.pushState(null, "", link.href);
             restoreLocation();
           }
