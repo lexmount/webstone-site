@@ -6,6 +6,10 @@ test.beforeEach(async ({page}, info) => {
 });
 
 test('a slow homepage logo cannot block a direct results visit', async ({page}) => {
+  const logos = [];
+  page.on('request', request => {
+    if (/\/brand\/(moli|browser|livestage|yours)\.png$/.test(request.url())) logos.push(request.url());
+  });
   let resume;
   const blocked = new Promise(resolve => { resume = resolve; });
   await page.route('**/brand/moli.png', async route => {
@@ -15,6 +19,7 @@ test('a slow homepage logo cannot block a direct results visit', async ({page}) 
   try {
     await page.goto('/?track=websearch', {timeout: 10000});
     await expect(page.locator('#results tbody tr').first()).toBeVisible();
+    expect(logos).toEqual([]);
   } finally {
     resume();
   }
