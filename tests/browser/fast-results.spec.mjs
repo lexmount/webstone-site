@@ -32,7 +32,7 @@ test('open a score and return without downloading the page or results again', as
     if (request.isNavigationRequest() || path.startsWith('/bundles/') || path === '/results/dashboard.json' || path === '/cache-reset') requests.push(path);
   });
   await page.goto('/?track=websearch');
-  const score = page.locator('#results tbody a[href*="benchmark="]').first();
+  const score = page.locator('#results tbody a[href*="benchmark=simpleqa-verified&"]').first();
   await expect(score).toBeVisible();
   expect(requests).not.toContain('/cache-reset');
   const initial = requests.length;
@@ -40,10 +40,12 @@ test('open a score and return without downloading the page or results again', as
   await score.click();
   await expect(page.locator('.benchmark-heading h1')).toBeVisible();
   expect(new URL(page.url()).searchParams.get('benchmark')).toBe(target.searchParams.get('benchmark'));
+  await expect(page.locator('#result-version')).toHaveValue(target.searchParams.get('version'));
   await page.goBack();
   await expect(score).toBeVisible();
   await page.goForward();
   await expect(page.locator('.benchmark-heading h1')).toBeVisible();
+  await expect(page.locator('#result-version')).toHaveValue(target.searchParams.get('version'));
   expect(requests.slice(initial)).toEqual([]);
 });
 
