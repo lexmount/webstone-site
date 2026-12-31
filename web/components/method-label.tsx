@@ -6,6 +6,8 @@ import { methodTags } from '../lib/method-tags.mjs';
 import type { Provider, MethodTag } from '../lib/results';
 
 function splitMethod(name: string) {
+  // Service tiers distinguish products in the list, unlike run settings.
+  name = name.replace(/ · (Lite|Standard)$/, ' $1');
   const separator = name.includes(' · ') ? ' · ' : ' + ';
   const [product,...parts] = name.split(separator);
   const detail = parts.join(separator);
